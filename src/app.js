@@ -12,7 +12,7 @@ import { keyFor } from './rowfx';
 import { nameCandidates as findNames, makeSuggest as makeSuggestFor } from './suggest';
 import { enableDrag as dragReorder } from './drag';
 import { topLine as topLineFor } from './viewtext';
-import { createRecipeChips, RORDER } from './chips';
+import { createRecipeChips } from './chips';
 import { withAnim as animWith } from './anim';
 import { closeTips } from './tips';
 import { applyListFilter as filterList, applyRecipeFilter as filterRecipes } from './filter';
@@ -29,10 +29,11 @@ import { createTabs } from './tabs';
 import { createViewport, trackVisualViewport } from './viewport';
 import { createItemActions } from './itemactions';
 import { createAdding } from './adding';
-import { createListSort, loadListSort } from './listsort';
+import { createListSort } from './listsort';
 import { linkedToRecipe as linkedTo, listedPortions as portionsListed, recipeCardEl as recipeCardFor, ensureOpt, pressFlash } from './recipelinks';
 import { createRecipeForm } from './recipeform';
 import { watchFonts } from './fontfit';
+import { loadState, LKEY, RLKEY } from './state';
 
 (function(){
   var APP_VERSION=__APP_VERSION__;
@@ -49,19 +50,15 @@ import { watchFonts } from './fontfit';
   function saveHist(){store.save('history');}
   function recordHistory(entries){adding.recordHistory(entries);}
 
-  var sortMode=loadListSort();
-  function sortedItems(){return sortItems(items,sortMode);}
-  createListSort({get sortMode(){return sortMode;},set sortMode(v){sortMode=v;},list:list,render:render});
+  var state=loadState();
+  function sortedItems(){return sortItems(items,state.sortMode);}
+  createListSort({get sortMode(){return state.sortMode;},set sortMode(v){state.sortMode=v;},list:list,render:render});
 
   // ---- Grid layout (alternative to the list layout, chosen with the button next to the search button) ----
-  var LKEY='shopping-list-layout',layoutMode='list';
-  try{if(localStorage.getItem(LKEY)==='grid')layoutMode='grid';}catch(e){}
-  var RLKEY='shopping-list-recipe-layout',recipeLayout='card';
-  try{if(localStorage.getItem(RLKEY)==='tile')recipeLayout='tile';}catch(e){}
-  function topLine(it){return topLineFor(it,sortMode);}
+  function topLine(it){return topLineFor(it,state.sortMode);}
   window.addEventListener('resize',fitAll);
   // The Shopping list on screen (drawing, tick animation) lives in listview.ts; it reads this state through getters.
-  var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},get layoutMode(){return layoutMode;},get sortMode(){return sortMode;},get sliding(){return sliding;},get currentView(){return currentView;},
+  var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},get layoutMode(){return state.layoutMode;},get sortMode(){return state.sortMode;},get sliding(){return state.sliding;},get currentView(){return state.currentView;},
     sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,checkedToast:checkedToast,openDesc:openDesc,openRelink:openRelink,deleteItem:deleteItem});
   function reorderSoon(ms,its){listView.reorderSoon(ms,its);}
   function render(){listView.render();}
@@ -71,8 +68,7 @@ import { watchFonts } from './fontfit';
   var adding=createAdding({items:items,itemHistory:itemHistory,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc});
   clearBtn.addEventListener("click",function(){openRemoveChecked();});
   function removeChecked(){itemActions.removeChecked();}
-  var currentView='list',sliding=false;
-  var tabs=createTabs({get currentView(){return currentView;},set currentView(v){currentView=v;},get sliding(){return sliding;},set sliding(v){sliding=v;},syncClear:syncClear,updateRow:updateRow,closeSearch:closeSearch,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
+  var tabs=createTabs({get currentView(){return state.currentView;},set currentView(v){state.currentView=v;},get sliding(){return state.sliding;},set sliding(v){state.sliding=v;},syncClear:syncClear,updateRow:updateRow,closeSearch:closeSearch,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
 
   saveR();
   function saveR(){store.save('recipes');}
@@ -81,13 +77,13 @@ import { watchFonts } from './fontfit';
   var dlgView=document.getElementById('dlgView'),viewList=document.getElementById('viewList');
   // A change that really goes through (added, removed, edited, deleted, put on the shopping list) ends the search.
   // Cancelling or just looking at a recipe leaves it as it was.
-  function dismissSearch(){if(searchOpen)closeSearch(true);}
+  function dismissSearch(){if(state.searchOpen)closeSearch(true);}
 
   window.addEventListener('resize',fitRTiles);
   // Tile names are fitted again whenever fonts finish loading (fontfit.ts).
   watchFonts({fitAll:fitAll,fitRTiles:fitRTiles});
   // The Recipes tab (cards or tiles, swipe to add to the Shopping list) and the recipe window live in recipeview.ts; it reads this state through getters.
-  var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},get recipeLayout(){return recipeLayout;},get rsort(){return rsort;},get query(){return query;},
+  var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},get recipeLayout(){return state.recipeLayout;},get rsort(){return state.rsort;},get query(){return state.query;},
     sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openShop:openShop,openRecipeEdit:openRecipeEdit,showToast:showToast});
   function renderRecipes(){recipeView.renderRecipes();}
   dlgView.addEventListener('click',function(ev){if(ev.target===dlgView)dlgView.close();});
@@ -118,7 +114,7 @@ import { watchFonts } from './fontfit';
 
   var dlgItem=document.getElementById('dlgItem');
   document.getElementById('openItem').addEventListener('click',function(){
-    if(currentView==='recipes'){recipeForm.open();return;}
+    if(state.currentView==='recipes'){recipeForm.open();return;}
     openItemDialog();
   });
   function openItemDialog(){
@@ -143,14 +139,13 @@ import { watchFonts } from './fontfit';
     if(b&&b.id!=='toastUndo')hideToast();
   },true);
 
-  var query='',searchOpen=false;
-  var filterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},get query(){return query;},get currentView(){return currentView;},get recipeLayout(){return recipeLayout;}};
+  var filterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},get query(){return state.query;},get currentView(){return state.currentView;},get recipeLayout(){return state.recipeLayout;}};
   function applyListFilter(animate){filterList(filterState,animate);}
   function applyRecipeFilter(animate){filterRecipes(filterState,animate);}
 
   var searchInput=document.getElementById('searchInput'),fabbar=document.getElementById('fabbar');
   // The search bar (open, close, typing, the hint animation) lives in search.ts. query and searchOpen stay here: the filters, the menu and the tabs read them too.
-  var search=createSearch({get query(){return query;},set query(v){query=v;},get searchOpen(){return searchOpen;},set searchOpen(v){searchOpen=v;},get currentView(){return currentView;},searchInput:searchInput,fabbar:fabbar,closeMenu:closeMenu,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
+  var search=createSearch({get query(){return state.query;},set query(v){state.query=v;},get searchOpen(){return state.searchOpen;},set searchOpen(v){state.searchOpen=v;},get currentView(){return state.currentView;},searchInput:searchInput,fabbar:fabbar,closeMenu:closeMenu,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
   function closeSearch(animate){search.close(animate);}
   function updateRow(v){search.updateRow(v);}
 
@@ -171,10 +166,8 @@ import { watchFonts } from './fontfit';
 
   document.addEventListener('touchstart',function(){},{passive:true});
 
-  var rsort='az';
-  try{var rs=localStorage.getItem('shopping-list-rsort');if(RORDER.indexOf(rs)>-1)rsort=rs;}catch(e){}
-  function sortedRecipes(){return sortRecipes(recipes,rsort);}
-  createRecipeChips({get rsort(){return rsort;},set rsort(v){rsort=v;},recipesEl:recipesEl,renderRecipes:renderRecipes});
+  function sortedRecipes(){return sortRecipes(recipes,state.rsort);}
+  createRecipeChips({get rsort(){return state.rsort;},set rsort(v){state.rsort=v;},recipesEl:recipesEl,renderRecipes:renderRecipes});
 
   setSwapAll();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(setSwapAll);
@@ -189,7 +182,7 @@ import { watchFonts } from './fontfit';
   function openRemoveChecked(){confirms.openRemoveChecked();}
   function performDelete(r){itemActions.performDelete(r);}
 
-  function enableDrag(grip,li,ul,r){dragReorder(grip,li,ul,r,function(){return !!query.trim();},function(){saveR();renderRecipes();});}
+  function enableDrag(grip,li,ul,r){dragReorder(grip,li,ul,r,function(){return !!state.query.trim();},function(){saveR();renderRecipes();});}
 
   function makeSuggest(inp,box,unitSel,qtySel,catSel){return makeSuggestFor(inp,box,unitSel,qtySel,catSel,nameCandidates);}
 
@@ -203,7 +196,7 @@ import { watchFonts } from './fontfit';
   var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,wipeBtn:wipeBtn,save:save,saveR:saveR,render:render,renderRecipes:renderRecipes,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:reorderSoon,openWipe:openWipe,keyFor:keyFor});
   function checkedToast(it){itemActions.checkedToast(it);}
   function doWipe(){itemActions.doWipe();}
-  var controls=createControls({items:items,recipes:recipes,get layoutMode(){return layoutMode;},set layoutMode(v){layoutMode=v;},get recipeLayout(){return recipeLayout;},set recipeLayout(v){recipeLayout=v;},get searchOpen(){return searchOpen;},get currentView(){return currentView;},LKEY:LKEY,RLKEY:RLKEY,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,render:render,renderRecipes:renderRecipes,closeSearch:closeSearch});
+  var controls=createControls({items:items,recipes:recipes,get layoutMode(){return state.layoutMode;},set layoutMode(v){state.layoutMode=v;},get recipeLayout(){return state.recipeLayout;},set recipeLayout(v){state.recipeLayout=v;},get searchOpen(){return state.searchOpen;},get currentView(){return state.currentView;},LKEY:LKEY,RLKEY:RLKEY,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,render:render,renderRecipes:renderRecipes,closeSearch:closeSearch});
   function syncClear(){controls.syncClear();}
   function closeMenu(){controls.closeMenu();}
 
@@ -239,7 +232,7 @@ import { watchFonts } from './fontfit';
 
   // ---- Smooth changes: items or recipes that arrive from the server (or that you add yourself) are animated ----
   // Own deletions already have the swipe animation, so only deletions made on the server play the reverse animation.
-  var animState={get list(){return list;},get recipesEl(){return recipesEl;},get sliding(){return sliding;},get query(){return query;},get currentView(){return currentView;},get layoutMode(){return layoutMode;},get recipeLayout(){return recipeLayout;}};
+  var animState={get list(){return list;},get recipesEl(){return recipesEl;},get sliding(){return state.sliding;},get query(){return state.query;},get currentView(){return state.currentView;},get layoutMode(){return state.layoutMode;},get recipeLayout(){return state.recipeLayout;}};
   function withAnim(kind,fn,lock){animWith(animState,kind,fn,lock);}
 
   // ---- Pull to refresh: pull a list down from its top to check the server and update the copy on this device ----
