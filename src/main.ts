@@ -5,7 +5,7 @@ import { registerSW } from 'virtual:pwa-register';
 
 // autoUpdate: a new service worker installs, takes over at once and the page reloads one time.
 registerSW({
-  onRegisterError: (e) => console.warn('Service worker registration failed', e),
+  onRegisterError: (e: unknown) => console.warn('Service worker registration failed', e),
 });
 
 // One-time cleanup of the cache the old hand-written sw.js created ("cauldron-v76" and earlier).
