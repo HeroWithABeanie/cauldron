@@ -1,5 +1,6 @@
 // The Shopping list on screen: draws every row (list layout) or tile (grid layout), and animates ticking / unticking
 // an item (the row fades out where it was and fades in at its new place while the rest glides into the new order).
+import type { AppState } from './state';
 import { keyFor } from './rowfx';
 import { fullName } from './names';
 import { unitLabel } from './units';
@@ -19,10 +20,7 @@ export interface ListViewCtx {
   readonly list: HTMLElement;
   readonly items: Item[];
   readonly recipes: Recipe[];
-  readonly layoutMode: string;
-  readonly sortMode: string;
-  readonly sliding: boolean;
-  readonly currentView: string;
+  readonly state: Pick<AppState, 'layoutMode' | 'sortMode' | 'sliding' | 'currentView'>;
   sortedItems(): Item[];
   topLine(it: Item): string | null;
   save(): void;
@@ -62,8 +60,8 @@ export function createListView(ctx: ListViewCtx): ListView {
   function moveAnim(keys: Record<string, number>): void {
     if (moveDone) moveDone();
     const list = ctx.list;
-    const grid = ctx.layoutMode === 'grid' && ctx.items.length > 0;
-    if (noMotion() || !list.animate || ctx.sliding || uiLocked || ctx.currentView !== 'list' || Object.keys(keys).length > 8) { render(); return; }
+    const grid = ctx.state.layoutMode === 'grid' && ctx.items.length > 0;
+    if (noMotion() || !list.animate || ctx.state.sliding || uiLocked || ctx.state.currentView !== 'list' || Object.keys(keys).length > 8) { render(); return; }
     const lr = list.getBoundingClientRect(), oh = lr.height;
     function rel(r: DOMRect, b: DOMRect): Rel { return { t: r.top - b.top, l: r.left - b.left, w: r.width, h: r.height }; }
     const old: Record<string, OldRow> = {}, olduls: Record<string, { el: HTMLElement; r: Rel }> = {};
@@ -205,9 +203,9 @@ export function createListView(ctx: ListViewCtx): ListView {
   }
 
   function render(): void {
-    const list = ctx.list, items = ctx.items, sortMode = ctx.sortMode;
+    const list = ctx.list, items = ctx.items, sortMode = ctx.state.sortMode;
     list.innerHTML = '';
-    if (ctx.layoutMode === 'grid' && items.length) { renderGrid(); ctx.syncClear(); ctx.applyListFilter(false); return; }
+    if (ctx.state.layoutMode === 'grid' && items.length) { renderGrid(); ctx.syncClear(); ctx.applyListFilter(false); return; }
     const groups: Record<string, HTMLUListElement> = {};
     function groupUl(it: Item): HTMLUListElement {
       const key = it.done ? 'done' : sortMode === 'cat' ? (it.cat ? 'cat' : 'nocat') : sortMode !== 'recipe' ? 'all' : (isMulti(it) ? 'multi' : (it.from && it.from.length === 1 ? 'recipe' : 'manual'));

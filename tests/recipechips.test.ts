@@ -64,7 +64,7 @@ function run(impl: 'old' | 'new', s: Setup, clicks: number[], count: boolean) {
     // what app.js itself still does before it hands over: load the saved sort
     let rsort = 'az'; const RORDER = ['az', 'za', 'pu', 'pd', 'iu', 'id'];
     try { const rs = g.localStorage.getItem('shopping-list-rsort'); if (RORDER.indexOf(rs) > -1) rsort = rs; } catch (e) { /* default */ }
-    createRecipeChips({ get rsort() { return rsort; }, set rsort(v: string) { rsort = v; }, recipesEl: w.recipesEl, renderRecipes: w.renderRecipes });
+    createRecipeChips({ state: { get rsort() { return rsort; }, set rsort(v: string) { rsort = v; } } as any, recipesEl: w.recipesEl, renderRecipes: w.renderRecipes });
     get = () => rsort;
   }
   log.push('start ' + get());
@@ -101,7 +101,7 @@ describe('the recipe sort chips (new createRecipeChips vs the old code from app.
     const log: string[] = [];
     const w = world({ stored, storageThrows: false, reduced: true, canAnimate: false, chipKeys: ['a', 'p', 'i'], rects: 0 }, log);
     let rsort = 'az'; const rs = g.localStorage.getItem('shopping-list-rsort'); if (['az', 'za', 'pu', 'pd', 'iu', 'id'].indexOf(rs) > -1) rsort = rs;   // what app.js does before handing over
-    createRecipeChips({ get rsort() { return rsort; }, set rsort(v: string) { rsort = v; }, recipesEl: w.recipesEl, renderRecipes: w.renderRecipes });
+    createRecipeChips({ state: { get rsort() { return rsort; }, set rsort(v: string) { rsort = v; } } as any, recipesEl: w.recipesEl, renderRecipes: w.renderRecipes });
     const click = (i: number) => w.chips[i].handlers.forEach((f) => f());
     return { log, click, get rsort() { return rsort; }, ls: () => log.filter((l) => l.startsWith('ls.set')) };
   };

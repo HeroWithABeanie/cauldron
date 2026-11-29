@@ -1,6 +1,7 @@
 // Smooth changes: items or recipes that arrive from the server (or that you add yourself) are animated.
 // Own deletions already have the swipe animation, so only deletions made on the server play the reverse animation.
 import { EASE, noMotion, lockUI } from './ui';
+import type { AppState } from './state';
 
 const SPRING = 'cubic-bezier(.34,1.56,.64,1)', ANIM_MAX = 6;
 
@@ -8,11 +9,7 @@ const SPRING = 'cubic-bezier(.34,1.56,.64,1)', ANIM_MAX = 6;
 export interface AnimState {
   readonly list: HTMLElement;
   readonly recipesEl: HTMLElement;
-  readonly sliding: boolean;
-  readonly query: string;
-  readonly currentView: string;
-  readonly layoutMode: string;
-  readonly recipeLayout: string;
+  readonly state: Pick<AppState, 'sliding' | 'query' | 'currentView' | 'layoutMode' | 'recipeLayout'>;
 }
 
 interface Ctx { root: HTMLElement; sel: string; attr: string; mode: 'grid' | 'rows' | 'cards' }
@@ -21,13 +18,13 @@ interface Snap { keys: string[]; nodes: Record<string, HTMLElement>; rects: Reco
 function rcOf(e: Element): DOMRect { return e.getBoundingClientRect(); }
 
 function animCtx(s: AnimState, kind: string): Ctx | null {
-  if (noMotion() || s.sliding || s.query.trim()) return null;
+  if (noMotion() || s.state.sliding || s.state.query.trim()) return null;
   if (kind === 'list') {
-    if (s.currentView !== 'list' || !s.list.animate) return null;
-    return { root: s.list, sel: 'li[data-key]', attr: 'key', mode: s.layoutMode === 'grid' ? 'grid' : 'rows' };
+    if (s.state.currentView !== 'list' || !s.list.animate) return null;
+    return { root: s.list, sel: 'li[data-key]', attr: 'key', mode: s.state.layoutMode === 'grid' ? 'grid' : 'rows' };
   }
-  if (s.currentView !== 'recipes' || !s.recipesEl.animate) return null;
-  return { root: s.recipesEl, sel: '.recipe[data-rid],.rtile[data-rid]', attr: 'rid', mode: s.recipeLayout === 'tile' ? 'grid' : 'cards' };
+  if (s.state.currentView !== 'recipes' || !s.recipesEl.animate) return null;
+  return { root: s.recipesEl, sel: '.recipe[data-rid],.rtile[data-rid]', attr: 'rid', mode: s.state.recipeLayout === 'tile' ? 'grid' : 'cards' };
 }
 
 function snapAnim(c: Ctx): Snap {

@@ -63,7 +63,7 @@ function run(impl: 'old' | 'new', s: Setup, clicks: number[], count: boolean) {
     get = () => o.sortMode;
   } else {
     let sortMode = loadListSort();   // app.js: var sortMode=loadListSort();
-    createListSort({ get sortMode() { return sortMode; }, set sortMode(v) { sortMode = v; }, list: w.list, render: w.render });
+    createListSort({ state: { get sortMode() { return sortMode; }, set sortMode(v) { sortMode = v; } }, list: w.list, render: w.render });
     get = () => sortMode;
   }
   log.push('start ' + get());
@@ -130,7 +130,7 @@ describe('the Shopping list sort chips (new createListSort vs the old code from 
     const log: string[] = [];
     const w = world({ stored, storageThrows: false, reduced: true, canAnimate: false, chipKeys: ['recipe', 'cat', 'a'], rows: 0, ...o }, log);
     let sortMode = loadListSort();
-    createListSort({ get sortMode() { return sortMode; }, set sortMode(v) { sortMode = v; }, list: w.list, render: w.render });
+    createListSort({ state: { get sortMode() { return sortMode; }, set sortMode(v) { sortMode = v; } }, list: w.list, render: w.render });
     const click = (i: number) => w.chips[i].handlers.forEach((f) => f());
     return { log, click, get sortMode() { return sortMode; }, ls: () => log.filter((l) => l.startsWith('ls.set')), chipLog: () => log.filter((l) => l.startsWith('chip')) };
   };

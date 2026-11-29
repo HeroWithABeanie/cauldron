@@ -123,7 +123,7 @@ function randomSpec(rand: () => number): Spec {
   const actions: Act[] = Array.from({ length: 2 + Math.floor(rand() * 9) }, () => ({ kind: pick(['open', 'open', 'open', 'render', 'delIng', 'delIng', 'delSwipe', 'undo', 'close', 'addBtn', 'addSwipe', 'addSwipe', 'editIng', 'drop', 'rename', 'swap', 'wait', 'fit'] as Act['kind'][]), which: Math.floor(rand() * 1000), via: Math.floor(rand() * 4), ms: pick([0, 100, 400, 800]) }));
   // random order alone rarely produces open, remove an ingredient, undo; make sure a good share of the scenarios do
   if (rand() < .3) { const w = Math.floor(rand() * 1000); actions.push({ kind: 'open', which: w, via: 0, ms: 0 }, { kind: rand() < .5 ? 'delIng' : 'delSwipe', which: Math.floor(rand() * 1000), via: 0, ms: pick([0, 400]) }, { kind: 'undo', which: 0, via: 0, ms: pick([0, 400]) }); }
-  return { recipes, items, layout: rand() < .5 ? 'tile' : 'card', rsort: pick(RSORTS), query: rand() < .3 ? 'mi' : '', reduced: rand() < .12, desk: rand() < .5, canAnimate: rand() < .8, actions };
+  return { recipes, items, layout: rand() < .5 ? 'tile' : 'card', rsort: pick(RSORTS), query: rand() < .3 ? 'mi' : rand() < .25 ? '  ' : '', reduced: rand() < .12, desk: rand() < .5, canAnimate: rand() < .8, actions };
 }
 
 function run(impl: 'old' | 'new', sp: Spec) {
@@ -157,7 +157,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
   let renderRecipes: () => void, getTarget: () => any, fitView: () => void;
   if (impl === 'old') { const o = makeOldRecipeView({ recipesEl, dlgView, viewList, recipes, items, recipeLayout: sp.layout, rsort: sp.rsort, query: sp.query }, fn); renderRecipes = o.renderRecipes; getTarget = o.getTarget; fitView = o.fitView; }
   else {
-    const v = createRecipeView({ recipesEl, dlgView, viewList, get recipes() { return recipes; }, get items() { return items; }, get recipeLayout() { return sp.layout; }, get rsort() { return sp.rsort; }, get query() { return sp.query; }, ...fn } as any);
+    const v = createRecipeView({ recipesEl, dlgView, viewList, get recipes() { return recipes; }, get items() { return items; }, state: { get recipeLayout() { return sp.layout; }, get rsort() { return sp.rsort; }, get query() { return sp.query; } }, ...fn } as any);
     renderRecipes = v.renderRecipes; getTarget = v.getTarget; fitView = v.fitView;
   }
 

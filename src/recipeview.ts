@@ -10,6 +10,7 @@ import { popList, spinPlus } from './rowfx';
 import { CART_SVG } from './icons';
 import { ingText, portionsText, infoLine } from './viewtext';
 import type { Item, Recipe, RecipeItem } from './types';
+import type { AppState } from './state';
 
 /**
  * What the recipe view needs from the app. The DOM elements are handed in once; the state comes through getters (so it is
@@ -22,9 +23,7 @@ export interface RecipeViewCtx {
   readonly viewList: HTMLElement;
   readonly recipes: Recipe[];
   readonly items: Item[];
-  readonly recipeLayout: string;
-  readonly rsort: string;
-  readonly query: string;
+  readonly state: Pick<AppState, 'recipeLayout' | 'rsort' | 'query'>;
   sortedRecipes(): Recipe[];
   save(): void;
   saveR(): void;
@@ -76,7 +75,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
 
   function renderRecipes(): void {
     recipesEl.innerHTML = '';
-    const recipes = ctx.recipes, recipeLayout = ctx.recipeLayout, rsort = ctx.rsort;
+    const recipes = ctx.recipes, recipeLayout = ctx.state.recipeLayout, rsort = ctx.state.rsort;
     if (!recipes.length) {
       const p = document.createElement('p'); p.className = 'empty';
       p.textContent = 'No recipes yet. Add your first recipe below.';
@@ -147,7 +146,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
   function renderView(): void {
     const r = viewTarget; if (!r) return;
     (document.getElementById('viewTitle') as HTMLElement).textContent = r.name;
-    (document.getElementById('viewPortions') as HTMLElement).textContent = infoLine(r, ctx.rsort);
+    (document.getElementById('viewPortions') as HTMLElement).textContent = infoLine(r, ctx.state.rsort);
     const st = viewList.scrollTop;
     viewList.innerHTML = '';
     if (!r.items.length) {
@@ -181,7 +180,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       eb.appendChild(span);
       eb.addEventListener('click', function () { ctx.openRecipeEdit(r, it); });
       const fg = swipeRow(li, doDel, it.text); fg.appendChild(grip); fg.appendChild(eb); fg.finish(); viewList.appendChild(li);
-      if (ctx.query.trim()) { grip.style.opacity = '.35'; grip.style.cursor = 'default'; grip.title = 'Reordering is off while searching'; }
+      if (ctx.state.query.trim()) { grip.style.opacity = '.35'; grip.style.cursor = 'default'; grip.title = 'Reordering is off while searching'; }
       ctx.enableDrag(grip, li, viewList, r);
     });
     if (dlgView.open) { fitView(); viewList.scrollTop = st; }

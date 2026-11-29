@@ -162,7 +162,7 @@ function run(impl: 'old' | 'new', sp: Spec, items: any[]) {
   };
   let render: () => void, reorderSoon: (ms: number, its: any) => void;
   if (impl === 'old') { const o = makeOldList(state, fn); render = o.render; reorderSoon = o.reorderSoon; }
-  else { const v = createListView({ get list() { return list; }, get items() { return items; }, get recipes() { return sp.recipes; }, get layoutMode() { return sp.layout; }, get sortMode() { return sp.sort; }, get sliding() { return sp.sliding; }, get currentView() { return sp.view; }, ...fn } as any); render = v.render; reorderSoon = v.reorderSoon; }
+  else { const v = createListView({ get list() { return list; }, get items() { return items; }, get recipes() { return sp.recipes; }, state: { get layoutMode() { return sp.layout; }, get sortMode() { return sp.sort; }, get sliding() { return sp.sliding; }, get currentView() { return sp.view; } }, ...fn } as any); render = v.render; reorderSoon = v.reorderSoon; }
 
   const snaps: string[] = [];
   const snap = (label: string) => snaps.push(label + ': ' + ser(list) + ' || ' + host.children.slice(1).map(ser).join('|'));

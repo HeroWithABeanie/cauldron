@@ -6,6 +6,7 @@ import { nameFrag } from './ui';
 import { clearMarks, markText, toggleEl, markLast, setLi } from './rowfx';
 import { fitRTiles } from './tiles';
 import type { Item, Recipe } from './types';
+import type { AppState } from './state';
 
 /** What the filter needs to know about the app right now. app.js passes an object with getters, so it is always current. */
 export interface FilterState {
@@ -13,9 +14,7 @@ export interface FilterState {
   readonly recipesEl: HTMLElement;
   readonly items: readonly Item[];
   readonly recipes: readonly Recipe[];
-  readonly query: string;
-  readonly currentView: string;
-  readonly recipeLayout: string;
+  readonly state: Pick<AppState, 'query' | 'currentView' | 'recipeLayout'>;
 }
 
 /** The row effects the filter uses. Exposed only so tests can record the calls instead of running them in a browser. */
@@ -23,7 +22,7 @@ export const fx = { clearMarks, markText, toggleEl, markLast, setLi, fitRTiles }
 
 /** Shopping list: animate = hide and show rows with the height-and-fade animation (false: instantly). */
 export function applyListFilter(s: FilterState, animate: boolean): void {
-  const q = s.currentView === 'list' ? s.query.trim().toLowerCase() : '';
+  const q = s.state.currentView === 'list' ? s.state.query.trim().toLowerCase() : '';
   let any = false;
   const re = q ? searchRe(q, 'iu') : null, hre = q ? searchRe(q, 'giu') : null;
   const list = s.list;
@@ -62,7 +61,7 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
 
 /** Recipes: the same for the recipe cards and tiles. A match in the name or in any ingredient keeps a recipe visible. */
 export function applyRecipeFilter(s: FilterState, animate: boolean): void {
-  const q = s.currentView === 'recipes' ? s.query.trim().toLowerCase() : '';
+  const q = s.state.currentView === 'recipes' ? s.state.query.trim().toLowerCase() : '';
   let any = false;
   const re = q ? searchRe(q, 'iu') : null, hre = q ? searchRe(q, 'giu') : null;
   s.recipesEl.querySelectorAll<HTMLElement>('.recipe,.rtile').forEach(function (card) {
@@ -98,6 +97,6 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
       if (!shown) { card.dataset.shown = '1'; fx.toggleEl(card, true, animate); }
     } else if (shown) { card.dataset.shown = '0'; fx.toggleEl(card, false, animate); }
   });
-  if (s.recipeLayout === 'tile') fx.fitRTiles();
+  if (s.state.recipeLayout === 'tile') fx.fitRTiles();
   fx.toggleEl(document.getElementById('noRecipes') as HTMLElement, !!q && !any && s.recipes.length > 0, animate);
 }

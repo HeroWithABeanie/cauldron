@@ -52,13 +52,13 @@ import { loadState, LKEY, RLKEY } from './state';
 
   var state=loadState();
   function sortedItems(){return sortItems(items,state.sortMode);}
-  createListSort({get sortMode(){return state.sortMode;},set sortMode(v){state.sortMode=v;},list:list,render:render});
+  createListSort({state:state,list:list,render:render});
 
   // ---- Grid layout (alternative to the list layout, chosen with the button next to the search button) ----
   function topLine(it){return topLineFor(it,state.sortMode);}
   window.addEventListener('resize',fitAll);
   // The Shopping list on screen (drawing, tick animation) lives in listview.ts; it reads this state through getters.
-  var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},get layoutMode(){return state.layoutMode;},get sortMode(){return state.sortMode;},get sliding(){return state.sliding;},get currentView(){return state.currentView;},
+  var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
     sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,checkedToast:checkedToast,openDesc:openDesc,openRelink:openRelink,deleteItem:deleteItem});
   function reorderSoon(ms,its){listView.reorderSoon(ms,its);}
   function render(){listView.render();}
@@ -83,7 +83,7 @@ import { loadState, LKEY, RLKEY } from './state';
   // Tile names are fitted again whenever fonts finish loading (fontfit.ts).
   watchFonts({fitAll:fitAll,fitRTiles:fitRTiles});
   // The Recipes tab (cards or tiles, swipe to add to the Shopping list) and the recipe window live in recipeview.ts; it reads this state through getters.
-  var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},get recipeLayout(){return state.recipeLayout;},get rsort(){return state.rsort;},get query(){return state.query;},
+  var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},state:state,
     sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openShop:openShop,openRecipeEdit:openRecipeEdit,showToast:showToast});
   function renderRecipes(){recipeView.renderRecipes();}
   dlgView.addEventListener('click',function(ev){if(ev.target===dlgView)dlgView.close();});
@@ -139,7 +139,7 @@ import { loadState, LKEY, RLKEY } from './state';
     if(b&&b.id!=='toastUndo')hideToast();
   },true);
 
-  var filterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},get query(){return state.query;},get currentView(){return state.currentView;},get recipeLayout(){return state.recipeLayout;}};
+  var filterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},state:state};
   function applyListFilter(animate){filterList(filterState,animate);}
   function applyRecipeFilter(animate){filterRecipes(filterState,animate);}
 
@@ -167,7 +167,7 @@ import { loadState, LKEY, RLKEY } from './state';
   document.addEventListener('touchstart',function(){},{passive:true});
 
   function sortedRecipes(){return sortRecipes(recipes,state.rsort);}
-  createRecipeChips({get rsort(){return state.rsort;},set rsort(v){state.rsort=v;},recipesEl:recipesEl,renderRecipes:renderRecipes});
+  createRecipeChips({state:state,recipesEl:recipesEl,renderRecipes:renderRecipes});
 
   setSwapAll();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(setSwapAll);
@@ -232,7 +232,7 @@ import { loadState, LKEY, RLKEY } from './state';
 
   // ---- Smooth changes: items or recipes that arrive from the server (or that you add yourself) are animated ----
   // Own deletions already have the swipe animation, so only deletions made on the server play the reverse animation.
-  var animState={get list(){return list;},get recipesEl(){return recipesEl;},get sliding(){return state.sliding;},get query(){return state.query;},get currentView(){return state.currentView;},get layoutMode(){return state.layoutMode;},get recipeLayout(){return state.recipeLayout;}};
+  var animState={get list(){return list;},get recipesEl(){return recipesEl;},state:state};
   function withAnim(kind,fn,lock){animWith(animState,kind,fn,lock);}
 
   // ---- Pull to refresh: pull a list down from its top to check the server and update the copy on this device ----

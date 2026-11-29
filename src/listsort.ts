@@ -4,6 +4,7 @@ import { uiLocked } from './ui';
 import { flipReorder } from './rowfx';
 import { syncChips, slideLists } from './chips';
 import type { ListSort } from './sorting';
+import type { AppState } from './state';
 
 /** localStorage key the Shopping list sort is saved under. */
 export const SORT_KEY = 'shopping-list-sort';
@@ -17,8 +18,8 @@ export function loadListSort(): ListSort {
 }
 
 export interface ListSortCtx {
-  /** The current Shopping list sort. app.js keeps it (the list view, the top line and sortedItems read it), this module writes it. */
-  sortMode: ListSort;
+  /** The current Shopping list sort lives in the state object (state.ts): the list view, the top line and sortedItems read it, this module writes it. */
+  readonly state: Pick<AppState, 'sortMode'>;
   readonly list: HTMLElement;
   render(): void;
 }
@@ -31,20 +32,20 @@ export function createListSort(ctx: ListSortCtx): void {
   const list = ctx.list;
   let listAzDir = 'az';
   try { if (localStorage.getItem(AZDIR_KEY) === 'za') listAzDir = 'za'; } catch (e) { /* storage not available: keep the default */ }
-  if (ctx.sortMode === 'az' || ctx.sortMode === 'za') listAzDir = ctx.sortMode;
+  if (ctx.state.sortMode === 'az' || ctx.state.sortMode === 'za') listAzDir = ctx.state.sortMode;
   const chips = document.querySelectorAll<HTMLElement>('#view-list .chip');
-  const sync = function (): void { syncChips(chips, ctx.sortMode, listAzDir); };
+  const sync = function (): void { syncChips(chips, ctx.state.sortMode, listAzDir); };
   chips.forEach(function (c) {
     c.addEventListener('click', function () {
       if (uiLocked) return;
-      const prev: string = ctx.sortMode, ord = ['recipe', 'cat', 'az', 'za'];
+      const prev: string = ctx.state.sortMode, ord = ['recipe', 'cat', 'az', 'za'];
       let next = c.dataset.sort as string;
       if (next === 'a') { next = (prev === 'az' || prev === 'za') ? (prev === 'az' ? 'za' : 'az') : listAzDir; listAzDir = next; }
       if (next === prev) return;
       const slide = !((prev === 'az' || prev === 'za') && (next === 'az' || next === 'za'));
       const old = slide ? list.cloneNode(true) as HTMLElement : null, top = list.offsetTop;
-      ctx.sortMode = next as ListSort;
-      try { localStorage.setItem(SORT_KEY, ctx.sortMode); localStorage.setItem(AZDIR_KEY, listAzDir); } catch (e) { /* not saved */ }
+      ctx.state.sortMode = next as ListSort;
+      try { localStorage.setItem(SORT_KEY, ctx.state.sortMode); localStorage.setItem(AZDIR_KEY, listAzDir); } catch (e) { /* not saved */ }
       sync();
       if (slide) {
         ctx.render();

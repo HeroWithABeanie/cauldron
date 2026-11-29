@@ -143,7 +143,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
       const s2 = { ...state, query: q, currentView: view };
       log.push('--- round ' + i + ' q=' + JSON.stringify(q) + ' view=' + view);
       if (impl === 'old') { oldF.set(s2); oldF.applyListFilter(sp.animate); snaps.push(w.all()); oldF.applyRecipeFilter(sp.animate); }
-      else { applyListFilter(s2, sp.animate); snaps.push(w.all()); applyRecipeFilter(s2, sp.animate); }
+      else { const n2 = { list: s2.list, recipesEl: s2.recipesEl, items: s2.items, recipes: s2.recipes, state: s2 }; applyListFilter(n2, sp.animate); snaps.push(w.all()); applyRecipeFilter(n2, sp.animate); }
       snaps.push(w.all());
     });
   } finally { Object.assign(fx, saved); }

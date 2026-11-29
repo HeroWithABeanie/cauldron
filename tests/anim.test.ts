@@ -102,7 +102,7 @@ function run(impl: 'old' | 'new', sc: Scenario) {
   let threw = false;
   try {
     if (impl === 'old') { const o = makeOldAnim(state); o.withAnim(sc.kind, fn, sc.lock); }
-    else withAnim(state as any, sc.kind, fn, sc.lock);
+    else withAnim({ list: state.list, recipesEl: state.recipesEl, state } as any, sc.kind, fn, sc.lock);
   } catch { threw = true; }
   // let every animation finish, in the order they were started, then let the lock run out
   w.anims.slice().forEach((a) => { if (a.onfinish) a.onfinish(); });
