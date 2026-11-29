@@ -106,10 +106,10 @@ function run(impl: 'old' | 'new', s: Setup, ops: Op[], count: boolean) {
     api = { close: o.closeSearch, updateRow: o.updateRow, state: () => JSON.stringify([o.query, o.searchOpen]) };
     var setView = (v: string) => o.setView(v);
   } else {
-    const ctx: any = { query: '', searchOpen: false, currentView: 'list', searchInput: p.searchInput, fabbar: p.fabbar, ...hooks };
+    const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: p.searchInput, fabbar: p.fabbar, ...hooks };
     const sr = createSearch(ctx);
-    api = { close: sr.close, updateRow: sr.updateRow, state: () => JSON.stringify([ctx.query, ctx.searchOpen]) };
-    var setView = (v: string) => { ctx.currentView = v; };
+    api = { close: sr.close, updateRow: sr.updateRow, state: () => JSON.stringify([ctx.state.query, ctx.state.searchOpen]) };
+    var setView = (v: string) => { ctx.state.currentView = v; };
   }
   const run1 = (fns: (() => void)[] | undefined) => (fns || []).slice().forEach((f) => f());
   for (const o of ops) {
@@ -172,14 +172,14 @@ describe('the search bar (new search.ts vs the old code from app.js)', () => {
   const basic = () => {
     const log: string[] = [], clk = clock(), s: Setup = { mgCanAnimate: true, canAnimate: true, canAnimateClose: true, hasMg: true, reduced: false, btn: { left: 250, width: 44, height: 40 }, bar: { left: 0, width: 360 }, boxW: 300, textW: 100, hasFonts: false };
     const p = page(s, log, clk);
-    const ctx: any = { query: '', searchOpen: false, currentView: 'list', searchInput: p.searchInput, fabbar: p.fabbar, closeMenu() { log.push('closeMenu'); }, applyListFilter(a: boolean) { log.push('list ' + a); }, applyRecipeFilter(a: boolean) { log.push('recipes ' + a); } };
+    const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: p.searchInput, fabbar: p.fabbar, closeMenu() { log.push('closeMenu'); }, applyListFilter(a: boolean) { log.push('list ' + a); }, applyRecipeFilter(a: boolean) { log.push('recipes ' + a); } };
     const search = createSearch(ctx);
     return { log, clk, p, ctx, search };
   };
   it('opens: closes the menu, shows the bar, focuses the field and grows the bar out of the button', () => {
     const { p, ctx, log } = basic();
     p.btn.handlers.click.forEach((f: any) => f());
-    expect(ctx.searchOpen).toBe(true);
+    expect(ctx.state.searchOpen).toBe(true);
     expect(log.includes('closeMenu')).toBe(true);
     expect(p.searchbar.hidden).toBe(false);
     expect(p.btn.style.visibility).toBe('hidden');
@@ -190,24 +190,24 @@ describe('the search bar (new search.ts vs the old code from app.js)', () => {
     const { p, ctx, log, clk } = basic();
     p.btn.handlers.click.forEach((f: any) => f());
     p.searchInput.value = 'mil'; p.searchInput.handlers.input.forEach((f: any) => f());
-    expect(ctx.query).toBe('mil'); expect(log.includes('list true')).toBe(true);
+    expect(ctx.state.query).toBe('mil'); expect(log.includes('list true')).toBe(true);
     p.searchClose.handlers.click.forEach((f: any) => f());
-    expect(ctx.searchOpen).toBe(true);        // still open during the pop
+    expect(ctx.state.searchOpen).toBe(true);        // still open during the pop
     clk.advance(170);
-    expect(ctx.searchOpen).toBe(false); expect(ctx.query).toBe(''); expect(p.searchInput.value).toBe('');
+    expect(ctx.state.searchOpen).toBe(false); expect(ctx.state.query).toBe(''); expect(p.searchInput.value).toBe('');
   });
   it('the x pop waits 168 ms + 2: not yet at 169, closed at 170 (boundary)', () => {
     const { p, ctx, clk } = basic();
     p.btn.handlers.click.forEach((f: any) => f());
     p.searchClose.handlers.click.forEach((f: any) => f());
-    clk.advance(169); expect(ctx.searchOpen).toBe(true);
-    clk.advance(1); expect(ctx.searchOpen).toBe(false);
+    clk.advance(169); expect(ctx.state.searchOpen).toBe(true);
+    clk.advance(1); expect(ctx.state.searchOpen).toBe(false);
   });
   it('does not open while the page is locked for server animations', async () => {
     const { p, ctx } = basic();
     lockUI(5);
     p.btn.handlers.click.forEach((f: any) => f());
-    expect(ctx.searchOpen).toBe(false);
+    expect(ctx.state.searchOpen).toBe(false);
     await new Promise((r) => setTimeout_real(r, 20));
   });
 });

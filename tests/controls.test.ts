@@ -75,8 +75,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   };
   let api: any;
   if (impl === 'old') api = makeOldControls({ ...base, ...st });
-  else api = createControls({ ...base, get layoutMode() { return st.layoutMode; }, set layoutMode(v) { st.layoutMode = v; }, get recipeLayout() { return st.recipeLayout; }, set recipeLayout(v) { st.recipeLayout = v; },
-    get searchOpen() { return st.searchOpen; }, get currentView() { return st.currentView; } } as any);
+  else api = createControls({ ...base, state: st } as any);
   const layouts = () => (impl === 'old' ? api.get() : { layoutMode: st.layoutMode, recipeLayout: st.recipeLayout });
   const snap = () => JSON.stringify([layouts(), IDS.map((i) => [els[i].hidden, [...els[i].classes].sort().join(','), els[i].attrs, (els[i] as any).title]), items.length, recipes.length, g.localStorage.getItem('LK'), g.localStorage.getItem('RLK')]);
   const click = (e: El, ev: any = {}) => e.fire('click', ev);
@@ -159,8 +158,7 @@ function mini(opts: { n?: number; done?: number; recipes?: number; view?: string
   const calls: string[] = [];
   const api = createControls({ items, recipes, LKEY: 'LK', RLKEY: 'RLK', fabbar: els.fabbar, wipeBtn: els.wipe, clearBtn: els.clear, uncheckBtn: els.uncheck,
     render: () => calls.push('render'), renderRecipes: () => calls.push('renderRecipes'), closeSearch: (c) => calls.push('closeSearch ' + c),
-    get layoutMode() { return st.layoutMode as any; }, set layoutMode(v) { st.layoutMode = v; }, get recipeLayout() { return st.recipeLayout as any; }, set recipeLayout(v) { st.recipeLayout = v; },
-    get searchOpen() { return st.searchOpen; }, get currentView() { return st.currentView; } });
+    state: st as any });
   return { els, api, st, items, recipes, calls, clk, doc: (target: El) => docL.forEach((f) => f({ target })), hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'menuSep', 'layoutBtnRow', 'layoutToggle', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };
 }
 

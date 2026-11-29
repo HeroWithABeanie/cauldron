@@ -3,16 +3,15 @@
 // be in app.js (step 1c-6b); only the typing is new.
 import { uiLocked } from './ui';
 import type { Item, Recipe } from './types';
+import type { AppState } from './state';
 
-/** What the controls need from the app. The two layouts and the tab are shared with other parts of app.js, so they come in as properties. */
+/** What the controls need from the app. The two layouts, the search flag and the tab are shared with other parts of app.js, so they live in its state object (state.ts). */
 export interface ControlsCtx {
   /** The two lists are only ever changed in place (see store.setList), so they can be passed directly. */
   readonly items: Item[];
   readonly recipes: Recipe[];
-  layoutMode: 'list' | 'grid';
-  recipeLayout: 'card' | 'tile';
-  readonly searchOpen: boolean;
-  readonly currentView: string;
+  /** This module writes the two layouts; it only reads the search flag and the tab. */
+  readonly state: Pick<AppState, 'layoutMode' | 'recipeLayout' | 'searchOpen' | 'currentView'>;
   /** localStorage keys the two layouts are saved under (app.js reads them at start-up). */
   readonly LKEY: string;
   readonly RLKEY: string;
@@ -37,12 +36,12 @@ export function createControls(ctx: ControlsCtx): Controls {
 
   const layoutBtn = el('layoutBtn'), layoutBtnRow = el('layoutBtnRow'), layoutToggle = el('layoutToggle'), recipeLayoutBtn = el('recipeLayoutBtn');
   function syncLayoutBtn(): void {
-    const g = ctx.layoutMode === 'grid';
+    const g = ctx.state.layoutMode === 'grid';
     [layoutBtn, layoutBtnRow].forEach(function (b) {
       b.classList.toggle('grid', g);
       b.setAttribute('aria-checked', g ? 'true' : 'false');
     });
-    const t = ctx.recipeLayout === 'tile', lbl = t ? 'Switch to list layout' : 'Switch to tile layout';
+    const t = ctx.state.recipeLayout === 'tile', lbl = t ? 'Switch to list layout' : 'Switch to tile layout';
     layoutToggle.classList.toggle('tiles', t);
     layoutToggle.setAttribute('aria-checked', t ? 'true' : 'false');
     layoutToggle.setAttribute('aria-label', lbl); layoutToggle.title = lbl;
@@ -51,8 +50,8 @@ export function createControls(ctx: ControlsCtx): Controls {
   }
   function flipRecipeLayout(): void {
     if (uiLocked) return;
-    ctx.recipeLayout = ctx.recipeLayout === 'tile' ? 'card' : 'tile';
-    try { localStorage.setItem(ctx.RLKEY, ctx.recipeLayout); } catch (e) { /* storage may be blocked */ }
+    ctx.state.recipeLayout = ctx.state.recipeLayout === 'tile' ? 'card' : 'tile';
+    try { localStorage.setItem(ctx.RLKEY, ctx.state.recipeLayout); } catch (e) { /* storage may be blocked */ }
     syncLayoutBtn(); ctx.renderRecipes();
   }
   layoutToggle.addEventListener('click', function () {
@@ -63,8 +62,8 @@ export function createControls(ctx: ControlsCtx): Controls {
   recipeLayoutBtn.addEventListener('click', flipRecipeLayout);
   function flipListLayout(): void {
     if (uiLocked) return;
-    ctx.layoutMode = ctx.layoutMode === 'grid' ? 'list' : 'grid';
-    try { localStorage.setItem(ctx.LKEY, ctx.layoutMode); } catch (e) { /* storage may be blocked */ }
+    ctx.state.layoutMode = ctx.state.layoutMode === 'grid' ? 'list' : 'grid';
+    try { localStorage.setItem(ctx.LKEY, ctx.state.layoutMode); } catch (e) { /* storage may be blocked */ }
     syncLayoutBtn(); ctx.render();
   }
   layoutBtn.addEventListener('click', flipListLayout);
@@ -72,7 +71,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   syncLayoutBtn();
   const menuBtn = el('menuBtn');
   function openMenu(): void {
-    if (ctx.searchOpen) ctx.closeSearch(true);   // opening the menu dismisses an active search
+    if (ctx.state.searchOpen) ctx.closeSearch(true);   // opening the menu dismisses an active search
     fabbar.classList.add('menu-open');
     menuBtn.setAttribute('aria-expanded', 'true');
   }
@@ -91,7 +90,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   });
   function syncClear(): void {
     const n = items.filter(function (x) { return x.done; }).length;
-    const onList = ctx.currentView === 'list', has = onList ? items.length > 0 : recipes.length > 0;
+    const onList = ctx.state.currentView === 'list', has = onList ? items.length > 0 : recipes.length > 0;
     wipeBtn.hidden = !onList || !items.length;
     clearBtn.hidden = !onList || n < 1;
     uncheckBtn.hidden = !onList || n < 2;
@@ -102,7 +101,7 @@ export function createControls(ctx: ControlsCtx): Controls {
     el('menuSep').hidden = !onList || !items.length;
     layoutBtnRow.hidden = !items.length;
     const sb = document.querySelector('#fabRow .searchbtn') as HTMLElement | null; if (sb) sb.hidden = !has;
-    if (!has) { closeMenu(); if (ctx.searchOpen) ctx.closeSearch(false); }
+    if (!has) { closeMenu(); if (ctx.state.searchOpen) ctx.closeSearch(false); }
     syncLayoutBtn();
   }
 

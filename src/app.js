@@ -68,7 +68,7 @@ import { loadState, LKEY, RLKEY } from './state';
   var adding=createAdding({items:items,itemHistory:itemHistory,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc});
   clearBtn.addEventListener("click",function(){openRemoveChecked();});
   function removeChecked(){itemActions.removeChecked();}
-  var tabs=createTabs({get currentView(){return state.currentView;},set currentView(v){state.currentView=v;},get sliding(){return state.sliding;},set sliding(v){state.sliding=v;},syncClear:syncClear,updateRow:updateRow,closeSearch:closeSearch,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
+  var tabs=createTabs({state:state,syncClear:syncClear,updateRow:updateRow,closeSearch:closeSearch,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
 
   saveR();
   function saveR(){store.save('recipes');}
@@ -145,7 +145,7 @@ import { loadState, LKEY, RLKEY } from './state';
 
   var searchInput=document.getElementById('searchInput'),fabbar=document.getElementById('fabbar');
   // The search bar (open, close, typing, the hint animation) lives in search.ts. query and searchOpen stay here: the filters, the menu and the tabs read them too.
-  var search=createSearch({get query(){return state.query;},set query(v){state.query=v;},get searchOpen(){return state.searchOpen;},set searchOpen(v){state.searchOpen=v;},get currentView(){return state.currentView;},searchInput:searchInput,fabbar:fabbar,closeMenu:closeMenu,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
+  var search=createSearch({state:state,searchInput:searchInput,fabbar:fabbar,closeMenu:closeMenu,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
   function closeSearch(animate){search.close(animate);}
   function updateRow(v){search.updateRow(v);}
 
@@ -196,7 +196,7 @@ import { loadState, LKEY, RLKEY } from './state';
   var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,wipeBtn:wipeBtn,save:save,saveR:saveR,render:render,renderRecipes:renderRecipes,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:reorderSoon,openWipe:openWipe,keyFor:keyFor});
   function checkedToast(it){itemActions.checkedToast(it);}
   function doWipe(){itemActions.doWipe();}
-  var controls=createControls({items:items,recipes:recipes,get layoutMode(){return state.layoutMode;},set layoutMode(v){state.layoutMode=v;},get recipeLayout(){return state.recipeLayout;},set recipeLayout(v){state.recipeLayout=v;},get searchOpen(){return state.searchOpen;},get currentView(){return state.currentView;},LKEY:LKEY,RLKEY:RLKEY,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,render:render,renderRecipes:renderRecipes,closeSearch:closeSearch});
+  var controls=createControls({items:items,recipes:recipes,state:state,LKEY:LKEY,RLKEY:RLKEY,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,render:render,renderRecipes:renderRecipes,closeSearch:closeSearch});
   function syncClear(){controls.syncClear();}
   function closeMenu(){controls.closeMenu();}
 

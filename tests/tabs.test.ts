@@ -59,7 +59,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     closeOpenSwipe: () => log.push('closeOpenSwipe'), setSwapAll: () => log.push('setSwapAll'), fitAll: () => log.push('fitAll'), fitRTiles: () => log.push('fitRTiles'), animateTabIcon: (v: string) => log.push('animateTabIcon ' + v),
   };
   if (impl === 'old') api = makeOldTabs({ ...env, ...st });
-  else api = createTabs({ ...env, get currentView() { return st.currentView; }, set currentView(v) { st.currentView = v; }, get sliding() { return st.sliding; }, set sliding(v) { st.sliding = v; } });
+  else api = createTabs({ ...env, state: st });
   const snap = () => JSON.stringify([cur(), els['view-list'].hidden, els['view-recipes'].hidden, els['tab-list'].attrs, [...els['tab-list'].classes], els['tab-recipes'].attrs, [...els['tab-recipes'].classes]]);
   const done = new Set<any>();
   for (const o of sp.ops) {
@@ -114,7 +114,7 @@ function mini(o: { view?: string; reduce?: number; canAnim?: boolean } = {}) {
   const st = { currentView: o.view ?? 'list', sliding: false };
   const api = createTabs({ syncClear: () => calls.push('syncClear ' + st.currentView), updateRow: (v) => calls.push('updateRow ' + v), closeSearch: (c) => calls.push('closeSearch ' + c),
     closeOpenSwipe: () => calls.push('closeOpenSwipe'), setSwapAll: () => calls.push('setSwapAll'), fitAll: () => calls.push('fitAll'), fitRTiles: () => calls.push('fitRTiles'), animateTabIcon: (v) => calls.push('icon ' + v),
-    get currentView() { return st.currentView; }, set currentView(v) { st.currentView = v; }, get sliding() { return st.sliding; }, set sliding(v) { st.sliding = v; } });
+    state: st });
   return { els, st, api, calls, anims, log };
 }
 
