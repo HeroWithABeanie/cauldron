@@ -9,7 +9,7 @@
 // Two kinds of change are announced:
 //  - onLocalChange(kind, cb): this device saved the list (save()). sync.ts uses it to push to Firestore.
 //  - onRemoteChange(cb):      sync.ts handed in data from the server (replaceAll / applyChanges). The stored
-//                             list is already updated; app.js uses it to re-render.
+//                             list is already updated; app.ts uses it to re-render.
 import type { Item, Recipe, HistoryEntry, Kind } from './types';
 import { fixCats } from './categories';
 import { uid } from './names';
@@ -50,7 +50,7 @@ const lists: Lists = {
   history: load<HistoryEntry>('history'),
 };
 // Same clean-up the old app.js did while loading. Nothing is written here, so the "fresh install"
-// check in app.js (which looks for missing localStorage keys) still works.
+// check in patchnotes.ts (which looks for missing localStorage keys) still works.
 fixCats(lists.items);
 ensureIds(lists.items);
 fixCats(lists.history);

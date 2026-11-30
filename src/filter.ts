@@ -8,7 +8,7 @@ import { fitRTiles } from './tiles';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
-/** What the filter needs to know about the app right now. app.js passes an object with getters, so it is always current. */
+/** What the filter needs to know about the app right now. app.ts passes an object with getters, so it is always current. */
 export interface FilterState {
   readonly list: HTMLElement;
   readonly recipesEl: HTMLElement;

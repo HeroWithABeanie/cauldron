@@ -12,7 +12,7 @@ export interface AddingCtx {
   readonly items: Item[];
   readonly itemHistory: HistoryEntry[];
   readonly input: HTMLInputElement;
-  /** These two are made later in app.js than this module, so they are read when needed. */
+  /** These two are made later in app.ts than this module, so they are read when needed. */
   readonly dlgItem: HTMLDialogElement;
   readonly addSuggest: { hide: () => void };
   save(): void;

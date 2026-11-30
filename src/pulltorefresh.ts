@@ -1,6 +1,6 @@
 // Pull to refresh: pull a list down from its top to check the server and update the copy on this device.
 // The app passes in what this module needs (refresh, last sync time, reduced-motion check, and the function that
-// locks the rest of the screen while a refresh runs), so it has no other ties to app.js.
+// locks the rest of the screen while a refresh runs), so it has no other ties to app.ts.
 
 export interface RefreshResult { changed?: boolean }
 export interface PullOptions {

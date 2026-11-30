@@ -7,7 +7,7 @@ describe('loading', () => {
   it('starts empty when nothing is stored, and writes nothing', async () => {
     const s = await freshStore();
     expect(s.items).toEqual([]); expect(s.recipes).toEqual([]); expect(s.history).toEqual([]);
-    expect(localStorage.length).toBe(0);               // app.js relies on this for its "fresh install" check
+    expect(localStorage.length).toBe(0);               // patchnotes.ts relies on this for its "fresh install" check
   });
   it('starts empty on unreadable JSON', async () => {
     seed({ items: '{broken', recipes: 'nope', history: '[' });

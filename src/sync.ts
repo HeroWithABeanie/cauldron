@@ -1,10 +1,10 @@
-// @ts-nocheck  (remove once this file is typed)
 import { initializeApp } from "firebase/app";
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, type User } from "firebase/auth";
 import * as store from "./store";
+import type { Kind, KnownEntry } from "./types";
 import { openHistory, checkNotes } from "./patchnotes";
-import { syncStatus } from "./syncstatus";
-import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, writeBatch, getDocFromServer, getDocsFromServer, waitForPendingWrites } from "firebase/firestore";
+import { syncStatus, type SyncKind } from "./syncstatus";
+import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, writeBatch, getDocFromServer, getDocsFromServer, waitForPendingWrites, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyB_QBoK1LglV-g0WqlyaBn8ituXra0tTIs",
@@ -17,7 +17,7 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
-let db;
+let db: Firestore;
 try {
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 } catch (e) {
@@ -28,41 +28,45 @@ try {
 // household/{items|recipes|history}/entries/{id}  ->  the entry plus "updated" (ms). A deleted entry stays behind
 // as { deleted:true, updated } so a phone with an old copy can never bring it back. Newest "updated" wins.
 // household/meta {v:2} marks that the old whole-list documents (household/items etc.) have been converted.
-const KINDS = ['items', 'recipes', 'history'];
+const KINDS: Kind[] = ['items', 'recipes', 'history'];
 const FLAG = 'cauldron-sync-v2';
 const DAY = 86400000;
+type Entry = Record<string, any>;   // one list entry as it is stored (items, recipes and history entries differ)
+type Write = { k: Kind; id: string; data: Entry };
+type Err = { code?: string; message?: string };
+interface Shadow { known: Map<string, KnownEntry>; ready: boolean; repair: Set<string> }
 const metaRef = doc(db, 'household', 'meta');
-const colRef = (k) => collection(db, 'household', k, 'entries');
-const entryRef = (k, id) => doc(db, 'household', k, 'entries', id);
+const colRef = (k: Kind) => collection(db, 'household', k, 'entries');
+const entryRef = (k: Kind, id: string) => doc(db, 'household', k, 'entries', id);
 
-const clean = (v) => JSON.parse(JSON.stringify(v));
-const stable = (v) => JSON.stringify(v, (k, x) =>
+const clean = (v: unknown) => JSON.parse(JSON.stringify(v));
+const stable = (v: unknown) => JSON.stringify(v, (k, x) =>
   x && typeof x === 'object' && !Array.isArray(x)
-    ? Object.keys(x).sort().reduce((o, key) => (o[key] = x[key], o), {})
+    ? Object.keys(x).sort().reduce((o: Entry, key: string) => (o[key] = x[key], o), {})
     : x);
-const local = (k) => store.get(k);
-const hid = (t) => 'h' + encodeURIComponent(String(t).trim().toLowerCase()).replace(/\./g, '%2E');
-const idOf = (k, it) => k === 'items' ? (it.id || '') : k === 'recipes' ? (it.id == null ? '' : String(it.id)) : (it.text ? hid(it.text) : '');
-const body = (k, it) => { const o = clean(it); delete o.updated; delete o.deleted; return o; };
-const ser = (k, it) => stable(body(k, it));
-const mid = (i) => '0' + String(i).padStart(5, '0');   // stable ids for the one-time conversion
+const local = (k: Kind): Entry[] => store.get(k) as unknown as Entry[];
+const hid = (t: unknown) => 'h' + encodeURIComponent(String(t).trim().toLowerCase()).replace(/\./g, '%2E');
+const idOf = (k: Kind, it: Entry): string => k === 'items' ? (it.id || '') : k === 'recipes' ? (it.id == null ? '' : String(it.id)) : (it.text ? hid(it.text) : '');
+const body = (k: Kind, it: Entry) => { const o = clean(it); delete o.updated; delete o.deleted; return o; };
+const ser = (k: Kind, it: Entry) => stable(body(k, it));
+const mid = (i: number) => '0' + String(i).padStart(5, '0');   // stable ids for the one-time conversion
 
 // What this phone believes the server holds: id -> { j: content, u: updated, del: deleted? }. Kept in localStorage
 // so changes made while the app was closed or offline are still noticed.
-const state = {};
+const state = {} as Record<Kind, Shadow>;
 KINDS.forEach((k) => {
-  let known;
+  let known: Map<string, KnownEntry>;
   try { known = new Map(JSON.parse(localStorage.getItem('cauldron-shadow-' + k) || '[]')); } catch (e) { known = new Map(); }
   state[k] = { known, ready: false, repair: new Set() };
 });
-const saveShadow = (k) => { try { localStorage.setItem('cauldron-shadow-' + k, JSON.stringify([...state[k].known])); } catch (e) {} };
-const fail = (kind) => (e) => { console.error('sync', e); setStat('error', kind + ': ' + (e.code || e.message)); };
+const saveShadow = (k: Kind) => { try { localStorage.setItem('cauldron-shadow-' + k, JSON.stringify([...state[k].known])); } catch (e) {} };
+const fail = (kind: string) => (e: Err) => { console.error('sync', e); setStat('error', kind + ': ' + (e.code || e.message)); };
 
-let started = false, gen = 0, unsubs = [];
-const timers = {};
+let started = false, gen = 0, unsubs: Array<() => void> = [];
+const timers: Record<string, ReturnType<typeof setTimeout>> = {};
 
-function commit(writes) {
-  const jobs = [];
+function commit(writes: Write[]) {
+  const jobs: Promise<void>[] = [];
   for (let i = 0; i < writes.length; i += 400) {
     const b = writeBatch(db);
     writes.slice(i, i + 400).forEach((w) => b.set(entryRef(w.k, w.id), w.data));
@@ -72,11 +76,11 @@ function commit(writes) {
 }
 
 // Compare this phone's list with what the server is known to hold, and send only the differences.
-function flush(kind) {
+function flush(kind: Kind) {
   const st = state[kind];
   if (!started || !auth.currentUser || !st.ready) return;
-  const list = local(kind), known = st.known, seen = new Set(), writes = [], done = new Set(), now = Date.now();
-  const stamp = (id) => { const k = known.get(id); return Math.max(now, k ? k.u + 1 : 0); };
+  const list = local(kind), known = st.known, seen = new Set<string>(), writes: Write[] = [], done = new Set<string>(), now = Date.now();
+  const stamp = (id: string) => { const k = known.get(id); return Math.max(now, k ? k.u + 1 : 0); };
   list.forEach((it) => {
     const id = idOf(kind, it);
     if (!id) return;
@@ -114,7 +118,7 @@ function flush(kind) {
   saveShadow(kind);
   commit(writes).then(() => setStat('ok')).catch(fail(kind));
 }
-function schedule(kind) { clearTimeout(timers[kind]); timers[kind] = setTimeout(() => flush(kind), 150); }
+function schedule(kind: Kind) { clearTimeout(timers[kind]); timers[kind] = setTimeout(() => flush(kind), 150); }
 // The app saved a list on this device: send the difference (this replaced the old global push() hook).
 KINDS.forEach((k) => store.onLocalChange(k, () => { if (started && auth.currentUser) schedule(k); }));
 
@@ -122,24 +126,24 @@ KINDS.forEach((k) => store.onLocalChange(k, () => { if (started && auth.currentU
 // every update that arrives from the server, whichever is more recent.
 const LSK = 'cauldron-last-sync';
 let lastSync = 0, syncChanges = 0;
-try { lastSync = parseInt(localStorage.getItem(LSK), 10) || 0; } catch (e) {}
+try { lastSync = parseInt(localStorage.getItem(LSK) as string, 10) || 0; } catch (e) {}
 function stampSync() {
   const n = Date.now();
   if (n > lastSync) { lastSync = n; try { localStorage.setItem(LSK, String(n)); } catch (e) {} }
 }
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const offlineErr = () => { const e = new Error('offline'); e.offline = true; return e; };
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const offlineErr = () => { const e: Error & { offline?: boolean } = new Error('offline'); e.offline = true; return e; };
 
 // Pull to refresh: send what is waiting, fetch the current data from the server and report whether anything changed.
 // Changes found are applied by the listeners below, like any other update from the server.
-export async function refresh() {
+export async function refresh(): Promise<{ changed: boolean }> {
   if (!auth.currentUser || !navigator.onLine) throw offlineErr();
   if (!started) { await startSync(); if (!started) throw offlineErr(); }
   const before = syncChanges;
   KINDS.forEach((k) => flush(k));
   try {
     await Promise.race([
-      Promise.all([waitForPendingWrites(db)].concat(KINDS.map((k) => getDocsFromServer(colRef(k))))),
+      Promise.all(([waitForPendingWrites(db)] as Promise<unknown>[]).concat(KINDS.map((k) => getDocsFromServer(colRef(k))))),
       sleep(8000).then(() => { throw offlineErr(); })
     ]);
   } catch (e) { throw offlineErr(); }
@@ -150,10 +154,10 @@ export async function refresh() {
 
 export function lastSyncDate() { return lastSync ? new Date(lastSync) : null; }
 
-function listen(kind) {
+function listen(kind: Kind) {
   const st = state[kind];
   return onSnapshot(colRef(kind), { includeMetadataChanges: true }, (snap) => {
-    const ups = [], rem = [];
+    const ups: Entry[] = [], rem: string[] = [];
     snap.docChanges().forEach((ch) => {
       if (ch.type === 'removed') return;
       if (ch.doc.metadata.hasPendingWrites) return;      // our own change echoing back
@@ -177,21 +181,21 @@ function listen(kind) {
 async function ensureMigrated() {
   let m;
   try { m = await getDocFromServer(metaRef); }
-  catch (e) { if (e.code === 'unavailable') return false; throw e; }
+  catch (e) { if ((e as Err).code === 'unavailable') return false; throw e; }
   if (m.exists() && (m.data().v || 0) >= 2) {
     // Another phone already converted everything: drop the old local copy and take over what is on the server.
     KINDS.forEach((k) => { state[k].known = new Map(); saveShadow(k); store.replaceAll(k, []); });
     localStorage.setItem(FLAG, '1');
     return true;
   }
-  const old = {};
+  const old = {} as Record<Kind, Entry[] | null>;
   for (const k of KINDS) {
     const s = await getDocFromServer(doc(db, 'household', k));
     old[k] = s.exists() ? (s.data().list || []) : null;
   }
-  const now = Date.now(), writes = [];
+  const now = Date.now(), writes: Write[] = [];
   KINDS.forEach((k) => {
-    const list = old[k] !== null ? clean(old[k]) : clean(local(k));
+    const list: Entry[] = old[k] !== null ? clean(old[k]) : clean(local(k));
     if (k === 'items') list.forEach((it, i) => { it.id = mid(i); });
     store.replaceAll(k, list);
     const st = state[k];
@@ -211,8 +215,8 @@ async function ensureMigrated() {
 }
 
 function purge() {          // forget deletion markers older than 30 days
-  const cutoff = Date.now() - 30 * DAY, jobs = [];
-  ['items', 'recipes'].forEach((k) => {
+  const cutoff = Date.now() - 30 * DAY, jobs: Promise<void>[] = [];
+  (['items', 'recipes'] as Kind[]).forEach((k) => {
     const dead = [...state[k].known].filter((e) => e[1].del && e[1].u < cutoff);
     for (let i = 0; i < dead.length; i += 400) {
       const b = writeBatch(db);
@@ -240,7 +244,7 @@ async function startSync() {
       if (my !== gen) return;
       if (!ok) return;                       // offline: try again when the connection is back
     }
-  } catch (e) { if (my === gen) fail('convert')(e); return; }
+  } catch (e) { if (my === gen) fail('convert')(e as Err); return; }
   started = true;
   unsubs = KINDS.map(listen);
   setTimeout(() => { if (my === gen) purge(); }, 20000);
@@ -249,14 +253,14 @@ window.addEventListener('online', () => { if (auth.currentUser && !started) star
 window.addEventListener('online', () => { if (auth.currentUser && statKind === 'offline') setStat(prevKind, prevMsg); });
 window.addEventListener('offline', () => { if (auth.currentUser) setStat('offline'); });
 
-const wrap = document.getElementById('auth');
-const form = document.getElementById('authForm');
-const errEl = document.getElementById('authErr');
-const btn = document.getElementById('authBtn');
-let foots = [];
-let statEls = [];
-let statKind = 'wait', prevKind = 'wait', prevMsg;
-function setStat(kind, msg) {
+const wrap = document.getElementById('auth') as HTMLElement;
+const form = document.getElementById('authForm') as HTMLFormElement;
+const errEl = document.getElementById('authErr') as HTMLElement;
+const btn = document.getElementById('authBtn') as HTMLButtonElement;
+let foots: HTMLElement[] = [];
+let statEls: HTMLElement[] = [];
+let statKind: SyncKind = 'wait', prevKind: SyncKind = 'wait', prevMsg: string | undefined;
+function setStat(kind: SyncKind, msg?: string) {
   const st = syncStatus(kind, msg, navigator.onLine);
   statKind = st.kind;
   if (kind !== 'offline') { prevKind = kind; prevMsg = msg; }   // what to show again when the connection is back
@@ -264,7 +268,7 @@ function setStat(kind, msg) {
 }
 
 // Three lines: who is signed in, the sync status, and the version button (opens the update history).
-function buildFoot(user) {
+function buildFoot(user: User) {
   const f = document.createElement('div');
   f.className = 'syncfoot';
   const l1 = document.createElement('span');
@@ -297,7 +301,7 @@ onAuthStateChanged(auth, (user) => {
     foots = []; statEls = [];
     ['#view-list .scroller', '#view-recipes .scroller'].forEach((sel) => {
       const f = buildFoot(user);
-      document.querySelector(sel).appendChild(f);
+      (document.querySelector(sel) as HTMLElement).appendChild(f);
       foots.push(f);
     });
     setStat('wait');
@@ -316,8 +320,8 @@ form.addEventListener('submit', async (e) => {
   errEl.textContent = '';
   btn.disabled = true;
   try {
-    await signInWithEmailAndPassword(auth, document.getElementById('authEmail').value.trim(), document.getElementById('authPw').value);
-    document.getElementById('authPw').value = '';
+    await signInWithEmailAndPassword(auth, (document.getElementById('authEmail') as HTMLInputElement).value.trim(), (document.getElementById('authPw') as HTMLInputElement).value);
+    (document.getElementById('authPw') as HTMLInputElement).value = '';
   } catch (ex) {
     errEl.textContent = 'Sign-in failed. Check your email and password.';
   }

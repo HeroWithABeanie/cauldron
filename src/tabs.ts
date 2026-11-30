@@ -2,7 +2,7 @@
 // code that used to be in app.js (step 1c-6c); only the typing is new.
 import type { AppState, View } from './state';
 
-/** What the tabs need from the app. The current view and the "sliding" flag are shared with the rest of app.js, so they live in its state object (state.ts). */
+/** What the tabs need from the app. The current view and the "sliding" flag are shared with the rest of the app, so they live in the state object (state.ts). */
 export interface TabsCtx {
   readonly state: Pick<AppState, 'currentView' | 'sliding'>;
   syncClear(): void;

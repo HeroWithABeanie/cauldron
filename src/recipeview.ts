@@ -14,7 +14,7 @@ import type { AppState } from './state';
 
 /**
  * What the recipe view needs from the app. The DOM elements are handed in once; the state comes through getters (so it is
- * always current); the actions are the app's own functions (hoisted function declarations or late-bound wrappers in app.js).
+ * always current); the actions are the app's own functions (hoisted function declarations or late-bound wrappers in app.ts).
  * showToast comes in through here because toast.ts touches the page when it is imported.
  */
 export interface RecipeViewCtx {

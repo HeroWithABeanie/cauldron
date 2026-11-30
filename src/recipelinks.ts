@@ -1,4 +1,4 @@
-// Small helpers about recipes that app.js hands to several windows: which recipe(s) the items on the Shopping list came from
+// Small helpers about recipes that app.ts hands to several windows: which recipe(s) the items on the Shopping list came from
 // (linkedToRecipe, listedPortions), the recipe card shown in the Unlink / Re-link / Edit item windows (recipeCardEl), ensureOpt
 // (makes sure a drop-down has the option it is about to select) and pressFlash (a button that lights up for a moment before it acts).
 // The code is the code that used to be in app.js (step 1c-8b); only the typing is new, and the lists are now passed in.

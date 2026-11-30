@@ -5,7 +5,7 @@ import type { AppState } from './state';
 
 const SPRING = 'cubic-bezier(.34,1.56,.64,1)', ANIM_MAX = 6;
 
-/** What the animation needs to know about the app right now. app.js passes an object with getters, so it is always current. */
+/** What the animation needs to know about the app right now. app.ts passes an object with getters, so it is always current. */
 export interface AnimState {
   readonly list: HTMLElement;
   readonly recipesEl: HTMLElement;

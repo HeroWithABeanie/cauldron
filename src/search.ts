@@ -1,6 +1,6 @@
 // The search bar: the magnifier button of the current view opens it (the bar grows out of the button and the keyboard slides up
 // together with it), typing filters the list or the recipes, and the x, Escape or a menu / tab change close it again.
-// `query` and `searchOpen` live in the state object of app.js (state.ts; the filters, the menu and the tabs read them too); they come in
+// `query` and `searchOpen` live in the shared state object (state.ts; the filters, the menu and the tabs read them too); they come in
 // through ctx.state, which is also where this module writes them.
 import { noMotion, uiLocked } from './ui';
 import { createSearchHint } from './searchph';

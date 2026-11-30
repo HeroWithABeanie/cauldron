@@ -5,14 +5,14 @@ import { uiLocked } from './ui';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
-/** What the controls need from the app. The two layouts, the search flag and the tab are shared with other parts of app.js, so they live in its state object (state.ts). */
+/** What the controls need from the app. The two layouts, the search flag and the tab are shared with other parts of the app, so they live in the state object (state.ts). */
 export interface ControlsCtx {
   /** The two lists are only ever changed in place (see store.setList), so they can be passed directly. */
   readonly items: Item[];
   readonly recipes: Recipe[];
   /** This module writes the two layouts; it only reads the search flag and the tab. */
   readonly state: Pick<AppState, 'layoutMode' | 'recipeLayout' | 'searchOpen' | 'currentView'>;
-  /** localStorage keys the two layouts are saved under (app.js reads them at start-up). */
+  /** localStorage keys the two layouts are saved under (state.ts reads them at start-up). */
   readonly LKEY: string;
   readonly RLKEY: string;
   readonly fabbar: HTMLElement;

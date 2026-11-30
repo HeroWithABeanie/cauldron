@@ -1,5 +1,5 @@
 // The banner at the bottom ("Item deleted. Undo"): show, swap the text, hide, swipe down to dismiss.
-// It moves into the topmost open window so it stays visible (see placeToast in app.js, which is handed in
+// It moves into the topmost open window so it stays visible (see placeToast in dialogs.ts, which is handed in
 // with setToastPlacer).
 import { EASE, noMotion } from './ui';
 

@@ -3,7 +3,7 @@
 import { UNLINK_SVG } from './icons';
 import { isDesk } from './ui';
 
-/** Closes every open tooltip. app.js also calls this on any click on the page. */
+/** Closes every open tooltip. app.ts also calls this on any click on the page. */
 export function closeTips(): void {
   document.querySelectorAll('.unlinked.show').forEach(function (b) { b.classList.remove('show'); });
 }

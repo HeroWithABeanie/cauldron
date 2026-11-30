@@ -1,6 +1,6 @@
 // The shared mutable variables of the app in one place (step 1d-2). They used to be separate `var`s in app.js: layoutMode, recipeLayout,
 // sortMode, rsort, currentView, sliding, query and searchOpen. The saved choices are read the way app.js read them (a blocked or
-// invalid localStorage keeps the default); app.js still hands the values to the modules through get/set properties of its context objects.
+// invalid localStorage keeps the default); the modules get this object in their context and read and write the values there.
 import { loadListSort } from './listsort';
 import { RORDER } from './chips';
 import type { ListSort, RecipeSort } from './sorting';

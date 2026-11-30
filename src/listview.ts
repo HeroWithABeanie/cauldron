@@ -14,7 +14,7 @@ import type { Item, Recipe } from './types';
 
 /**
  * What the list view needs from the app. The state comes through getters (so it is always current); the actions are
- * the app's own functions (late-bound wrappers in app.js, so they may call back into render() without a cycle).
+ * the app's own functions (late-bound wrappers in app.ts, so they may call back into render() without a cycle).
  */
 export interface ListViewCtx {
   readonly list: HTMLElement;
