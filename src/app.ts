@@ -35,6 +35,7 @@ import { createRecipeForm } from './recipeform';
 import { watchFonts } from './fontfit';
 import { loadState, LKEY, RLKEY } from './state';
 import { byId } from './dom';
+import { seedHistory, fillRecipePortions } from './startup';
 import type { Item, Recipe, RecipeItem } from './types';
 
 (function(){
@@ -188,11 +189,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   function closeMenu(){controls.closeMenu();}
   createTabs({state:state,syncClear:controls.syncClear,updateRow:search.updateRow,closeSearch:search.close,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
 
-  if(!itemHistory.length){
-    var seed=items.map(function(i){return{text:i.text,unit:i.unit,cat:i.cat};});
-    recipes.forEach(function(r){(r.items||[]).forEach(function(i){seed.push({text:i.text,unit:i.unit,cat:i.cat});});});
-    if(seed.length)adding.recordHistory(seed);
-  }
+  seedHistory(items,recipes,itemHistory,adding.recordHistory);
   // Data from the server (sync.ts calls store.replaceAll / store.applyChanges): the store has already updated and
   // saved the list, so all that is left to do here is to redraw.
   store.onRemoteChange(function(kind,how){
@@ -210,11 +207,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   var recipeEdit=createRecipeEdit({items:items,dismissSearch:dismissSearch,recordHistory:adding.recordHistory,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
   function openRecipeEdit(r:Recipe,it:RecipeItem){recipeEdit.openRecipeEdit(r,it);}
 
-  items.forEach(function(it){
-    (it.from||[]).forEach(function(f){
-      if(f.rp===undefined){var rc=recipes.find(function(x){return x.id===f.id;});if(rc)f.rp=rc.portions;}
-    });
-  });
+  fillRecipePortions(items,recipes);
   save();
 
   // ---- Smooth changes: items or recipes that arrive from the server (or that you add yourself) are animated ----
