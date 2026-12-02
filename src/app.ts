@@ -1,7 +1,7 @@
 import { CAT_HTML } from './categories';
 import * as store from './store';
 import { refresh as syncRefresh, lastSyncDate } from './sync';
-import { initPullToRefresh } from './pulltorefresh';
+import { initPullToRefresh, createRefreshLock } from './pulltorefresh';
 import { noMotion, shakeOnInvalid } from './ui';
 import { showToast, hideToast } from './toast';
 import { initDialogs } from './dialogs';
@@ -36,6 +36,7 @@ import { watchFonts } from './fontfit';
 import { loadState, LKEY, RLKEY } from './state';
 import { byId } from './dom';
 import { seedHistory, fillRecipePortions } from './startup';
+import { watchRemote } from './remote';
 import type { Item, Recipe, RecipeItem } from './types';
 
 (function(){
@@ -192,14 +193,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   seedHistory(items,recipes,itemHistory,adding.recordHistory);
   // Data from the server (sync.ts calls store.replaceAll / store.applyChanges): the store has already updated and
   // saved the list, so all that is left to do here is to redraw.
-  store.onRemoteChange(function(kind,how){
-    if(kind==='items'){
-      if(how==='apply')withAnim('list',listView.render,true);else listView.render();
-    }else if(kind==='recipes'){
-      if(how==='apply')withAnim('recipes',function(){recipeView.renderRecipes();listView.render();},true);
-      else{recipeView.renderRecipes();listView.render();}
-    }
-  });
+  watchRemote({subscribe:store.onRemoteChange,withAnim:withAnim,render:listView.render,renderRecipes:recipeView.renderRecipes});
 
 
   createViewport({list:list,recipesEl:recipesEl,searchInput:searchInput});
@@ -215,16 +209,9 @@ import type { Item, Recipe, RecipeItem } from './types';
   var animState={get list(){return list;},get recipesEl(){return recipesEl;},state:state};
   function withAnim(kind:string,fn:()=>void,lock?:boolean){animWith(animState,kind,fn,lock);}
 
-  // ---- Pull to refresh: pull a list down from its top to check the server and update the copy on this device ----
-  // While a manual refresh runs, everything except the tabs, the add buttons and search is locked (inert also
-  // blocks keyboard use). Items, recipes, sort chips, layout buttons, the menu, the footer and Undo wait.
-  var LOCK_SEL='.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutToggle,#toastUndo';
-  function setRefreshLock(on:boolean){
-    document.documentElement.classList.toggle('ptrlock',on);
-    if(on){closeOpenSwipe();closeMenu();}
-    document.querySelectorAll<HTMLElement>(LOCK_SEL).forEach(function(el){el.inert=on;});
-  }
-  initPullToRefresh({scrollers:document.querySelectorAll('.scroller'),refresh:syncRefresh,lastSyncDate:lastSyncDate,noMotion:noMotion,setLock:setRefreshLock});
+  // ---- Pull to refresh (pulltorefresh.ts): pull a list down from its top to check the server and update the copy on this device ----
+  // While a manual refresh runs, createRefreshLock locks the rest of the screen (pulltorefresh.ts says what stays usable).
+  initPullToRefresh({scrollers:document.querySelectorAll('.scroller'),refresh:syncRefresh,lastSyncDate:lastSyncDate,noMotion:noMotion,setLock:createRefreshLock({closeOpenSwipe:closeOpenSwipe,closeMenu:controls.closeMenu})});
 
   listView.render();
   recipeView.renderRecipes();

@@ -1,6 +1,6 @@
 // Pull to refresh: pull a list down from its top to check the server and update the copy on this device.
 // The app passes in what this module needs (refresh, last sync time, reduced-motion check, and the function that
-// locks the rest of the screen while a refresh runs), so it has no other ties to app.ts.
+// locks the rest of the screen while a refresh runs; createRefreshLock below builds that function), so it has no other ties to app.ts.
 
 export interface RefreshResult { changed?: boolean }
 export interface PullOptions {
@@ -111,6 +111,25 @@ function setupPull(sc: HTMLElement, o: PullOptions): void {
   sc.addEventListener('touchend', end);
   sc.addEventListener('touchcancel', end);
   setSpokes(0);
+}
+
+// While a manual refresh runs, everything except the tabs, the add buttons and search is locked (inert also
+// blocks keyboard use). Items, recipes, sort chips, layout buttons, the menu, the footer and Undo wait.
+const LOCK_SEL = '.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutToggle,#toastUndo';
+
+/** What the lock needs from the app: closing the open swipe row and the open menu when the lock goes on. */
+export interface RefreshLockCtx {
+  closeOpenSwipe: () => void;
+  closeMenu: () => void;
+}
+
+/** Builds the setLock function for initPullToRefresh: true locks the screen, false unlocks it. */
+export function createRefreshLock(ctx: RefreshLockCtx): (on: boolean) => void {
+  return function setRefreshLock(on: boolean): void {
+    document.documentElement.classList.toggle('ptrlock', on);
+    if (on) { ctx.closeOpenSwipe(); ctx.closeMenu(); }
+    document.querySelectorAll<HTMLElement>(LOCK_SEL).forEach(function (el) { el.inert = on; });
+  };
 }
 
 /** Adds pull to refresh to every given scroll container. */
