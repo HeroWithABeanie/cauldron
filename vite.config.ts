@@ -22,6 +22,18 @@ const notesGuard = (): Plugin => ({
 export default defineConfig({
   base: './',
   define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
+  build: {
+    rollupOptions: {
+      output: {
+        // Everything from node_modules (today: Firebase and its helpers) goes into its own file. It only changes when a dependency is
+        // updated, so the browser keeps it cached across app releases. One file for all of it, because splitting Firebase from its
+        // helpers (idb, tslib) would make the chunks import each other in a circle.
+        manualChunks(id: string) {
+          if (/[\\/]node_modules[\\/]/.test(id)) return 'vendor';
+        },
+      },
+    },
+  },
   plugins: [
     notesGuard(),
     VitePWA({
@@ -49,7 +61,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,webmanifest}'],
         // Workbox silently skips files above this limit, which would bring the blank-app bug back.
-        // The default is 2 MiB; the JS bundle is ~966 kB today. check-pwa.mjs also verifies the result.
+        // The default is 2 MiB; the biggest JS file (the vendor chunk, today Firebase) is below that. check-pwa.mjs also verifies the result.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         skipWaiting: true,
         clientsClaim: true,
