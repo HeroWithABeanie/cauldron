@@ -156,7 +156,7 @@ function mini(opts: { n?: number; done?: number; recipes?: number; view?: string
   const recipes: any[] = Array.from({ length: opts.recipes ?? 0 }, (_, i) => ({ id: i, name: 'R', portions: 1, items: [] }));
   const st = { layoutMode: opts.grid ? 'grid' : 'list', recipeLayout: opts.tile ? 'tile' : 'card', searchOpen: !!opts.search, currentView: opts.view ?? 'list' };
   const calls: string[] = [];
-  const api = createControls({ items, recipes, LKEY: 'LK', RLKEY: 'RLK', fabbar: els.fabbar, wipeBtn: els.wipe, clearBtn: els.clear, uncheckBtn: els.uncheck,
+  const api = createControls({ items, recipes, LKEY: 'LK', RLKEY: 'RLK', fabbar: els.fabbar as any, wipeBtn: els.wipe as any, clearBtn: els.clear as any, uncheckBtn: els.uncheck as any,
     render: () => calls.push('render'), renderRecipes: () => calls.push('renderRecipes'), closeSearch: (c) => calls.push('closeSearch ' + c),
     state: st as any });
   return { els, api, st, items, recipes, calls, clk, doc: (target: El) => docL.forEach((f) => f({ target })), hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'menuSep', 'layoutBtnRow', 'layoutToggle', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };

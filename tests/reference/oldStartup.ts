@@ -6,12 +6,12 @@ export function oldStartup(env: { items: any[]; recipes: any[]; itemHistory: any
   const items = env.items, recipes = env.recipes, itemHistory = env.itemHistory, adding = env.adding;
   if(!itemHistory.length){
     var seed=items.map(function(i){return{text:i.text,unit:i.unit,cat:i.cat};});
-    recipes.forEach(function(r){(r.items||[]).forEach(function(i){seed.push({text:i.text,unit:i.unit,cat:i.cat});});});
+    recipes.forEach(function(r){(r.items||[]).forEach(function(i: any){seed.push({text:i.text,unit:i.unit,cat:i.cat});});});
     if(seed.length)adding.recordHistory(seed);
   }
   // ... (the rest of app.ts runs here)
   items.forEach(function(it){
-    (it.from||[]).forEach(function(f){
+    (it.from||[]).forEach(function(f: any){
       if(f.rp===undefined){var rc=recipes.find(function(x){return x.id===f.id;});if(rc)f.rp=rc.portions;}
     });
   });

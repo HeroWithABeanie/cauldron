@@ -27,7 +27,7 @@ class FakeEl {
   get classList() { const s = this.cls; return { contains: (c: string) => s.has(c) }; }
   get firstChild() { return this.children[0] || null; }
   get firstElementChild() { return this.children[0] || null; }
-  get nextSibling() { const p = this.parentNode; if (!p) return null; return p.children[p.children.indexOf(this) + 1] || null; }
+  get nextSibling(): any { const p = this.parentNode; if (!p) return null; return p.children[p.children.indexOf(this) + 1] || null; }
   getBoundingClientRect() { return this.rect; }
   setAttribute(k: string, v: string) { this.attrs[k] = v; this.w.log.push(this.label + '.attr ' + k + '=' + v); }
   animate(kf: unknown, o: unknown) {

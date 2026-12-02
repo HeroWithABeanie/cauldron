@@ -176,7 +176,7 @@ describe('the list actions, behaviour', () => {
   });
   it('deleting a recipe removes it, redraws the recipes and the banner puts it back at its place', () => {
     const r1 = { id: 1, name: 'A' }, r2 = { id: 2, name: 'B' }, r3 = { id: 3, name: 'C' }, m = mini([], [r1, r2, r3]);
-    m.api.performDelete(r2); expect([m.recipes.map((r) => r.id), m.toasts[0].msg, m.calls]).toEqual([[1, 3], 'Recipe deleted.', ['saveR', 'renderRecipes']]);
+    m.api.performDelete(r2 as any); expect([m.recipes.map((r) => r.id), m.toasts[0].msg, m.calls]).toEqual([[1, 3], 'Recipe deleted.', ['saveR', 'renderRecipes']]);
     m.calls.length = 0; m.undo(); expect([m.recipes.map((r) => r.id), m.calls]).toEqual([[1, 2, 3], ['saveR', 'renderRecipes']]);
   });
 });

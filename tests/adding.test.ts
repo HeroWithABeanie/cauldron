@@ -134,8 +134,8 @@ function mini(itemsIn: any[], histIn: any[] = []) {
   store.setList('items', itemsIn); store.setList('history', histIn);
   const calls: string[] = [], toasts: any[][] = [];
   const api = createAdding({ items: store.items, itemHistory: store.history, input: els.input as any, dlgItem: els.dlgItem as any, addSuggest: { hide: () => calls.push('hide') },
-    save: () => calls.push('save'), saveHist: () => calls.push('saveHist'), render: () => calls.push('render'), withAnim: (k, fn) => { calls.push('anim ' + k); fn(); },
-    showToast: (...a: any[]) => { toasts.push(a); }, openItemDialog: () => calls.push('openItemDialog'), openDesc: (it) => calls.push('openDesc ' + it.id) } as any);
+    save: () => calls.push('save'), saveHist: () => calls.push('saveHist'), render: () => calls.push('render'), withAnim: (k: string, fn: () => void) => { calls.push('anim ' + k); fn(); },
+    showToast: (...a: any[]) => { toasts.push(a); }, openItemDialog: () => calls.push('openItemDialog'), openDesc: (it: any) => calls.push('openDesc ' + it.id) } as any);
   const submit = (v: Record<string, string>) => { els.input.value = v.name ?? ''; els.qty.value = v.qty ?? ''; els.unit.value = v.unit ?? ''; els.addCat.value = v.cat ?? ''; els.brand.value = v.brand ?? ''; els.form.fire('submit'); };
   return { els, api, calls, toasts, clk, items: store.items as any[], hist: store.history as any[], submit };
 }

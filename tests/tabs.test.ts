@@ -51,7 +51,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   const reduceState = { v: sp.reduce }, canAnim = { list: sp.canList, recipes: sp.canRec };
   const els = page(log, reduceState, canAnim, anims);
   els['view-list'].hidden = sp.view !== 'list'; els['view-recipes'].hidden = sp.view !== 'recipes'; log.length = 0;
-  const st = { currentView: sp.view, sliding: false };
+  const st = { currentView: sp.view as any, sliding: false };
   let api: any;
   const cur = () => (impl === 'old' ? api.get() : st);
   const env = {
@@ -111,7 +111,7 @@ describe('the tabs (new tabs.ts vs the old code from app.js)', () => {
 function mini(o: { view?: string; reduce?: number; canAnim?: boolean } = {}) {
   const log: string[] = [], anims: any[] = [], calls: string[] = [];
   const els = page(log, { v: o.reduce ?? 0 }, { list: o.canAnim ?? true, recipes: o.canAnim ?? true }, anims);
-  const st = { currentView: o.view ?? 'list', sliding: false };
+  const st = { currentView: (o.view ?? 'list') as any, sliding: false };
   const api = createTabs({ syncClear: () => calls.push('syncClear ' + st.currentView), updateRow: (v) => calls.push('updateRow ' + v), closeSearch: (c) => calls.push('closeSearch ' + c),
     closeOpenSwipe: () => calls.push('closeOpenSwipe'), setSwapAll: () => calls.push('setSwapAll'), fitAll: () => calls.push('fitAll'), fitRTiles: () => calls.push('fitRTiles'), animateTabIcon: (v) => calls.push('icon ' + v),
     state: st });

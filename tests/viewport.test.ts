@@ -150,7 +150,7 @@ describe('the scroll fade, the keyboard handling and the scroll lock, behaviour'
   it('sends the page back to the top when it scrolls on its own, and leaves it alone when it is already there', () => {
     const { p, log } = mini(); const scroll = (y: number, r: number, b: number) => { p.win.scrollY = y; p.root.scrollTop = r; p.body.scrollTop = b; log.length = 0; p.winL.scroll.forEach((f) => f()); };
     scroll(0, 0, 0); expect(log).toEqual([]);
-    for (const a of [[1, 0, 0], [0, 2, 0], [0, 0, 3]] as const) { scroll(...a); expect([a, log]).toEqual([a, ['scrollTo 0,0', 'root.scrollTop=0', 'body.scrollTop=0']]); }
+    for (const a of [[1, 0, 0], [0, 2, 0], [0, 0, 3]] as [number, number, number][]) { scroll(...a); expect([a, log]).toEqual([a, ['scrollTo 0,0', 'root.scrollTop=0', 'body.scrollTop=0']]); }
     expect(log.length).toBe(3); expect(p.winL.scroll.length).toBe(1);
   });
   it('focuses the search field itself on a first tap (without scrolling) and lets a tap on an already focused field be', () => {

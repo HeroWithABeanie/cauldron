@@ -38,7 +38,7 @@ class El {
   get type() { return (this.p.type as string) ?? ''; } set type(v: string) { this.set('type', v); }
   get scrollTop() { return (this.p.scrollTop as number) ?? 0; } set scrollTop(v: number) { this.set('scrollTop', v); }
   get innerHTML() { return (this.p.innerHTML as string) ?? ''; } set innerHTML(v: string) { this.set('innerHTML', v); this.children = []; }
-  get value() { return (this.p.value as string) ?? ''; } set value(v: unknown) { this.set('value', String(v)); }
+  get value(): string { return (this.p.value as string) ?? ''; } set value(v: unknown) { this.set('value', String(v)); }
   get firstChild() { return this.children[0] ?? null; }
   get classList() { const s = this; return {
     add: (c: string) => { s.classes.add(c); s.log.push(s.id + '.add ' + c); }, remove: (c: string) => { s.classes.delete(c); s.log.push(s.id + '.remove ' + c); },
@@ -104,7 +104,7 @@ const hit = (k: string) => { seen[k] = (seen[k] || 0) + 1; };
 function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   const log: string[] = [], clk = clock();
   const items = JSON.parse(JSON.stringify(sp.items)), recipes = JSON.parse(JSON.stringify(sp.recipes));
-  let created = 0, reduced = sp.reduced, lastUndo: (() => void) | null = null, pendingDiscard: (() => void) | null = null;
+  let created = 0, reduced = sp.reduced, lastUndo = null as (() => void) | null, pendingDiscard = null as (() => void) | null;
   const els: Record<string, El> = {};
   for (const id of IDS) { els[id] = new El(log, id); els[id].canAnimate = sp.canAnimate; }
   for (const id of ['dlgEdit', 'dlgDesc', 'dlgUnlink', 'dlgRelink']) els[id].open = false;

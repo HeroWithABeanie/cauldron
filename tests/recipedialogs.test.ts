@@ -52,7 +52,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   store.setList('items', JSON.parse(JSON.stringify(sp.items)));
   const items = store.items;
   const recipes: RecipeSpec[] = JSON.parse(JSON.stringify(sp.recipes));
-  let created = 0, lastUndo: (() => void) | null = null, pendingDiscard: (() => void) | null = null, seed = 7, nowN = 0;
+  let created = 0, lastUndo = null as (() => void) | null, pendingDiscard = null as (() => void) | null, seed = 7, nowN = 0;
   Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   Date.now = () => 1700000000000 + (++nowN);
   const els: Record<string, El> = {};
@@ -160,11 +160,11 @@ function mini(itemsIn: any[], recipesIn: any[]) {
   let saves = 0, renders = 0;
   const api = createRecipeDialogs({
     items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg,
-    save: () => { saves++; }, saveR: () => { }, render: () => { renders++; }, renderRecipes: () => { }, recordHistory: (e) => { hist.push(e); }, dismissSearch: () => { },
-    openDiscard: (then) => { discard = then; }, openAddList: (r, it) => { asked.push([r.id, it]); }, ensureOpt: () => { },
-    linkedToRecipe: (r) => items.some((x: any) => (x.from || []).some((f: any) => f.id === r.id)),
-    listedPortions: (r) => { let m = 0; items.forEach((x: any) => (x.from || []).forEach((f: any) => { if (f.id === r.id && f.sp > m) m = f.sp; })); return m; },
-    makeSuggest: () => ({ hide() { } }), showToast: (m, u, ms, label) => { toasts.push([m, ms, label]); undo = u || null; },
+    save: () => { saves++; }, saveR: () => { }, render: () => { renders++; }, renderRecipes: () => { }, recordHistory: (e: any) => { hist.push(e); }, dismissSearch: () => { },
+    openDiscard: (then: () => void) => { discard = then; }, openAddList: (r: any, it: any) => { asked.push([r.id, it]); }, ensureOpt: () => { },
+    linkedToRecipe: (r: any) => items.some((x: any) => (x.from || []).some((f: any) => f.id === r.id)),
+    listedPortions: (r: any) => { let m = 0; items.forEach((x: any) => (x.from || []).forEach((f: any) => { if (f.id === r.id && f.sp > m) m = f.sp; })); return m; },
+    makeSuggest: () => ({ hide() { } }), showToast: (m: string, u?: () => void, ms?: number, label?: string) => { toasts.push([m, ms, label]); undo = u || null; },
   } as any);
   return { els, api, items, recipes, toasts, asked, hist, get saves() { return saves; }, undo: () => { const f = undo; undo = null; f!(); }, discard: () => discard!, askedDiscard: () => discard !== null };
 }

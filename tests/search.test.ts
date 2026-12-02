@@ -208,7 +208,7 @@ describe('the search bar (new search.ts vs the old code from app.js)', () => {
     lockUI(5);
     p.btn.handlers.click.forEach((f: any) => f());
     expect(ctx.state.searchOpen).toBe(false);
-    await new Promise((r) => setTimeout_real(r, 20));
+    await new Promise<void>((r) => setTimeout_real(r, 20));
   });
 });
 function setTimeout_real(fn: () => void, ms: number) { return (global as any).__realSetTimeout(fn, ms); }

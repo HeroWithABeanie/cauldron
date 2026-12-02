@@ -32,7 +32,7 @@ describe('linkedFrom, linkedToRecipe and listedPortions (new vs the old code fro
     const rand = rng(2468);
     for (const k of Object.keys(seen)) delete seen[k];
     for (let n = 0; n < 5000; n++) {
-      const items = randomItems(rand), r = { id: pick(rand, IDS) };
+      const items = randomItems(rand), r = { id: pick(rand, IDS) as any };
       const old = makeOldLinks({ items, recipes: [] });
       const a = old.linkedFrom(r), b = linkedFrom(items, r);
       expect(locate(items, b)).toEqual(locate(items, a));
@@ -94,7 +94,7 @@ describe('recipeCardEl (new vs the old code from app.js)', () => {
       const l1: string[] = [], l2: string[] = [];
       pageWith(l1); const a = makeOldLinks({ items: [], recipes }).recipeCardEl(f);
       pageWith(l2); const b = recipeCardEl(recipes, f);
-      expect(l2).toEqual(l1); expect(dump(b as any)).toEqual(dump(a));
+      expect(l2).toEqual(l1); expect(dump(b as any)).toEqual(dump(a as any));
       const rc = recipes.find((x) => x.id === f.id);
       if (!rc) hit('recipe gone: the saved name'); else hit('recipe found: its name');
       if (rc && rc.portions === 1) hit('1 portion'); else if (rc && rc.portions && rc.portions !== 1) hit('portions');

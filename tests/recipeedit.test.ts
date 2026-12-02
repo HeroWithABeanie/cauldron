@@ -63,7 +63,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   store.setList('items', JSON.parse(JSON.stringify(sp.items)));
   const items = store.items;
   const recipes: any[] = JSON.parse(JSON.stringify(sp.recipes));
-  let created = 0, lastUndo: (() => void) | null = null, pendingDiscard: (() => void) | null = null;
+  let created = 0, lastUndo = null as (() => void) | null, pendingDiscard = null as (() => void) | null;
   const els: Record<string, El> = {};
   for (const id of IDS) els[id] = new El(log, id);
   g.document = {
@@ -166,9 +166,9 @@ function mini(itemsIn: any[], recipesIn: any[]) {
   let saves = 0, saveRs = 0;
   const api = createRecipeEdit({
     items, unitHTML: 'U', COOK_HTML: 'C',
-    save: () => { saves++; }, saveR: () => { saveRs++; }, render: () => { }, renderRecipes: () => { }, recordHistory: (e) => { hist.push(e); }, dismissSearch: () => { },
-    openDiscard: (then) => { discard = then; }, ensureOpt: () => { }, makeSuggest: () => ({ hide() { } }), recipeCardEl: (f) => { cards.push(f); return new El(log, 'card'); },
-    showToast: (m, u) => { toasts.push(m); undo = u || null; },
+    save: () => { saves++; }, saveR: () => { saveRs++; }, render: () => { }, renderRecipes: () => { }, recordHistory: (e: any) => { hist.push(e); }, dismissSearch: () => { },
+    openDiscard: (then: () => void) => { discard = then; }, ensureOpt: () => { }, makeSuggest: () => ({ hide() { } }), recipeCardEl: (f: any) => { cards.push(f); return new El(log, 'card'); },
+    showToast: (m: string, u?: () => void) => { toasts.push(m); undo = u || null; },
   } as any);
   return { els, api, items, recipes, toasts, hist, cards, get saves() { return saves; }, get saveRs() { return saveRs; }, undo: () => { const f = undo; undo = null; f!(); }, discard: () => discard!, asked: () => discard !== null,
     edit(r: any, it: any, f: Record<string, string>) { api.openRecipeEdit(r, it); for (const k of Object.keys(f)) (els as any)[k].value = f[k]; els.recipeEditForm.fire('submit'); } };
@@ -211,7 +211,7 @@ describe('the recipe Edit item window, behaviour', () => {
   });
   it('needs a name, a positive amount and a unit', () => {
     const m = mini([], [rec()]), r = m.recipes[0];
-    for (const f of [{ reName: '  ' }, { reQty: '0' }, { reQty: '-1' }, { reQty: 'x' }, { reUnit: '' }]) { m.edit(r, r.items[0], f); expect([m.els.dlgRecipeEdit.open, m.toasts.length, r.items[0].text]).toEqual([true, 0, 'flour']); }
+    for (const f of [{ reName: '  ' }, { reQty: '0' }, { reQty: '-1' }, { reQty: 'x' }, { reUnit: '' }] as Record<string, string>[]) { m.edit(r, r.items[0], f); expect([m.els.dlgRecipeEdit.open, m.toasts.length, r.items[0].text]).toEqual([true, 0, 'flour']); }
   });
   it('an un-linked item from this recipe alone is offered the rename, and Yes links it again with its original amount', () => {
     const u = lnk({ unlinked: true, qty: 5, unit: 'kg', orig: { qty: 200, unit: 'g', text: 'flour' } }), m = mini([u], [rec()]), r = m.recipes[0], it = r.items[0];

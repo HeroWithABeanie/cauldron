@@ -81,7 +81,7 @@ class N {
     return this.descendants().filter((d) => d.is(sel));
   }
   // ---- a simple layout ----
-  getBoundingClientRect() {
+  getBoundingClientRect(): any {
     const rowH = (li: N) => (li.classes.has('empty') ? 0 : 40 + ((li.dataset.name || '').length % 3) * 0.7);   // slightly different heights: reordering shifts rows by fractions of a pixel
     const ulH = (u: N) => { const lis = u.children.filter((c) => c.tag === 'li'); return u.classes.has('grid') ? Math.ceil(lis.length / 3) * 100 : lis.reduce((a, l) => a + rowH(l), 0) + (u.classes.has('donegrp') ? 2.2 : 0); };
     if (this.isRoot) return { top: 0, left: 0, width: 300, height: this.children.filter((c) => c.tag === 'ul').reduce((a, u) => a + ulH(u), 0) };
