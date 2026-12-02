@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build && node scripts/check-pwa.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.tests.json"
   },
   "dependencies": {
     "firebase": "^13.4.0"
