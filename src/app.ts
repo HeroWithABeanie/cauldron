@@ -167,7 +167,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   var uncheckBtn=byId('uncheck');
   var wipeBtn=byId('wipe');
-  var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,wipeBtn:wipeBtn,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:listView.reorderSoon,openWipe:openWipe,keyFor:keyFor});
+  var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,wipeBtn:wipeBtn,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,dismissSearch:dismissSearch,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:listView.reorderSoon,openWipe:openWipe,keyFor:keyFor});
   function checkedToast(it:Item){itemActions.checkedToast(it);}
   function openWipe(){confirms.openWipe();}
 

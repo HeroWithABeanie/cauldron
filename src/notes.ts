@@ -9,6 +9,10 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v77':{date:'3 December 2026',entries:[
+    {tag:'fixed',title:'Search closes when you delete an item',text:'Deleting an item while a search is open now closes the search, the same way adding, editing or deleting a recipe already did.'},
+    {tag:'fixed',title:'Delete button no longer sticks',text:'On desktop, clicking an item name in the list no longer leaves its Delete button showing after you move on to another row. The button still appears on hover and when you reach a row with the keyboard.'}
+  ]},
   'v76':{date:'21 November 2026',entries:[
     {tag:'better',title:'Moved to TypeScript tooling',text:'Cauldron is now built with Vite and TypeScript under the hood. Nothing changes in how the app looks or works.'}
   ]},

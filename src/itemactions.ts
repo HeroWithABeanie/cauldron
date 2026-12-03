@@ -17,6 +17,8 @@ export interface ItemActionsCtx {
   saveR(): void;
   render(): void;
   renderRecipes(): void;
+  /** Ends an open search; called when an item is really deleted. */
+  dismissSearch(): void;
   withAnim(kind: string, fn: () => void, lock?: boolean): void;
   /** Comes in through here because toast.ts touches the page when it is imported. */
   showToast(msg: string, undo?: (() => void) | null, ms?: number): void;
@@ -44,6 +46,7 @@ export function createItemActions(ctx: ItemActionsCtx): ItemActions {
   function deleteItem(it: Item, anim?: boolean): void {
     const idx = items.indexOf(it);
     if (idx < 0) return;
+    ctx.dismissSearch();
     store.setList('items', items.filter(function (x) { return x !== it; }));
     save();
     if (anim) withAnim('list', render); else render();

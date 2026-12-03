@@ -607,7 +607,7 @@ li.sw .swdel svg{width:18px;height:18px}
 @media (hover:hover) and (pointer:fine){
   .swact{display:none}
   li.sw .swdel{display:inline-flex}
-  li.sw:hover .swdel,li.sw:focus-within .swdel{opacity:1}
+  li.sw:hover .swdel,li.sw:has(:focus-visible) .swdel{opacity:1}
 }
 @media (prefers-reduced-motion:reduce){.swact svg,li.sw .swdel{transition:none}}
 .rgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}

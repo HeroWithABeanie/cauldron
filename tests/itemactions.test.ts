@@ -61,7 +61,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     withAnim: (kind: string, fn: () => void, lock?: boolean) => { log.push('withAnim ' + kind + ' ' + lock); fn(); },
     showToast: (...a: any[]) => { log.push('toast ' + JSON.stringify(a.map((x) => (typeof x === 'function' ? 'fn' : x)))); toasts.push({ msg: a[0], undo: a[1] || null }); },
     syncClear: () => log.push('syncClear'), reorderSoon: (ms: number, its: any[]) => log.push('reorderSoon ' + ms + ' ' + ids(its)), openWipe: () => log.push('openWipe'),
-    keyFor: (o: any) => 'k' + String(o.id).slice(1),
+    keyFor: (o: any) => 'k' + String(o.id).slice(1), dismissSearch: () => {},
   };
   const api: any = impl === 'old' ? makeOldItemActions(env) : createItemActions(env as any);
   const foreign = { id: 'i99', text: 'zz', qty: 1, unit: 'g', done: false }, rForeign = { id: 99, name: 'Zed', portions: 1, items: [] };
@@ -128,6 +128,7 @@ function mini(itemsIn: any[], recipesIn: any[] = [], rows: Record<string, any> =
     save: () => calls.push('save'), saveR: () => calls.push('saveR'), render: () => calls.push('render'), renderRecipes: () => calls.push('renderRecipes'),
     withAnim: (k, fn) => { calls.push('anim ' + k); fn(); }, showToast: (msg, undo, ms) => { toasts.push({ msg, undo, ms }); }, syncClear: () => calls.push('syncClear'),
     reorderSoon: (ms, its) => calls.push('reorder ' + ms + ' ' + its.length), openWipe: () => calls.push('openWipe'), keyFor: (o: any) => o.id,
+    dismissSearch: () => calls.push('dismissSearch'),
   });
   return { api, els, calls, toasts, queried, items: store.items as any[], recipes: store.recipes as any[], undo: (i = -1) => { const t = toasts.at(i)!; t.undo(); } };
 }
@@ -136,11 +137,17 @@ const mk = (id: string, done = false) => ({ id, text: id, qty: 1, unit: 'pcs', d
 describe('the list actions, behaviour', () => {
   it('delete removes the item, saves, redraws (animated on request) and the banner puts it back at its place', () => {
     const [a, b, c] = [mk('a'), mk('b'), mk('c')], m = mini([a, b, c]);
-    m.api.deleteItem(b, true); expect([m.items.map((x) => x.id), m.calls, m.toasts[0].msg]).toEqual([['a', 'c'], ['save', 'anim list', 'render'], 'Item removed.']);
+    m.api.deleteItem(b, true); expect([m.items.map((x) => x.id), m.calls, m.toasts[0].msg]).toEqual([['a', 'c'], ['dismissSearch', 'save', 'anim list', 'render'], 'Item removed.']);
     m.calls.length = 0; m.undo(); expect([m.items.map((x) => x.id), m.calls]).toEqual([['a', 'b', 'c'], ['save', 'anim list', 'render']]);
-    m.calls.length = 0; m.api.deleteItem(c, false); expect(m.calls).toEqual(['save', 'render']);
+    m.calls.length = 0; m.api.deleteItem(c, false); expect(m.calls).toEqual(['dismissSearch', 'save', 'render']);
     m.items.length = 0; m.undo(); expect(m.items.map((x) => x.id)).toEqual(['c']);   // the position is capped at the end
     m.calls.length = 0; m.api.deleteItem(mk('zz')); expect([m.calls, m.toasts.length]).toEqual([[], 2]);
+  });
+  it('deleting an item ends an open search before the list changes; an item that is not on the list does nothing, and undo leaves the search alone', () => {
+    const a = mk('a'), m = mini([a, mk('b')]);
+    m.api.deleteItem(mk('zz')); expect(m.calls).toEqual([]);
+    m.api.deleteItem(a); expect(m.calls.indexOf('dismissSearch')).toBe(0);
+    m.calls.length = 0; m.undo(); expect(m.calls).not.toContain('dismissSearch');
   });
   it('removing the ticked items says "Item removed." for one and "Items removed." for none or several; undo restores their places', () => {
     const m = mini([mk('a', true), mk('b'), mk('c', true), mk('d')]); m.api.removeChecked();
