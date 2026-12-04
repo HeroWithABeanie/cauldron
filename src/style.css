@@ -301,6 +301,10 @@ ul.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;back
 .tname{display:block;width:100%;overflow:hidden;padding:.1em .2em .3em;white-space:normal;overflow-wrap:normal;font-family:'Playpen Sans','Segoe Print','Bradley Hand',cursive;font-size:1.1rem;font-weight:500;line-height:1.4;text-decoration:line-through;text-decoration-color:transparent;text-decoration-thickness:2px;transition:text-decoration-color .35s ease,color .25s ease}
 .tqty{display:block;white-space:nowrap;font-family:'Figtree',system-ui,sans-serif;font-size:17px;font-weight:700;line-height:1.2;transition:color .25s ease}
 .tile.done .tname{color:var(--done);text-decoration-color:currentColor}
+/* tile names: hyphen after a long word (empty span before a line break), the hidden rest of a shortened name, and its "..." */
+.hy::after{content:"-"}
+.cutrest{display:none}
+.tname.ctd::after,.rname.ctd::after{content:"..."}
 .tile.done .tqty,.tile.done .tcat{color:var(--done)}
 .grid>li>.tbrk{position:absolute;right:6px;bottom:6px;z-index:4;padding:8.5px;background:var(--paper);border:1.5px solid var(--muted);border-radius:50%;transition:border-color .15s ease}
 li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}

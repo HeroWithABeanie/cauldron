@@ -9,6 +9,10 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v78':{date:'4 December 2026',entries:[
+    {tag:'fixed',title:'Tile names fill the tile again',text:'Tile names were also adjusted to be hyphenated when they become too long and get three dots at the end if they exceed the maximum character limit.'},
+    {tag:'fixed',title:'Tile names stay inside the tile while searching',text:'They are no longer clipped.'}
+  ]},
   'v77':{date:'3 December 2026',entries:[
     {tag:'fixed',title:'Search closes when you delete an item',text:'Deleting an item while a search is open now closes the search, the same way adding, editing or deleting a recipe already did.'},
     {tag:'fixed',title:'Delete button no longer sticks',text:'On desktop, clicking an item name in the list no longer leaves its Delete button showing after you move on to another row. The button still appears on hover and when you reach a row with the keyboard.'}

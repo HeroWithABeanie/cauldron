@@ -7,7 +7,7 @@ import { showToast, hideToast } from './toast';
 import { initDialogs } from './dialogs';
 import { sortedItems as sortItems, sortedRecipes as sortRecipes } from './sorting';
 import { closeOpenSwipe, initSwipe } from './swipe';
-import { fitAll, fitRTiles } from './tiles';
+import { fitAll, fitRTiles, watchGridWidth } from './tiles';
 import { keyFor } from './rowfx';
 import { nameCandidates as findNames, makeSuggest as makeSuggestFor } from './suggest';
 import { enableDrag as dragReorder } from './drag';
@@ -84,6 +84,8 @@ import type { Item, Recipe, RecipeItem } from './types';
   window.addEventListener('resize',fitRTiles);
   // Tile names are fitted again whenever fonts finish loading (fontfit.ts).
   watchFonts({fitAll:fitAll,fitRTiles:fitRTiles});
+  // The tiles also change width without a window resize (a scrollbar appears or disappears while searching): fit the names again then too.
+  watchGridWidth([list,recipesEl],function(){fitAll();fitRTiles();});
   // The Recipes tab (cards or tiles, swipe to add to the Shopping list) and the recipe window live in recipeview.ts; it reads this state through getters.
   var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},state:state,
     sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:listView.render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openShop:openShop,openRecipeEdit:openRecipeEdit,showToast:showToast});
@@ -135,7 +137,8 @@ import type { Item, Recipe, RecipeItem } from './types';
   },true);
 
   var filterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},state:state};
-  function applyListFilter(animate:boolean){filterList(filterState,animate);}
+  // In the grid layout the search highlights and hides tiles, so the names are fitted again afterwards.
+  function applyListFilter(animate:boolean){filterList(filterState,animate);if(state.layoutMode==='grid')fitAll();}
   function applyRecipeFilter(animate:boolean){filterRecipes(filterState,animate);}
 
   var searchInput=byId<HTMLInputElement>('searchInput'),fabbar=byId('fabbar');

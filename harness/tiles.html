@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cauldron tile-fit harness</title>
+<!-- Dev-only test page (not part of the build). Run: npm run dev -- --host   then open /harness/tiles.html on the phone or computer.
+     It uses the real style.css, the real tiles.ts / filter.ts / fontfit.ts and the real Playpen Sans from Google Fonts. -->
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Figtree:wght@400;600;700&family=Playpen+Sans:wght@500;600;700&family=Domine:wght@600&display=swap" rel="stylesheet">
+<style>
+  .hbar{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:12px/1.3 Figtree,system-ui,sans-serif;padding:0 0 8px}
+  .hbar label{display:inline-flex;gap:3px;align-items:center;white-space:nowrap}
+  .hbar input[type=number]{width:5em}
+  .hd{width:100%}
+  .hopts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0}
+  .hbar input[type=search]{flex:1 1 7em;min-width:0}
+  .hbar button,.hbar select{font:inherit;padding:3px 8px}
+  .hbar button.on{background:var(--accent);color:var(--accent-ink)}
+  #hsum{width:100%;font-weight:700}
+  #hout{width:100%;height:12em;font:11px/1.3 ui-monospace,monospace;box-sizing:border-box}
+</style>
+</head>
+<body>
+<main id="hmain">
+  <div class="hbar">
+    <button type="button" id="bList" class="on">List tiles</button>
+    <button type="button" id="bRec">Recipe tiles</button>
+    <input type="search" id="q" placeholder="search (e.g. a, e, ma)" autocomplete="off">
+    <div id="hsum"></div>
+    <details class="hd"><summary>Start sizes and options</summary><div class="hopts">
+      <label>list <input type="number" id="sList" step="0.4"></label>
+      <label>recipe phone <input type="number" id="sRp" step="0.4"></label>
+      <label>recipe desk <input type="number" id="sRd" step="0.4"></label>
+      <label>min <input type="number" id="lMin" step="0.5"></label>
+      <label>whole up to <input type="number" id="lHy" step="1"></label>
+      <label>split up to <input type="number" id="lSu" step="1"></label>
+      <label>split at <input type="number" id="lSa" step="1"></label>
+      <label>shorten above <input type="number" id="lCut" step="1"></label>
+      <label>keep <input type="number" id="lKeep" step="1"></label>
+      <label>copies <input type="number" id="copies" value="2" min="1" max="6"></label>
+      <label>width <select id="wd"><option value="">full</option><option>375</option><option>340</option><option>300</option></select></label>
+      <label><input type="checkbox" id="cDark" checked> dark</label>
+      <label><input type="checkbox" id="cFilt" checked> refit after search</label>
+      <label><input type="checkbox" id="cWatch" checked> refit on width change</label>
+      <button type="button" id="bFit">Refit now</button>
+    </div></details>
+    <details class="hd"><summary>Report per name (long-press to copy)</summary><textarea id="hout" readonly></textarea></details>
+  </div>
+  <div class="views" id="views">
+    <section id="view-list">
+      <div class="scroller"><div id="list" class="lists"></div><p class="nores" id="noItems" hidden>No items match your search.</p></div>
+    </section>
+    <section id="view-recipes" hidden>
+      <div class="scroller"><div id="recipes"></div><p class="nores" id="noRecipes" hidden>No recipes match your search.</p></div>
+    </section>
+  </div>
+</main>
+<script type="module">
+import '../src/style.css';
+import { setTileName, fitAll, fitRTiles, watchGridWidth, TILE_START, TILE_LIMITS } from '../src/tiles';
+import { applyListFilter, applyRecipeFilter } from '../src/filter';
+import { watchFonts } from '../src/fontfit';
+import { isDesk } from '../src/ui';
+
+const $ = (id) => document.getElementById(id);
+// [name, brand, category line, quantity text]
+const ITEM_NAMES = [
+  ['tortillas', '', 'Bread & Pastries', '1 pack'], ['Schokoladenpfannkuchen', '', 'Bakery', '1 pc'], ['Strawberries', '', 'Fruit', '500 g'], ['Kinder Maxi', '', 'Snacks & Sweets', '6 pcs'], ['tape refill', '', '', '1 pc'],
+  ['Milk', '', 'Dairy & egg products', '2 l'], ['Oat drink barista', 'Oatly', 'Dairy & egg products', '1 l'], ['Whole wheat spaghetti', '', 'Pasta & rice', '500 g'],
+  ['Cashew/coconut spread', '', 'Spreads', '1 jar'], ['Mozzarella pearls', '', 'Dairy & egg products', '2 packs'], ['Sparkling mineral water lemon', '', 'Drinks', '6 pcs'],
+  ['Extra virgin cold-pressed olive oil from Crete', '', 'Oils', '1 bottle'], ['Worcestershire sauce', '', 'Sauces', '1 pc'], ['Schokoladenfruehstuecksflocken', '', 'Cereal', '1 pack'],
+  ['Crème fraîche 30% fat', '', 'Dairy & egg products', '2 pcs'], ['Eggs', '', 'Dairy & egg products', '10 pcs'], ['Tikka masala paste', '', 'Sauces', '1 jar'],
+];
+const RECIPE_NAMES = ['Banh-mi inspired pork bowl', 'BEAT salad', 'Honey-Soy Glazed Salmon', 'Hot Tuna Melt', 'Pasta Arrabbiata', 'Tikka Masala',
+  'Soup', 'Spaghetti Bolognese with extra parmesan and basil', 'Pad Thai', 'Schokoladenpfannkuchen'];
+const state = { query: '', currentView: 'list', recipeLayout: 'tile' };
+let items = [], recipes = [];
+const list = $('list'), recipesEl = $('recipes');
+const fs = { list, recipesEl, get items() { return items; }, get recipes() { return recipes; }, state };
+
+function build() {
+  const copies = Math.max(1, +$('copies').value || 1);
+  items = []; recipes = []; list.innerHTML = ''; recipesEl.innerHTML = '';
+  const ul = document.createElement('ul'); ul.className = 'grid'; list.appendChild(ul);
+  for (let k = 0; k < copies; k++) ITEM_NAMES.forEach(([text, brand, cat, qty]) => {
+    items.push({ text });
+    const li = document.createElement('li'); li.dataset.name = ((brand ? brand + ' ' : '') + text).toLowerCase();
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'tile';
+    const tin = document.createElement('span'); tin.className = 'tin';
+    if (cat) { const c = document.createElement('span'); c.className = 'tcat'; c.textContent = cat; tin.appendChild(c); }
+    const nw = document.createElement('span'); nw.className = 'tnw';
+    const nm = document.createElement('span'); nm.className = 'tname'; setTileName(nm, text, brand); nw.appendChild(nm); tin.appendChild(nw);
+    const q = document.createElement('span'); q.className = 'tqty'; q.textContent = qty; tin.appendChild(q);
+    b.appendChild(tin); li.appendChild(b); ul.appendChild(li);
+  });
+  const host = document.createElement('div'); host.className = 'rgrid'; recipesEl.appendChild(host);
+  for (let k = 0; k < copies; k++) RECIPE_NAMES.forEach((name, i) => {
+    const r = { id: k * 100 + i, name, portions: 4, items: [{ text: 'pork', qty: 1, unit: 'pcs' }] }; recipes.push(r);
+    const tile = document.createElement('div'); tile.className = 'rtile'; tile.dataset.rid = String(r.id);
+    const top = document.createElement('button'); top.type = 'button'; top.className = 'topen';
+    const nw = document.createElement('span'); nw.className = 'rnw';
+    const nm = document.createElement('span'); nm.className = 'rname'; setTileName(nm, name); nw.appendChild(nm);
+    const tp = document.createElement('span'); tp.className = 'portions'; tp.textContent = 'up to 4 portions';
+    const ti = document.createElement('span'); ti.className = 'portions'; ti.textContent = '1 ingredient';
+    const sub = document.createElement('span'); sub.className = 'rsub'; sub.appendChild(tp); sub.appendChild(ti);
+    top.appendChild(nw); top.appendChild(sub);
+    const rin = document.createElement('div'); rin.className = 'rin'; rin.appendChild(top); tile.appendChild(rin); host.appendChild(tile);
+  });
+}
+
+// The name as it looks: hyphens (drawn by CSS) as -, forced breaks as /, the hidden rest left out, "..." when shortened.
+function shown(el) {
+  const c = el.cloneNode(true);
+  c.querySelectorAll('.cutrest').forEach((x) => x.remove());
+  c.querySelectorAll('.hy').forEach((x) => x.replaceWith('-'));
+  c.querySelectorAll('br').forEach((x) => x.replaceWith(' / '));
+  return c.textContent + (el.classList.contains('ctd') ? '...' : '');
+}
+function report() {
+  const sel = state.currentView === 'list' ? '.tname' : '.rname', rows = [];
+  let n = 0, bad = 0, cut = 0, short = 0, tileW = 0;
+  document.querySelectorAll(sel).forEach((el) => {
+    if (!el.offsetWidth) return;
+    n++; tileW = el.closest('.tile,.rtile').clientWidth;
+    const px = parseFloat(el.style.fontSize) || parseFloat(getComputedStyle(el).fontSize);
+    const lines = Math.round(el.scrollHeight / (px * 1.4));
+    const isCut = /line-clamp/.test(el.style.cssText);
+    const isBad = !isCut && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    const isShort = el.classList.contains('ctd');
+    if (isCut) cut++; if (isBad) bad++; if (isShort) short++;
+    rows.push((isBad ? 'CLIPPED  ' : isCut ? 'cut-off  ' : isShort ? 'shortened ' : 'ok       ') + px.toFixed(1).padStart(5) + 'px ' + lines + 'L  ' + shown(el));
+  });
+  const fontOk = document.fonts && document.fonts.check('500 20px "Playpen Sans"');
+  $('hsum').textContent = state.currentView + ' · tile ' + tileW + 'px · Playpen Sans ' + (fontOk ? 'loaded' : 'NOT loaded') + ' · ' + (isDesk() ? 'desktop' : 'phone') +
+    ' · viewport ' + innerWidth + 'x' + innerHeight + ' · shown ' + n + ' · CLIPPED ' + bad + ' · shortened ' + short + ' · cut-off ' + cut;
+  $('hout').value = $('hsum').textContent + '\n' + rows.join('\n');
+}
+function refit() { fitAll(); fitRTiles(); report(); }
+function applySearch() {
+  state.query = $('q').value;
+  if (state.currentView === 'list') { applyListFilter(fs, false); if ($('cFilt').checked) fitAll(); }   // the same two calls as applyListFilter in app.ts
+  else applyRecipeFilter(fs, false);
+  report();
+}
+function show(view) {
+  state.currentView = view; $('q').value = ''; state.query = '';
+  $('view-list').hidden = view !== 'list'; $('view-recipes').hidden = view !== 'recipes';
+  $('bList').classList.toggle('on', view === 'list'); $('bRec').classList.toggle('on', view === 'recipes');
+  applyListFilter(fs, false); applyRecipeFilter(fs, false); refit();
+}
+function readSizes() {   // true when the hyphen limit changed: the hyphens are put in when the names are built
+  TILE_START.list = +$('sList').value || TILE_START.list; TILE_START.recipePhone = +$('sRp').value || TILE_START.recipePhone; TILE_START.recipeDesk = +$('sRd').value || TILE_START.recipeDesk;
+  const sig = () => [TILE_LIMITS.hyphenAfter, TILE_LIMITS.splitUpTo, TILE_LIMITS.splitAt].join();
+  const hy = sig();
+  TILE_LIMITS.min = +$('lMin').value || TILE_LIMITS.min; TILE_LIMITS.hyphenAfter = +$('lHy').value || TILE_LIMITS.hyphenAfter;
+  TILE_LIMITS.splitUpTo = +$('lSu').value || TILE_LIMITS.splitUpTo; TILE_LIMITS.splitAt = +$('lSa').value || TILE_LIMITS.splitAt;
+  TILE_LIMITS.cutAbove = +$('lCut').value || TILE_LIMITS.cutAbove; TILE_LIMITS.keep = +$('lKeep').value || TILE_LIMITS.keep;
+  return hy !== sig();
+}
+
+$('sList').value = TILE_START.list; $('sRp').value = TILE_START.recipePhone; $('sRd').value = TILE_START.recipeDesk;
+$('lMin').value = TILE_LIMITS.min; $('lHy').value = TILE_LIMITS.hyphenAfter; $('lSu').value = TILE_LIMITS.splitUpTo; $('lSa').value = TILE_LIMITS.splitAt; $('lCut').value = TILE_LIMITS.cutAbove; $('lKeep').value = TILE_LIMITS.keep;
+['sList', 'sRp', 'sRd', 'lMin', 'lHy', 'lSu', 'lSa', 'lCut', 'lKeep'].forEach((id) => $(id).addEventListener('change', () => { if (readSizes()) { build(); show(state.currentView); } else refit(); }));
+$('q').addEventListener('input', applySearch);
+$('bList').addEventListener('click', () => show('list')); $('bRec').addEventListener('click', () => show('recipes'));
+$('bFit').addEventListener('click', refit);
+$('copies').addEventListener('change', () => { build(); show(state.currentView); });
+$('wd').addEventListener('change', () => { $('hmain').style.maxWidth = $('wd').value ? $('wd').value + 'px' : ''; setTimeout(report, 300); });
+$('cDark').addEventListener('change', () => { document.documentElement.dataset.theme = $('cDark').checked ? 'dark' : 'light'; refit(); });
+document.documentElement.dataset.theme = 'dark';
+window.addEventListener('resize', refit);                                   // as in app.ts
+watchGridWidth([list, recipesEl], () => { if ($('cWatch').checked) refit(); }); // as in app.ts (the checkbox only lets you switch it off to compare)
+watchFonts({ fitAll, fitRTiles });                                           // as in app.ts
+document.fonts && document.fonts.ready.then(() => setTimeout(report, 50));
+setTimeout(report, 400); setTimeout(report, 1500);
+build(); show('list');
+</script>
+</body>
+</html>

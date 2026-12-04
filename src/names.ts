@@ -23,6 +23,20 @@ export function nameParts(t: string): string[] {
   return out;
 }
 
+/** How many characters of a word go on the first line when it has to be broken, or 0 when it stays whole. A word of `whole` characters or fewer
+ *  is never broken. A word of up to `shortMax` characters is broken after `shortAt` characters ("Strawberries": "Strawb-" and "erries"); a longer
+ *  word gets `whole` characters and a hyphen on its first line ("Schokoladenpfannkuchen": "Schokolade-" and the rest). There is no dictionary. */
+export function hyphenBreak(len: number, whole: number, shortMax: number, shortAt: number): number {
+  return len <= whole ? 0 : len <= shortMax ? shortAt : whole;
+}
+
+/** How many characters of a title to keep when it is shortened to `keep` characters: never ends on a space. */
+export function cutLength(full: string, keep: number): number {
+  let k = Math.min(keep, full.length);
+  while (k > 0 && /\s/.test(full.charAt(k - 1))) k--;
+  return k;
+}
+
 /** Every character that is not a letter or digit counts as a space. */
 export function searchRe(q: string, flags: string): RegExp {
   const words = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean);

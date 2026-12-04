@@ -110,6 +110,6 @@ export function fitRTiles(){
     document.querySelectorAll('.rtile .rname').forEach(function(el){
       if(!el.offsetWidth)return;
       var d=isDesk();
-      tileFitName(el,d?20:18.4,9,d?4:3);
+      tileFitName(el,d?28:25.6,15,d?4:3);
     });
   }
