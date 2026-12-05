@@ -22,7 +22,7 @@ export interface ItemDialogsCtx {
   openDiscard(then: () => void): void;
   ensureOpt(sel: HTMLSelectElement, v: unknown): void;
   recipeCardEl(f: RecipeSource): HTMLElement;
-  makeSuggest(inp: HTMLInputElement, box: HTMLElement, unitSel: unknown, qtySel: { value: unknown; focus?: () => void }, catSel: { value: string } | null): { hide: () => void };
+  makeSuggest(inp: HTMLInputElement, box: HTMLElement, unitSel: unknown, qtySel: { value: unknown; focus?: () => void }, catSel: { value: string } | null, overwriteCat?: boolean): { hide: () => void };
   /** Comes in through here because toast.ts touches the page when it is imported. */
   showToast(msg: string, undo?: (() => void) | null, ms?: number, label?: string): void;
   /** The unit list of the Add item window, and the cooking units that follow it. */
@@ -293,7 +293,7 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
   });
 
   // ---- The name suggestions in the Edit item window, and what closing it cleans up ----
-  const editSuggest = ctx.makeSuggest(editName, el('suggestE'), null, { value: 1 }, editCat);
+  const editSuggest = ctx.makeSuggest(editName, el('suggestE'), null, { value: 1 }, editCat, true);
   dlgEdit.addEventListener('close', editSuggest.hide);
   dlgEdit.addEventListener('close', function () { if (dlgDesc.open) refreshDesc(); });
 

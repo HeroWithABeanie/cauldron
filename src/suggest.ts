@@ -26,19 +26,22 @@ export function nameCandidates(q: string, limit: number | undefined, items: Item
 type SuggestButton = HTMLButtonElement & { _x: Candidate };
 
 /**
- * Name suggestions under a text field. Picking one fills the name, fills the category when it is still empty and
- * moves on to the quantity when that is empty. unitSel is accepted for the existing call sites but not used.
+ * Name suggestions under a text field. Picking one fills the name, fills the category and moves on to the quantity
+ * when that is empty. The category is only filled when it is still empty, unless overwriteCat is set (the Edit item and
+ * Edit ingredient windows): then a picked name that has a category replaces the one in the field, and a picked name
+ * without one leaves it alone. Typing a name without picking it never touches the category.
+ * unitSel is accepted for the existing call sites but not used.
  */
 export function makeSuggest(
   inp: HTMLInputElement, box: HTMLElement, _unitSel: unknown,
   qtySel: { value: unknown; focus?: () => void }, catSel: { value: string } | null,
-  candidates: (q: string) => Candidate[]
+  candidates: (q: string) => Candidate[], overwriteCat?: boolean
 ): { hide: () => void } {
   let idx = -1;
   function hide(): void { box.hidden = true; box.innerHTML = ''; idx = -1; (inp.parentNode as HTMLElement).classList.remove('sugopen'); }
   function pick(x: Candidate): void {
     inp.value = x.name;
-    if (catSel && !catSel.value && x.cat) catSel.value = x.cat;
+    if (catSel && x.cat && (overwriteCat || !catSel.value)) catSel.value = x.cat;
     hide();
     if (!qtySel.value && qtySel.focus) qtySel.focus();
   }

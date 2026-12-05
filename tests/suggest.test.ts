@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { nameCandidates } from '../src/suggest';
+import { describe, it, expect, afterEach } from 'vitest';
+import { nameCandidates, makeSuggest } from '../src/suggest';
 import { oldNameCandidates } from './reference/oldSuggest';
 
 const li = (text: string, extra: any = {}) => ({ id: text, text, qty: 1, unit: 'pcs', done: false, ...extra });
@@ -43,5 +43,70 @@ describe('old app.js nameCandidates vs suggest.ts (random)', () => {
         }
       }
     }
+  });
+});
+
+class FakeEl {
+  value = ''; hidden = false; className = ''; type = ''; textContent = ''; parentNode: any = null; style: any = {};
+  children: FakeEl[] = []; listeners: Record<string, ((ev: any) => void)[]> = {};
+  classList = { add() { }, remove() { }, toggle() { } };
+  _x: any;
+  set innerHTML(_v: string) { this.children = []; }
+  get innerHTML() { return ''; }
+  addEventListener(t: string, f: (ev: any) => void) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+  appendChild(c: FakeEl) { this.children.push(c); return c; }
+  setAttribute() { }
+  contains(n: unknown) { return this.children.includes(n as FakeEl); }
+  querySelector() { return null; }
+  querySelectorAll() { return this.children; }
+  getBoundingClientRect() { return { top: 0 }; }
+  fire(t: string, ev: any = {}) { (this.listeners[t] || []).forEach((f) => f(ev)); }
+}
+
+describe('makeSuggest: the category when a suggestion is picked', () => {
+  const g = globalThis as any;
+  afterEach(() => { delete g.window; delete g.document; });
+
+  function setup(cat: string, found: { name: string; cat?: string }, overwriteCat?: boolean) {
+    g.window = { innerHeight: 800, addEventListener() { }, visualViewport: undefined };
+    g.document = { createElement: () => new FakeEl(), addEventListener() { } };
+    const inp = new FakeEl(), box = new FakeEl(), qty = new FakeEl(), catSel = { value: cat };
+    inp.parentNode = new FakeEl();
+    makeSuggest(inp as any, box as any, null, qty as any, catSel, () => [{ ...found, src: 'list' as const }], overwriteCat);
+    return { inp, box, catSel };
+  }
+  /** Types text into the name field so the suggestions open. */
+  function type(s: ReturnType<typeof setup>, text: string) { s.inp.value = text; s.inp.fire('input'); }
+
+  it('with overwriteCat, picking a suggestion replaces the category with that of the picked item', () => {
+    const s = setup('Dairy', { name: 'Orange juice', cat: 'Drinks' }, true);
+    type(s, 'orange');
+    s.box.children[0].fire('click');
+    expect(s.inp.value).toBe('Orange juice');
+    expect(s.catSel.value).toBe('Drinks');
+  });
+
+  it('with overwriteCat, a picked item without a category keeps the current one', () => {
+    const s = setup('Dairy', { name: 'Orange juice' }, true);
+    type(s, 'orange');
+    s.box.children[0].fire('click');
+    expect(s.inp.value).toBe('Orange juice');
+    expect(s.catSel.value).toBe('Dairy');
+  });
+
+  it('with overwriteCat, typing a known name without picking it leaves the category alone', () => {
+    const s = setup('Dairy', { name: 'Orange juice', cat: 'Drinks' }, true);
+    type(s, 'Orange juice');
+    expect(s.box.children.length).toBe(1);
+    expect(s.catSel.value).toBe('Dairy');
+  });
+
+  it('without overwriteCat, the category is only filled when it is empty', () => {
+    const kept = setup('Dairy', { name: 'Orange juice', cat: 'Drinks' });
+    type(kept, 'orange'); kept.box.children[0].fire('click');
+    expect(kept.catSel.value).toBe('Dairy');
+    const filled = setup('', { name: 'Orange juice', cat: 'Drinks' });
+    type(filled, 'orange'); filled.box.children[0].fire('click');
+    expect(filled.catSel.value).toBe('Drinks');
   });
 });

@@ -181,7 +181,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   function enableDrag(grip:HTMLElement,li:HTMLElement,ul:HTMLElement,r:Recipe){dragReorder(grip,li,ul,r,function(){return !!state.query.trim();},function(){saveR();recipeView.renderRecipes();});}
 
-  function makeSuggest(inp:HTMLInputElement,box:HTMLElement,unitSel:unknown,qtySel:{value:unknown;focus?:()=>void},catSel:{value:string}|null){return makeSuggestFor(inp,box,unitSel,qtySel,catSel,nameCandidates);}
+  function makeSuggest(inp:HTMLInputElement,box:HTMLElement,unitSel:unknown,qtySel:{value:unknown;focus?:()=>void},catSel:{value:string}|null,overwriteCat?:boolean){return makeSuggestFor(inp,box,unitSel,qtySel,catSel,nameCandidates,overwriteCat);}
 
   // Which recipes the items on the list came from, and the recipe card of the Unlink / Re-link / Edit item windows, live in recipelinks.ts (the lists are passed in).
   function linkedToRecipe(r:Recipe){return linkedTo(items,r);}

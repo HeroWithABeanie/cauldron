@@ -9,6 +9,9 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v79':{date:'5 December 2026',entries:[
+    {tag:'better',title:'Item category updates on item change',text:'In the "Edit item" and "Edit ingredient" windows, picking a name from the suggestions now also overwrites the category to the one that item has. A name you type out without picking it, or a suggestion that has no category, keeps the current category.'}
+  ]},
   'v78':{date:'4 December 2026',entries:[
     {tag:'fixed',title:'Tile names fill the tile again',text:'Tile names were also adjusted to be hyphenated when they become too long and get three dots at the end if they exceed the maximum character limit.'},
     {tag:'fixed',title:'Tile names stay inside the tile while searching',text:'They are no longer clipped.'}

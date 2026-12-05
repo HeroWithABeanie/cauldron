@@ -23,7 +23,7 @@ export interface RecipeEditCtx {
   /** Asks "Discard changes?"; `then` runs when it is confirmed. */
   openDiscard(then: () => void): void;
   ensureOpt(sel: HTMLSelectElement, v: unknown): void;
-  makeSuggest(inp: HTMLInputElement, box: HTMLElement, unitSel: unknown, qtySel: { value: unknown; focus?: () => void }, catSel: { value: string } | null): { hide: () => void };
+  makeSuggest(inp: HTMLInputElement, box: HTMLElement, unitSel: unknown, qtySel: { value: unknown; focus?: () => void }, catSel: { value: string } | null, overwriteCat?: boolean): { hide: () => void };
   recipeCardEl(f: RecipeSource): HTMLElement;
   /** The unit list of the Add item window, and the cooking units that follow it. */
   readonly unitHTML: string;
@@ -58,7 +58,7 @@ export function createRecipeEdit(ctx: RecipeEditCtx): RecipeEdit {
   let reTarget: { r: Recipe; it: RecipeItem } | null = null;
   reUnit.innerHTML = ctx.unitHTML + ctx.COOK_HTML;
   reCat.innerHTML = CAT_HTML;
-  const reSuggest = ctx.makeSuggest(reName, el('suggestRE'), reUnit, reQty, reCat);
+  const reSuggest = ctx.makeSuggest(reName, el('suggestRE'), reUnit, reQty, reCat, true);
   dlgRE.addEventListener('close', reSuggest.hide);
   function openRecipeEdit(r: Recipe, it: RecipeItem): void {
     reTarget = { r: r, it: it };
