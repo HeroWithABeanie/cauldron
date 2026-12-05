@@ -3,7 +3,7 @@
 import { searchRe, fullName } from './names';
 import { unitLabel } from './units';
 import { nameFrag } from './ui';
-import { clearMarks, markText, toggleEl, markLast, setLi } from './rowfx';
+import { clearMarks, markText, toggleEl, markLast, setLi, flipTiles } from './rowfx';
 import { fitRTiles } from './tiles';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
@@ -18,21 +18,25 @@ export interface FilterState {
 }
 
 /** The row effects the filter uses. Exposed only so tests can record the calls instead of running them in a browser. */
-export const fx = { clearMarks, markText, toggleEl, markLast, setLi, fitRTiles };
+export const fx = { clearMarks, markText, toggleEl, markLast, setLi, fitRTiles, flipTiles };
 
-/** Shopping list: animate = hide and show rows with the height-and-fade animation (false: instantly). */
+/** Shopping list: animate = hide and show rows with the height-and-fade animation, and tiles with the glide-and-pop animation (false: instantly). */
 export function applyListFilter(s: FilterState, animate: boolean): void {
   const q = s.state.currentView === 'list' ? s.state.query.trim().toLowerCase() : '';
   let any = false;
   const re = q ? searchRe(q, 'iu') : null, hre = q ? searchRe(q, 'giu') : null;
   const list = s.list;
-  if (list.querySelector('ul.grid')) {
-    list.querySelectorAll<HTMLElement>('.grid>li').forEach(function (li) {
-      const show = !q || (re as RegExp).test(li.dataset.name as string);
-      li.hidden = !show; if (show) any = true;
-      const nm = li.querySelector<HTMLElement>('.tname');
-      if (nm) { fx.clearMarks(nm); if (q) fx.markText(nm, hre as RegExp); }
-    });
+  const grid = list.querySelector<HTMLElement>('ul.grid');
+  if (grid) {
+    const apply = function (): void {
+      list.querySelectorAll<HTMLElement>('.grid>li').forEach(function (li) {
+        const show = !q || (re as RegExp).test(li.dataset.name as string);
+        li.hidden = !show; if (show) any = true;
+        const nm = li.querySelector<HTMLElement>('.tname');
+        if (nm) { fx.clearMarks(nm); if (q) fx.markText(nm, hre as RegExp); }
+      });
+    };
+    if (animate) fx.flipTiles(grid, '.grid>li:not(.tgone)', apply); else apply();
     fx.toggleEl(document.getElementById('noItems') as HTMLElement, !!q && !any && s.items.length > 0, false);
     return;
   }
@@ -64,7 +68,7 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
   const q = s.state.currentView === 'recipes' ? s.state.query.trim().toLowerCase() : '';
   let any = false;
   const re = q ? searchRe(q, 'iu') : null, hre = q ? searchRe(q, 'giu') : null;
-  s.recipesEl.querySelectorAll<HTMLElement>('.recipe,.rtile').forEach(function (card) {
+  const apply = function (): void { s.recipesEl.querySelectorAll<HTMLElement>('.recipe,.rtile').forEach(function (card) {
     const r = s.recipes.find(function (x) { return String(x.id) === card.dataset.rid; });
     if (!r) return;
     const nameHit = !q || (re as RegExp).test(r.name);
@@ -96,7 +100,9 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
       any = true;
       if (!shown) { card.dataset.shown = '1'; fx.toggleEl(card, true, animate); }
     } else if (shown) { card.dataset.shown = '0'; fx.toggleEl(card, false, animate); }
-  });
+  }); };
+  const rgrid = animate && s.state.recipeLayout === 'tile' ? s.recipesEl.querySelector<HTMLElement>('.rgrid') : null;
+  if (rgrid) fx.flipTiles(rgrid, '.rtile:not(.tgone)', apply); else apply();
   if (s.state.recipeLayout === 'tile') fx.fitRTiles();
   fx.toggleEl(document.getElementById('noRecipes') as HTMLElement, !!q && !any && s.recipes.length > 0, animate);
 }

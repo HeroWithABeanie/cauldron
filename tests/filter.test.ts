@@ -55,6 +55,7 @@ function ser(n: N): string {
 }
 
 type Rec = (name: string, ...a: unknown[]) => void;
+const flips: string[] = [];
 function recorders(log: string[]) {
   const lab = (e: any) => (e && e.label) || String(e);
   const rec: Rec = (name, ...a) => { log.push(name + ' ' + a.join(' ')); };
@@ -65,6 +66,8 @@ function recorders(log: string[]) {
     markLast: (e: any) => rec('markLast', lab(e)),
     setLi: (e: any, show: boolean, animate: boolean) => rec('setLi', lab(e), show, animate),
     fitRTiles: () => rec('fitRTiles'),
+    // not written to the log (the old code had no such call); the tile animation tests read `flips`. The change itself is applied, like the real one does.
+    flipTiles: (grid: any, sel: string, apply: () => void) => { flips.push(lab(grid) + ' ' + sel); apply(); },
   };
 }
 
@@ -74,7 +77,7 @@ const WORDS = ['Milk', 'Oat milk', 'Whole wheat flour', 'Eggs', 'Caf\u00e9 au la
 const QUERIES = ['', ' ', 'milk', 'MILK ', 'e', 'wheat flo', 'xyz', 'caf\u00e9', 'beef sug', 'b'];
 
 interface Spec {
-  listKind: 'grid' | 'rows'; query: string; view: string; animate: boolean; layout: 'tile' | 'card';
+  rgrid?: boolean; listKind: 'grid' | 'rows'; query: string; view: string; animate: boolean; layout: 'tile' | 'card';
   itemsCount: number; uls: { empty: boolean; done: boolean; shown?: string; names: string[] }[]; gridNames: string[];
   cards: { tile: boolean; rid: string; shown?: string }[]; recipes: { id: number; name: string; items: { qty: number; unit: string; text: string; brand?: string }[] }[];
   queries2: string[];
@@ -118,8 +121,9 @@ function build(sp: Spec) {
     });
   }
   const recipesEl = new N('div', 'RECIPES');
+  const cardHost = sp.rgrid ? recipesEl.add(new N('div', 'RGRID', 'rgrid')) : recipesEl;
   sp.cards.forEach((c, i) => {
-    const card = recipesEl.add(new N('div', 'c' + i, c.tile ? 'rtile' : 'recipe'));
+    const card = cardHost.add(new N('div', 'c' + i, c.tile ? 'rtile' : 'recipe'));
     card.dataset.rid = c.rid; if (c.shown !== undefined) card.dataset.shown = c.shown;
     if (c.tile) card.add(new N('span', 'c' + i + '.rname', 'rname')).textContent = 'tile name';
     else { card.add(new N('span', 'c' + i + '.ctitle', 'ctitle')).textContent = 'title'; const hb = card.add(new N('div', 'c' + i + '.hits', 'hits')); hb.add(new N('div', 'c' + i + '.hrows', 'hrows')); }
@@ -193,11 +197,34 @@ describe('applyListFilter / applyRecipeFilter (new filter.ts vs the old code fro
     const r = run('new', { ...one, view: 'recipes' });
     expect(r.log.slice(1, 6).some((l) => l.startsWith('markText'))).toBe(false);
   });
-  it('grid: hides tiles instantly (never animated)', () => {
+  it('grid: hides the tiles that do not match, and the tile animation runs only when the search is animated', () => {
+    flips.length = 0;
     const r = run('new', { ...one, listKind: 'grid', gridNames: ['Milk', 'Eggs'], animate: true });
-    expect(r.log.filter((l) => l.startsWith('setLi')).length).toBe(0);
+    expect(r.log.filter((l) => l.startsWith('setLi')).length).toBe(0);   // rows only
     expect(r.log).toContain('toggleEl noItems false false');
     expect(r.snaps[0]).toContain('li.[hidden]');
+    expect(flips.slice(0, 1)).toEqual(['ul-grid .grid>li:not(.tgone)']);
+    flips.length = 0;
+    const r2 = run('new', { ...one, listKind: 'grid', gridNames: ['Milk', 'Eggs'], animate: false });
+    expect(flips).toEqual([]);
+    expect(r2.snaps[0]).toContain('li.[hidden]');   // same result without the animation
+  });
+  it('recipe tiles: the tile animation runs for a search in the tile layout only', () => {
+    const sp: Spec = {
+      ...one, view: 'recipes', query: 'stew', layout: 'tile', rgrid: true,
+      recipes: [{ id: 1, name: 'Stew', items: [] }, { id: 2, name: 'Pancakes', items: [] }],
+      cards: [{ tile: true, rid: '1' }, { tile: true, rid: '2' }],
+    };
+    flips.length = 0;
+    const r = run('new', sp);
+    expect(flips.filter((f) => f.startsWith('RGRID'))).toEqual(['RGRID .rtile:not(.tgone)', 'RGRID .rtile:not(.tgone)', 'RGRID .rtile:not(.tgone)']);   // once for every round of the search
+    expect(r.snaps[1]).toContain('rtile[hidden]');   // Pancakes is hidden, whether or not the tile animation runs
+    flips.length = 0;
+    run('new', { ...sp, animate: false });
+    expect(flips).toEqual([]);
+    flips.length = 0;
+    run('new', { ...sp, layout: 'card', cards: [{ tile: false, rid: '1' }, { tile: false, rid: '2' }] });
+    expect(flips).toEqual([]);
   });
   it('recipes: a recipe stays visible when one of its ingredients matches, and the matches are listed under its title', () => {
     const sp: Spec = {

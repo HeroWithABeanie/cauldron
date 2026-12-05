@@ -114,6 +114,65 @@ export function flipReorder(container: ParentNode, sel: string, key: string, ren
   });
 }
 
+// ---- Search in the tile layouts: tiles that stay glide to their new places, new matches pop in, tiles that drop out shrink away ----
+// Our own animations per tile, so a new keystroke can replace them without touching other animations (the highlight of a new tile, for example).
+const tileFx = new WeakMap<HTMLElement, Animation[]>();
+// The inline position of a grid before the ghosts needed it to be "relative", so it can be put back.
+const gridPos = new WeakMap<HTMLElement, string>();
+
+/** Runs apply (which shows and hides tiles of the grid) and animates the change: the tiles that stay slide from where they were,
+ *  new matches pop in, and a tile that drops out shrinks away as a ghost copy (the real one is hidden at once, so the layout is right straight away).
+ *  sel finds the tiles inside the grid. Typing fast is fine: the next keystroke starts from where each tile is on screen at that moment. */
+export function flipTiles(grid: HTMLElement, sel: string, apply: () => void): void {
+  if (noMotion() || !grid.animate) { apply(); return; }
+  const els = Array.from(grid.querySelectorAll<HTMLElement>(sel));
+  const first = new Map<HTMLElement, DOMRect>(), opacity = new Map<HTMLElement, string>();
+  els.forEach(function (el) {
+    if (el.hidden) return;
+    first.set(el, el.getBoundingClientRect());
+    if (tileFx.has(el)) opacity.set(el, getComputedStyle(el).opacity);
+  });
+  apply();
+  els.forEach(function (el) { (tileFx.get(el) || []).forEach(function (a) { a.cancel(); }); tileFx.delete(el); });
+  const gr = grid.getBoundingClientRect(), gone: Array<{ el: HTMLElement; r: DOMRect }> = [];
+  els.forEach(function (el) {
+    const f = first.get(el);
+    if (el.hidden) { if (f && f.width) gone.push({ el, r: f }); return; }
+    const l = el.getBoundingClientRect();
+    if (!l.width) return;
+    let a: Animation;
+    if (!f || !f.width) {
+      a = el.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 380, delay: 90, easing: 'cubic-bezier(.34,1.56,.64,1)', fill: 'backwards' });
+    } else {
+      const dx = f.left + f.width / 2 - (l.left + l.width / 2), dy = f.top + f.height / 2 - (l.top + l.height / 2), sx = f.width / l.width;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < .01) return;
+      a = el.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ')', opacity: opacity.get(el) || '1' }, { transform: 'none', opacity: '1' }], { duration: 450, easing: EASE });
+    }
+    tileFx.set(el, [a]);
+  });
+  if (!gone.length) return;
+  if (!gridPos.has(grid)) gridPos.set(grid, grid.style.position);
+  if (getComputedStyle(grid).position === 'static') grid.style.position = 'relative';
+  const wrap = document.createElement('div');
+  wrap.className = 'tghosts'; wrap.setAttribute('aria-hidden', 'true');
+  wrap.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:5';
+  grid.appendChild(wrap);
+  gone.forEach(function (x) {
+    const g = x.el.cloneNode(true) as HTMLElement;
+    g.hidden = false; g.removeAttribute('id');
+    Object.keys(g.dataset).forEach(function (k) { delete g.dataset[k]; });   // so the filters and fits never mistake the copy for a real tile
+    g.classList.add('tgone'); g.setAttribute('inert', '');
+    g.style.cssText += ';position:absolute;display:block;box-sizing:border-box;margin:0;list-style:none;left:' + (x.r.left - gr.left) + 'px;top:' + (x.r.top - gr.top) + 'px;width:' + x.r.width + 'px;height:' + x.r.height + 'px';
+    wrap.appendChild(g);
+    g.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.6)' }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = function () {
+      g.remove();
+      if (wrap.childNodes.length) return;
+      wrap.remove();
+      if (!grid.querySelector('.tghosts')) { grid.style.position = gridPos.get(grid) || ''; gridPos.delete(grid); }
+    };
+  });
+}
+
 // ---- Icons of the swipe-to-add-to-shopping-list gesture (recipe tiles and the recipe window) ----
 export function popList(svg: Element | null | undefined): void {
   if (noMotion() || !svg || !svg.animate) return;
