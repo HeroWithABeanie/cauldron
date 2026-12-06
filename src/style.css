@@ -722,3 +722,16 @@ textarea::placeholder{color:var(--muted);opacity:.85}
 .descact .iconbtn{flex:none;display:grid;place-items:center;width:auto;padding:12px 16px;transition:background-color .15s ease,color .15s ease}
 .descact .iconbtn.pressed,.descact .iconbtn:active{background:var(--accent);color:var(--accent-ink)}
 .descact .iconbtn svg{width:22px;height:22px}
+/* Portrait advisory: on a phone held sideways the app is covered until it is turned upright. */
+.turncover{display:none}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1000px) and (min-aspect-ratio:8/5){
+  .turncover{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;background:var(--bg);color:var(--ink);font-family:'Figtree',system-ui,sans-serif}
+  .tcico{position:relative;width:30px;height:50px;box-sizing:border-box;border:3px solid var(--accent);border-radius:8px;transform:rotate(90deg);animation:tcTurn 2.8s ease-in-out infinite}
+  .tcico::after{content:'';position:absolute;left:50%;bottom:4px;width:8px;height:3px;margin-left:-4px;border-radius:2px;background:var(--accent)}
+  .tctitle{margin:0;font-size:1.15rem;font-weight:600}
+  .tcsub{margin:0;font-size:.95rem;color:var(--muted)}
+  dialog[open]{visibility:hidden}
+  dialog::backdrop{opacity:0}
+}
+@keyframes tcTurn{0%,25%{transform:rotate(90deg)}55%,85%{transform:rotate(0)}100%{transform:rotate(90deg)}}
+@media (prefers-reduced-motion:reduce){.tcico{animation:none;transform:rotate(0)}}

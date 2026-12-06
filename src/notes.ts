@@ -10,7 +10,8 @@ export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
   'v81':{date:'6 December 2026',entries:[
-    {tag:'better',title:'Banners close when a window opens',text:'Banners such as \u201cItem added. Add another?\u201d and \u201cItem deleted.\u201d now close at once when you open a window, instead of jumping around while the window slides in.'}
+    {tag:'better',title:'Banners close when a window opens',text:'Banners such as \u201cItem added. Add another?\u201d and \u201cItem deleted.\u201d now close at once when you open a window, instead of jumping around while the window slides in.'},
+    {tag:'new',title:'Visual advisory for portrait mode',text:'If you hold your phone in landscape mode, you will now be presented with a visual advisory asking you to hold your phone in portrait mode instead.'}
   ]},
   'v80':{date:'5 December 2026',entries:[
     {tag:'better',title:'Animated tiles in search mode',text:'Tiles now glide to their new places while you type a search, matching tiles pop in and tiles that no longer match shrink away, the same way the list rows already did.'},
