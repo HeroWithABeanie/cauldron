@@ -41,6 +41,18 @@ export function hideToast(): void {
   };
 }
 
+/** Closes the banner at once, with no slide-down. dialogs.ts calls it when a window opens: a banner next to an open window makes little sense
+ *  ("Add another?" least of all) and it would ride the window's slide-in. */
+export function dismissToast(): void {
+  if (toast.hidden) return;
+  toastAction = null;
+  clearTimeout(toastTimer);
+  if (toastAnim) { toastAnim.cancel(); toastAnim = null; }
+  hiding = false;
+  toast.style.pointerEvents = '';
+  toast.hidden = true;
+}
+
 /** Shows the banner. With `undo` the button runs it; `label` renames the button (and then it is not an "undo" banner). */
 export function showToast(msg: string, undo?: (() => void) | null, ms?: number, label?: string): void {
   placeToast();

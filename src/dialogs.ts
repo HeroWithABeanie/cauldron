@@ -3,7 +3,7 @@
 // initDialogs() must run once; it takes the functions that close the windows which have to ask first
 // (for example "Discard changes?"), keyed by dialog id.
 import { EASE, noMotion, shake } from './ui';
-import { toast, setToastPlacer } from './toast';
+import { toast, setToastPlacer, dismissToast } from './toast';
 
 interface Dlg extends HTMLDialogElement { _closing?: boolean; _lock?: boolean; _startY?: number; _closeMs?: number }
 
@@ -132,10 +132,16 @@ export function initDialogs(closers: Record<string, () => void>): void {
   HTMLDialogElement.prototype.showModal = function (this: Dlg): void {
     if (this._closing) return;
     nativeShow.call(this);
-    const si = dlgStack.indexOf(this); if (si > -1) dlgStack.splice(si, 1); dlgStack.push(this); placeToast();
-    if (noMotion() || !this.animate) return;
+    const si = dlgStack.indexOf(this); if (si > -1) dlgStack.splice(si, 1); dlgStack.push(this);
+    // A window the person opens closes any banner at once. Warning windows (data-alert) are the exception: the banner stays and moves in
+    // once they have slid in (inside a window that is still sliding it would ride along).
+    const warn = this.hasAttribute('data-alert'), moves = !(noMotion() || !this.animate);
+    if (!warn) dismissToast();
+    if (!warn || !moves) placeToast();
+    if (!moves) return;
     const r = this.getBoundingClientRect(), d = -(r.top + r.height + 20);
-    this.animate([{ transform: 'translateY(' + d + 'px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: EASE });
+    const slide = this.animate([{ transform: 'translateY(' + d + 'px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: EASE });
+    if (warn) slide.addEventListener('finish', placeToast);
     try { this.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 380, pseudoElement: '::backdrop' }); } catch (e) { /* no ::backdrop animation */ }
     // Alert windows shake once after sliding in and ignore taps, Esc and the backdrop until that is over.
     if (this.hasAttribute('data-alert')) {

@@ -9,6 +9,9 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v81':{date:'6 December 2026',entries:[
+    {tag:'better',title:'Banners close when a window opens',text:'Banners such as \u201cItem added. Add another?\u201d and \u201cItem deleted.\u201d now close at once when you open a window, instead of jumping around while the window slides in.'}
+  ]},
   'v80':{date:'5 December 2026',entries:[
     {tag:'better',title:'Animated tiles in search mode',text:'Tiles now glide to their new places while you type a search, matching tiles pop in and tiles that no longer match shrink away, the same way the list rows already did.'},
     {tag:'new',title:'Brand suggestions',text:'The Brand field now suggests brands you have used before, from your Shopping list, your recipes and the item history, while you type.'}
