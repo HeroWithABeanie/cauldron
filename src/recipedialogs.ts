@@ -16,7 +16,7 @@ export interface RecipeDialogsCtx {
   saveR(): void;
   render(): void;
   renderRecipes(): void;
-  recordHistory(entries: { text: string; unit: string; cat?: string }[]): void;
+  recordHistory(entries: { text: string; unit: string; cat?: string; brand?: string }[]): void;
   dismissSearch(): void;
   /** Asks "Discard changes?"; `then` runs when it is confirmed. */
   openDiscard(then: () => void): void;

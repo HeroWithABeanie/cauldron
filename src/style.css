@@ -669,7 +669,7 @@ li.sw .swdel svg{width:18px;height:18px}
 .inwrap .inclear{display:none}
 .inwrap.sugopen .inclear{display:block}
 #input::placeholder,#ingName::placeholder,#editName::placeholder,#reName::placeholder{color:var(--muted);opacity:.85}
-#suggest,#suggestR,#suggestE,#suggestRE{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#suggest,#suggestR,#suggestE,#suggestRE,#suggestB,#suggestRB,#suggestEB,#suggestREB{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 /* swipe to add to the Shopping list (Recipes): same gesture as swipe-to-delete, filled accent button */
 .rin{will-change:transform}
 .rtile .rin{position:absolute;inset:12px 14px;display:flex;flex-direction:column}

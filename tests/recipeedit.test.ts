@@ -76,7 +76,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   const env = {
     items, unitHTML: 'U', COOK_HTML: 'C',
     save: () => log.push('save ' + JSON.stringify(items)), saveR: () => log.push('saveR ' + JSON.stringify(recipes)), render: () => log.push('render'), renderRecipes: () => log.push('renderRecipes'),
-    recordHistory: (e: unknown) => log.push('history ' + JSON.stringify(e)), dismissSearch: () => log.push('dismissSearch'),
+    recordHistory: (e: unknown) => log.push('history ' + JSON.stringify((e as any[]).map(({ brand, ...rest }) => rest))), dismissSearch: () => log.push('dismissSearch'),
     openDiscard: (then: () => void) => { log.push('openDiscard'); pendingDiscard = then; },
     ensureOpt: (sel: El, v: unknown) => log.push('ensureOpt ' + sel.id + ' ' + v),
     makeSuggest: (inp: El, box: El, u: El, q: El, c: El) => { log.push('makeSuggest ' + [inp, box, u, q, c].map((x) => x.id).join(' ')); return { hide: () => log.push('suggest.hide') }; },
@@ -191,6 +191,14 @@ describe('the recipe Edit item window, behaviour', () => {
     expect([it.text, 'brand' in it, a.text, 'brand' in a, a.unlinked]).toEqual(['Flour', false, 'Flour', false, undefined]);
     expect(m.els.dlgRecipeEdit.open).toBe(false); expect(m.toasts).toEqual(['Item updated.']); expect(m.hist).toEqual([[{ text: 'Flour', unit: 'g', cat: '' }]]);
     m.undo(); expect([it.text, a.text, a.brand, a.unlinked]).toEqual(['flour', 'flour', 'Kung', undefined]);
+  });
+  it('saving an ingredient hands its brand to the history (and none when it has no brand)', () => {
+    const m = mini([], [rec()]), r = m.recipes[0];
+    m.edit(r, r.items[0], { reBrand: ' Kung ' });
+    expect(m.hist.length).toBe(1); expect(m.hist[0][0].brand).toBe('Kung');
+    const m2 = mini([], [rec()]), r2 = m2.recipes[0];
+    m2.edit(r2, r2.items[0], { reQty: '250' });
+    expect(m2.hist.length).toBe(1); expect(m2.hist[0][0].brand).toBeUndefined();
   });
   it('a change of amount or unit un-links the matching items without renaming them; a linked item from two recipes is un-linked even by a rename', () => {
     const a = lnk(), m = mini([a], [rec()]), r = m.recipes[0], it = r.items[0];

@@ -26,22 +26,35 @@ export interface AddingCtx {
 }
 
 export interface Adding {
-  /** Remembers what was added or used, newest first, at most 500 names. */
-  recordHistory(entries: { text?: string; unit?: Unit; cat?: string }[]): void;
+  /** Remembers what was added or used, newest first, at most 500 names (and the last 5 brands used with each). */
+  recordHistory(entries: { text?: string; unit?: Unit; cat?: string; brand?: string }[]): void;
+}
+
+const MAX_BRANDS = 5;
+
+/** The brands of a history entry after `brand` was used: it goes first, an earlier spelling of the same brand (any capitals) is dropped, at most 5 stay. */
+export function withBrand(list: string[] | undefined, brand: string): string[] {
+  const b = brand.trim(), k = b.toLowerCase();
+  return [b].concat((list || []).filter(function (x) { return x.toLowerCase() !== k; })).slice(0, MAX_BRANDS);
 }
 
 export function createAdding(ctx: AddingCtx): Adding {
   const items = ctx.items, itemHistory = ctx.itemHistory, input = ctx.input, save = ctx.save, saveHist = ctx.saveHist, render = ctx.render, withAnim = ctx.withAnim, showToast = ctx.showToast;
   const byId = function (id: string): HTMLInputElement { return document.getElementById(id) as HTMLInputElement; };
 
-  function recordHistory(entries: { text?: string; unit?: Unit; cat?: string }[]): void {
+  function recordHistory(entries: { text?: string; unit?: Unit; cat?: string; brand?: string }[]): void {
     const now = Date.now();
     entries.forEach(function (e) {
       if (!e || !e.text) return;
       const name = e.text.trim(), k = name.toLowerCase();
       const h = itemHistory.find(function (x) { return x.text.toLowerCase() === k; });
-      if (h) { h.text = name; if (e.unit) h.unit = e.unit; if (e.cat) h.cat = e.cat; h.last = now; }
-      else itemHistory.push({ text: name, unit: e.unit || '', cat: e.cat || '', last: now });
+      const brand = (e.brand || '').trim();
+      if (h) { h.text = name; if (e.unit) h.unit = e.unit; if (e.cat) h.cat = e.cat; if (brand) h.brands = withBrand(h.brands, brand); h.last = now; }
+      else {
+        const n: HistoryEntry = { text: name, unit: e.unit || '', cat: e.cat || '', last: now };
+        if (brand) n.brands = [brand];
+        itemHistory.push(n);
+      }
     });
     if (itemHistory.length > 500) { itemHistory.sort(function (a, b) { return b.last - a.last; }); itemHistory.length = 500; }
     saveHist();
@@ -60,7 +73,7 @@ export function createAdding(ctx: AddingCtx): Adding {
       if (cat) n.cat = cat;
       items.push(n);
     }
-    recordHistory([{ text: t, unit: unit, cat: cat }]);
+    recordHistory([{ text: t, unit: unit, cat: cat, brand: brand || undefined }]);
     qtyEl.value = ''; unitEl.value = 'pcs'; input.value = ''; catEl.value = ''; byId('brand').value = '';
     ctx.addSuggest.hide();
     save();

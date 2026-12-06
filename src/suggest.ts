@@ -1,6 +1,6 @@
 import type { Item, Recipe, HistoryEntry } from './types';
 
-export interface Candidate { name: string; src: 'list' | 'recipe' | 'history'; unit?: string; cat?: string }
+export interface Candidate { name: string; src?: 'list' | 'recipe' | 'history'; unit?: string; cat?: string }
 
 /**
  * Names matching q (already trimmed and lower-cased) from the list, the recipes and the history.
@@ -20,6 +20,27 @@ export function nameCandidates(q: string, limit: number | undefined, items: Item
     const as = a.name.toLowerCase().indexOf(q) === 0 ? 0 : 1, bs = b.name.toLowerCase().indexOf(q) === 0 ? 0 : 1;
     return as - bs || a.name.localeCompare(b.name);
   });
+  return limit ? out.slice(0, limit) : out;
+}
+
+/**
+ * Brands matching q (already trimmed and lower-cased) from the list, the recipes and the history. Two spellings that differ only in
+ * case count as one brand; the one found first (list, then recipes, then history) wins. Only brands that START with q are kept
+ * (typing "a" finds Alpro and Arla, typing "al" then leaves only Alpro), in A to Z order. A brand has no source label.
+ */
+export function brandCandidates(q: string, limit: number | undefined, items: Item[], recipes: Recipe[], history: HistoryEntry[]): Candidate[] {
+  const map: Record<string, Candidate> = {};
+  function add(brand: string | undefined): void {
+    const b = (brand || '').trim();
+    if (!b) return;
+    const k = b.toLowerCase();
+    if (!map[k]) map[k] = { name: b };
+  }
+  items.forEach(function (it) { add(it.brand); });
+  recipes.forEach(function (r) { r.items.forEach(function (it) { add(it.brand); }); });
+  history.forEach(function (h) { (h.brands || []).forEach(add); });
+  const out = Object.keys(map).map(function (k) { return map[k]; }).filter(function (c) { return c.name.toLowerCase().indexOf(q) === 0; });
+  out.sort(function (a, b) { return a.name.localeCompare(b.name); });
   return limit ? out.slice(0, limit) : out;
 }
 
@@ -54,8 +75,11 @@ export function makeSuggest(
     c.forEach(function (x) {
       const b = document.createElement('button') as SuggestButton; b.type = 'button'; b.className = 'sopt'; b.setAttribute('role', 'option');
       const s = document.createElement('span'); s.textContent = x.name;
-      const sm = document.createElement('small'); sm.textContent = x.src === 'list' ? 'On your list' : x.src === 'recipe' ? 'In a recipe' : 'From history';
-      b.appendChild(s); b.appendChild(sm);
+      b.appendChild(s);
+      if (x.src) {
+        const sm = document.createElement('small'); sm.textContent = x.src === 'list' ? 'On your list' : x.src === 'recipe' ? 'In a recipe' : 'From history';
+        b.appendChild(sm);
+      }
       b.addEventListener('mousedown', function (ev) { ev.preventDefault(); });
       b.addEventListener('click', function () { pick(x); });
       b._x = x;

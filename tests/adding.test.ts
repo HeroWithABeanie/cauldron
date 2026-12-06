@@ -11,6 +11,10 @@ afterEach(() => { delete g.document; delete g.window; g.setTimeout = real.setTim
 const IDS = ['form', 'qty', 'unit', 'addCat', 'brand', 'dlgConflict', 'cfExisting', 'cfNew', 'cfSeparate', 'cfMerge', 'cfCancel', 'input', 'dlgItem', 'other'];
 const NAMES = ['milk', 'eggs', 'flour', 'tea'], UNITS = ['pcs', 'g', 'kg', 'ml', 'l'], CATS = ['Dairy', 'Bakery'];
 
+// The new code also remembers the brands in the history (the old code did not), so they are left out of the old-against-new comparison;
+// the brands are tested on their own further down.
+const noBrands = (h: any) => { const { brands, ...rest } = h; return rest; };
+
 interface Sp { items: any[]; hist: number; ops: Op[] }
 type Op = { k: string; n: number; b: boolean; v: string };
 
@@ -77,7 +81,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     openItemDialog: () => log.push('openItemDialog'), openDesc: (it: any) => log.push('openDesc ' + it.id),
   };
   const api: any = impl === 'old' ? makeOldAdding(env) : createAdding(env as any);
-  const snap = () => JSON.stringify([items, hist.length, hist.slice(0, 3), ['qty', 'unit', 'addCat', 'brand', 'input'].map((i) => els[i].value), els.dlgConflict.open, els.dlgItem.open, els.cfExisting.children.length, els.cfNew.children.length]);
+  const snap = () => JSON.stringify([items, hist.length, hist.slice(0, 3).map(noBrands), ['qty', 'unit', 'addCat', 'brand', 'input'].map((i) => els[i].value), els.dlgConflict.open, els.dlgItem.open, els.cfExisting.children.length, els.cfNew.children.length]);
   els.dlgItem.open = true;
   for (const o of sp.ops) {
     log.push('-- ' + o.k + ' ' + o.n + ' ' + o.b + ' ' + o.v);
@@ -110,7 +114,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/saveHist 49[89]/.test(txt)) hit('history near the limit'); if (/threw/.test(txt)) hit('threw');
     if (/"cat":"Dairy"/.test(txt)) hit('category used');
   }
-  return { log, items: JSON.parse(JSON.stringify(items)), hist: JSON.parse(JSON.stringify(hist)) };
+  return { log, items: JSON.parse(JSON.stringify(items)), hist: JSON.parse(JSON.stringify(hist.map(noBrands))) };
 }
 
 describe('the Add item form, the history and the conflict window (new adding.ts vs the old code from app.js)', () => {
@@ -182,6 +186,27 @@ describe('the Add item form, behaviour', () => {
     m.els.cfSeparate.fire('click'); expect(m.items.length).toBe(1);   // the pending entry is gone
     const c = mk().m; c.els.dlgItem.open = true; c.els.cfCancel.fire('click'); expect([c.els.dlgConflict.open, c.els.dlgItem.open, c.els.input.value]).toEqual([false, true, 'flour']); c.els.cfSeparate.fire('click'); expect(c.items.length).toBe(1);
     const b = mk().m; b.els.dlgConflict.fire('click', { target: b.els.other }); expect(b.els.dlgConflict.open).toBe(true); b.els.dlgConflict.fire('click'); expect(b.els.dlgConflict.open).toBe(false);
+  });
+  it('the history keeps the last five brands used with a name, newest first, one spelling each', () => {
+    const m = mini([]);
+    m.api.recordHistory([{ text: 'milk', unit: 'l', cat: 'Dairy', brand: ' Arla ' }]);
+    expect(m.hist[0].brands).toEqual(['Arla']);
+    m.api.recordHistory([{ text: 'Milk', brand: 'Alpro' }, { text: 'milk', brand: 'arla' }]);
+    expect(m.hist[0].brands).toEqual(['arla', 'Alpro']);
+    m.api.recordHistory([{ text: 'milk', brand: '  ' }, { text: 'milk' }]);
+    expect(m.hist[0].brands).toEqual(['arla', 'Alpro']);
+    ['B1', 'B2', 'B3', 'B4'].forEach((b) => m.api.recordHistory([{ text: 'milk', brand: b }]));
+    expect(m.hist[0].brands).toEqual(['B4', 'B3', 'B2', 'B1', 'arla']);
+    m.api.recordHistory([{ text: 'tea' }]);
+    expect(m.hist.length).toBe(2);
+    expect('brands' in m.hist[1]).toBe(false);
+  });
+  it('adding an item with a brand puts the brand in the history; without a brand nothing is added', () => {
+    const m = mini([]);
+    m.submit({ name: 'Oat milk', qty: '1', unit: 'pcs', brand: ' Alpro ' });
+    expect(m.hist[0].brands).toEqual(['Alpro']);
+    m.submit({ name: 'Rice', qty: '1', unit: 'pcs' });
+    expect('brands' in m.hist[1]).toBe(false);
   });
   it('the history: new names go in, known ones (any capitals) are refreshed, empty ones are skipped, and at most 500 are kept (the newest)', () => {
     const m = mini([], [{ text: 'Milk', unit: 'l', cat: '', last: 1 }]);

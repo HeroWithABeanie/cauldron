@@ -10,7 +10,8 @@ export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
   'v80':{date:'5 December 2026',entries:[
-    {tag:'better',title:'Animated tiles in search mode',text:'Tiles now glide to their new places while you type a search, matching tiles pop in and tiles that no longer match shrink away, the same way the list rows already did.'}
+    {tag:'better',title:'Animated tiles in search mode',text:'Tiles now glide to their new places while you type a search, matching tiles pop in and tiles that no longer match shrink away, the same way the list rows already did.'},
+    {tag:'new',title:'Brand suggestions',text:'The Brand field now suggests brands you have used before, from your Shopping list, your recipes and the item history, while you type.'}
   ]},
   'v79':{date:'5 December 2026',entries:[
     {tag:'better',title:'Item category updates on item change',text:'In the "Edit item" and "Edit ingredient" windows, picking a name from the suggestions now also overwrites the category to the one that item has. A name you type out without picking it, or a suggestion that has no category, keeps the current category.'}

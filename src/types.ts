@@ -7,7 +7,8 @@ export interface Item {
 }
 export interface RecipeItem { text: string; brand?: string; qty: number; unit: Unit; cat?: string }
 export interface Recipe { id: number | string; name: string; portions: number; items: RecipeItem[] }
-export interface HistoryEntry { text: string; unit: Unit; cat: string; last: number }
+/** One remembered name. `brands` are the brands last used with it (newest first, at most 5); only present once a brand was used. */
+export interface HistoryEntry { text: string; unit: Unit; cat: string; last: number; brands?: string[] }
 export type Kind = 'items' | 'recipes' | 'history';
 export interface KnownEntry { j: string; u: number; del: boolean }
 

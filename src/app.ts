@@ -9,7 +9,7 @@ import { sortedItems as sortItems, sortedRecipes as sortRecipes } from './sortin
 import { closeOpenSwipe, initSwipe } from './swipe';
 import { fitAll, fitRTiles, watchGridWidth } from './tiles';
 import { keyFor } from './rowfx';
-import { nameCandidates as findNames, makeSuggest as makeSuggestFor } from './suggest';
+import { nameCandidates as findNames, brandCandidates as findBrands, makeSuggest as makeSuggestFor } from './suggest';
 import { enableDrag as dragReorder } from './drag';
 import { topLine as topLineFor } from './viewtext';
 import { createRecipeChips } from './chips';
@@ -152,6 +152,10 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   var addSuggest=makeSuggest(input,byId('suggest'),null,byId<HTMLInputElement>('qty'),byId<HTMLSelectElement>('addCat'));
   function nameCandidates(q:string,limit?:number){return findNames(q,limit,items,recipes,itemHistory);}
+  // The Brand fields of the four item windows suggest the brands used before: on the list, in a recipe or in the history (no source label, nothing else is filled in).
+  function brandCandidates(q:string,limit?:number){return findBrands(q,limit,items,recipes,itemHistory);}
+  function brandSuggest(inpId:string,boxId:string,dlgId:string){var s=makeSuggestFor(byId<HTMLInputElement>(inpId),byId(boxId),null,{value:1},null,brandCandidates);byId(dlgId).addEventListener('close',s.hide);}
+  brandSuggest('brand','suggestB','dlgItem');brandSuggest('editBrand','suggestEB','dlgEdit');brandSuggest('ingBrand','suggestRB','dlg');brandSuggest('reBrand','suggestREB','dlgRecipeEdit');
   dlgItem.addEventListener('close',function(){
     addSuggest.hide();
     byId<HTMLInputElement>('qty').value='';byId<HTMLSelectElement>('unit').value='pcs';

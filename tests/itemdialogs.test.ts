@@ -120,7 +120,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clear; g.setInterval = clk.setInterval; g.clearInterval = clk.clear;
   const env = {
     items, recipes, unitHTML: 'U', COOK_HTML: 'C',
-    save: () => log.push('save'), render: () => log.push('render'), recordHistory: (e: unknown) => log.push('history ' + JSON.stringify(e)),
+    save: () => log.push('save'), render: () => log.push('render'), recordHistory: (e: unknown) => log.push('history ' + JSON.stringify((e as any[]).map(({ brand, ...rest }) => rest))),
     openDiscard: (then: () => void) => { log.push('openDiscard'); pendingDiscard = then; },
     ensureOpt: (sel: El, v: unknown) => log.push('ensureOpt ' + sel.id + ' ' + v),
     recipeCardEl: (f: Src) => { const c = g.document.createElement('div'); c.className = 'shophead'; c.textContent = f.name; return c; },
@@ -234,14 +234,14 @@ function mini(items: any[], recipes: any[] = [{ id: 1, name: 'Pasta', portions: 
   g.window = { matchMedia: () => ({ matches: true }) };
   delete g.ResizeObserver;
   g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clear; g.setInterval = clk.setInterval; g.clearInterval = clk.clear;
-  let saves = 0, renders = 0; const toasts: string[] = [];
+  let saves = 0, renders = 0; const toasts: string[] = [], hist: any[] = [];
   const api = createItemDialogs({
     get items() { return items; }, get recipes() { return recipes; }, unitHTML: 'U', COOK_HTML: 'C',
-    save: () => { saves++; }, render: () => { renders++; }, recordHistory: () => { }, openDiscard: (then) => { discard = then; }, ensureOpt: () => { },
+    save: () => { saves++; }, render: () => { renders++; }, recordHistory: (e) => { hist.push(e); }, openDiscard: (then) => { discard = then; }, ensureOpt: () => { },
     recipeCardEl: (f) => { const c = g.document.createElement('div'); c.textContent = f.name; return c; },
     makeSuggest: () => ({ hide() { } }), showToast: (m, u) => { toasts.push(m); undo = u || null; },
   });
-  return { els, api, clk, toasts, get saves() { return saves; }, get renders() { return renders; }, undo: () => { const f = undo; undo = null; f!(); }, discard: () => discard!, askedDiscard: () => discard !== null };
+  return { els, api, clk, toasts, hist, get saves() { return saves; }, get renders() { return renders; }, undo: () => { const f = undo; undo = null; f!(); }, discard: () => discard!, askedDiscard: () => discard !== null };
 }
 const linked = () => ({ id: 'a', text: 'pasta', qty: 2, unit: 'pcs', done: false, from: [{ id: 1, name: 'Pasta' }], cat: 'Dairy' });
 
@@ -290,6 +290,14 @@ describe('the item windows, behaviour', () => {
     const it: any = linked(), m = mini([it]);
     m.api.openEdit(it); m.els.editCat.value = 'Bakery'; m.els.editBrand.value = ' Barilla '; m.els.editForm.fire('submit');
     expect(m.els.dlgUnlink.open).toBe(false); expect(it.cat).toBe('Bakery'); expect(it.brand).toBe('Barilla'); expect(it.unlinked).toBeFalsy(); expect(m.saves).toBe(1);
+  });
+  it('saving an item hands its brand to the history (and none when it has no brand)', () => {
+    const it: any = linked(), m = mini([it]);
+    m.api.openEdit(it); m.els.editBrand.value = ' Barilla '; m.els.editForm.fire('submit');
+    expect(m.hist.length).toBe(1); expect(m.hist[0][0].brand).toBe('Barilla');
+    const it2: any = linked(), m2 = mini([it2]);
+    m2.api.openEdit(it2); m2.els.editCat.value = 'Bakery'; m2.els.editForm.fire('submit');
+    expect(m2.hist.length).toBe(1); expect(m2.hist[0][0].brand).toBeUndefined();
   });
   it('saving without a change just closes; an empty name or an invalid amount does not save', () => {
     const it: any = linked(), m = mini([it]);

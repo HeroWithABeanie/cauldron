@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from 'vitest';
-import { nameCandidates, makeSuggest } from '../src/suggest';
+import { nameCandidates, brandCandidates, makeSuggest } from '../src/suggest';
 import { oldNameCandidates } from './reference/oldSuggest';
 
 const li = (text: string, extra: any = {}) => ({ id: text, text, qty: 1, unit: 'pcs', done: false, ...extra });
@@ -25,6 +25,40 @@ describe('nameCandidates', () => {
     expect(names(nameCandidates('a', 2, l as any, [], []))).toEqual(['aa', 'ab']);
   });
   it('returns nothing when nothing matches', () => expect(nameCandidates('zzz', undefined, [li('a')] as any, [], [])).toEqual([]));
+});
+
+describe('brandCandidates', () => {
+  it('finds only brands that start with the text (not ones that merely contain it), A to Z', () => {
+    const r = brandCandidates('ar', undefined, [li('Milk', { brand: 'Arla' }), li('Oats', { brand: 'Quaker' }), li('Rice', { brand: 'Barilla' })] as any, [], []);
+    expect(names(r)).toEqual(['Arla']);
+  });
+  it('every extra letter narrows the list: "a" finds Alpro and Arla but not Barilla, "al" only Alpro', () => {
+    const l = [li('Milk', { brand: 'Arla' }), li('Oat drink', { brand: 'Alpro' }), li('Rice', { brand: 'Barilla' })] as any;
+    expect(names(brandCandidates('a', undefined, l, [], []))).toEqual(['Alpro', 'Arla']);
+    expect(names(brandCandidates('al', undefined, l, [], []))).toEqual(['Alpro']);
+    expect(names(brandCandidates('alx', undefined, l, [], []))).toEqual([]);
+  });
+  it('takes brands from the list and from recipes, without a source', () => {
+    const r = brandCandidates('a', undefined, [li('Milk', { brand: 'Arla' })] as any, [{ id: 'r', name: 'R', portions: 2, items: [{ text: 'Pasta', brand: 'Alpro', qty: 1, unit: 'g' }] }] as any, []);
+    expect(r).toEqual([{ name: 'Alpro' }, { name: 'Arla' }]);
+  });
+  it('lists a brand once, however it is spelled, the list spelling winning', () => {
+    const r = brandCandidates('arla', undefined, [li('Milk', { brand: 'Arla' })] as any, [{ id: 'r', name: 'R', portions: 2, items: [{ text: 'Cream', brand: 'ARLA', qty: 1, unit: 'g' }] }] as any, []);
+    expect(names(r)).toEqual(['Arla']);
+  });
+  it('ignores items without a brand and blank brands', () => {
+    expect(brandCandidates('a', undefined, [li('Apple'), li('Pear', { brand: '  ' })] as any, [], [])).toEqual([]);
+  });
+  it('also takes the brands remembered in the history, listed once next to the same brand from the list', () => {
+    const h = [{ text: 'Milk', unit: 'l', cat: '', last: 1, brands: ['Alpro', 'arla'] }, { text: 'Tea', unit: '', cat: '', last: 1 }];
+    const r = brandCandidates('a', undefined, [li('Milk', { brand: 'Arla' })] as any, [], h as any);
+    expect(r).toEqual([{ name: 'Alpro' }, { name: 'Arla' }]);
+    expect(brandCandidates('zz', undefined, [], [], h as any)).toEqual([]);
+  });
+  it('respects the limit', () => {
+    const l = ['Aa', 'Ab', 'Ac'].map((b) => li('x' + b, { brand: b }));
+    expect(names(brandCandidates('a', 2, l as any, [], []))).toEqual(['Aa', 'Ab']);
+  });
 });
 
 function rng(seed: number) { let s = seed; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; }
@@ -62,6 +96,26 @@ class FakeEl {
   getBoundingClientRect() { return { top: 0 }; }
   fire(t: string, ev: any = {}) { (this.listeners[t] || []).forEach((f) => f(ev)); }
 }
+
+describe('makeSuggest: brand suggestions', () => {
+  const g = globalThis as any;
+  afterEach(() => { delete g.window; delete g.document; });
+
+  it('shows a brand without a source label, and picking it fills only the brand', () => {
+    g.window = { innerHeight: 800, addEventListener() { }, visualViewport: undefined };
+    g.document = { createElement: () => new FakeEl(), addEventListener() { } };
+    const inp = new FakeEl(), box = new FakeEl();
+    inp.parentNode = new FakeEl();
+    const qty = { value: 1 as unknown, focus: () => { throw new Error('must not move focus'); } };
+    makeSuggest(inp as any, box as any, null, qty as any, null, (q) => brandCandidates(q, undefined, [li('Milk', { brand: 'Arla' })] as any, [], []));
+    inp.value = 'ar'; inp.fire('input');
+    expect(box.children.length).toBe(1);
+    expect(box.children[0].children.length).toBe(1);
+    box.children[0].fire('click');
+    expect(inp.value).toBe('Arla');
+    expect(box.hidden).toBe(true);
+  });
+});
 
 describe('makeSuggest: the category when a suggestion is picked', () => {
   const g = globalThis as any;

@@ -17,7 +17,7 @@ export interface ItemDialogsCtx {
   readonly recipes: Recipe[];
   save(): void;
   render(): void;
-  recordHistory(entries: { text: string; unit: string; cat?: string }[]): void;
+  recordHistory(entries: { text: string; unit: string; cat?: string; brand?: string }[]): void;
   /** Asks "Discard changes?"; `then` runs when it is confirmed. */
   openDiscard(then: () => void): void;
   ensureOpt(sel: HTMLSelectElement, v: unknown): void;
@@ -215,7 +215,7 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
     if (brand) it.brand = brand; else delete it.brand;
     it.text = t; it.qty = qty; it.unit = unit;
     if (cat) it.cat = cat; else delete it.cat;
-    ctx.recordHistory([{ text: t, unit: unit, cat: cat }]);
+    ctx.recordHistory([{ text: t, unit: unit, cat: cat, brand: brand || undefined }]);
     if (amountChanged && it.from && it.from.length) { if (!prev.unlinked) it.orig = { qty: prev.qty, unit: prev.unit, text: prev.text, brand: prev.brand }; it.unlinked = true; }
     ctx.save(); ctx.render();
     dlgEdit.close();

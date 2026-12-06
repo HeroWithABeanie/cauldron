@@ -13,7 +13,7 @@ export interface RecipeEditCtx {
   /** The Shopping list; it is only ever changed in place, so it can be passed directly. */
   readonly items: Item[];
   dismissSearch(): void;
-  recordHistory(entries: { text: string; unit: string; cat?: string }[]): void;
+  recordHistory(entries: { text: string; unit: string; cat?: string; brand?: string }[]): void;
   save(): void;
   saveR(): void;
   render(): void;
@@ -94,7 +94,7 @@ export function createRecipeEdit(ctx: RecipeEditCtx): RecipeEdit {
     it.text = c.t; it.qty = c.qty; it.unit = c.unit;
     if (c.brand) it.brand = c.brand; else delete it.brand;
     if (c.cat) it.cat = c.cat; else delete it.cat;
-    ctx.recordHistory([{ text: c.t, unit: c.unit, cat: c.cat }]);
+    ctx.recordHistory([{ text: c.t, unit: c.unit, cat: c.cat, brand: c.brand || undefined }]);
     c.hit.forEach(function (x) {
       snap(x);
       const follow = c.renamed && (x.from as RecipeSource[]).length === 1;
