@@ -3,7 +3,7 @@ import type { Unit } from './types';
 const PLURALS: Record<string, string> = {
   pack: 'packs', bottle: 'bottles', can: 'cans', jar: 'jars', cup: 'cups', box: 'boxes', bag: 'bags',
   carton: 'cartons', tub: 'tubs', bunch: 'bunches', slice: 'slices', loaf: 'loaves', pinch: 'pinches',
-  tube: 'tubes', container: 'containers',
+  tube: 'tubes', container: 'containers', roll: 'rolls',
 };
 
 export function unitLabel(qty: number, unit: Unit): string {

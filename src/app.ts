@@ -99,7 +99,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
 
   byId('addCat').innerHTML=CAT_HTML;
-  var COOK_HTML='<optgroup label="Cooking"><option value="tsp">teaspoons (tsp)</option><option value="tbsp">tablespoons (tbsp)</option><option value="pinch">pinch</option></optgroup>';
+  var COOK_HTML='<optgroup label="Cooking"><option value="pinch">pinch</option><option value="tbsp">tablespoons (tbsp)</option><option value="tsp">teaspoons (tsp)</option></optgroup>';
   byId<HTMLSelectElement>('unit').value='pcs';
   trackVisualViewport();
 

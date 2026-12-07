@@ -9,6 +9,8 @@ describe('unitLabel', () => {
     expect(unitLabel(3, 'loaf')).toBe('loaves');
     expect(unitLabel(0, 'bunch')).toBe('bunches');
     expect(unitLabel(1.5, 'can')).toBe('cans');
+    expect(unitLabel(1, 'roll')).toBe('roll');
+    expect(unitLabel(2, 'roll')).toBe('rolls');
   });
   it('shows pcs as pc for exactly 1', () => {
     expect(unitLabel(1, 'pcs')).toBe('pc');
