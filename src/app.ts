@@ -201,6 +201,8 @@ import type { Item, Recipe, RecipeItem } from './types';
   // Data from the server (sync.ts calls store.replaceAll / store.applyChanges): the store has already updated and
   // saved the list, so all that is left to do here is to redraw.
   watchRemote({subscribe:store.onRemoteChange,withAnim:withAnim,render:listView.render,renderRecipes:recipeView.renderRecipes});
+  // A description that was saved or undone adds or removes the dot on the drawn item, without drawing the list again.
+  store.onLocalChange('items',listView.syncDots);
 
 
   createViewport({list:list,recipesEl:recipesEl,searchInput:searchInput});

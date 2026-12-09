@@ -11,6 +11,7 @@ import { brokenLink, tipButton } from './tips';
 import { WARN_SVG, SW_TRASH, chkSvg, chkIn } from './icons';
 import { isMulti } from './sorting';
 import type { Item, Recipe } from './types';
+import { descDot, syncDescDots } from './descdot';
 
 /**
  * What the list view needs from the app. The state comes through getters (so it is always current); the actions are
@@ -36,6 +37,8 @@ export interface ListView {
   render(): void;
   /** In ms: redraw with the tick / untick animation. its = the item(s) that moved. Calls in the same window are collected. */
   reorderSoon(ms: number, its: Item | Item[] | null | undefined): void;
+  /** Adds or removes the description dots of the drawn items to match their descriptions, without drawing again. */
+  syncDots(): void;
 }
 
 interface Rel { t: number; l: number; w: number; h: number }
@@ -162,6 +165,7 @@ export function createListView(ctx: ListViewCtx): ListView {
       const nm = document.createElement('span'); nm.className = 'tname'; setTileName(nm, it.text, it.brand);
       nw.appendChild(nm); tin.appendChild(nw);
       const q = document.createElement('span'); q.className = 'tqty'; q.textContent = qtyText(it); tin.appendChild(q);
+      if (it.desc) tin.appendChild(descDot());   // inside the text block, so the dot moves with the text when the tile is swiped
       b.appendChild(tin);
       const act = document.createElement('button'); act.type = 'button'; act.className = 'tact'; act.tabIndex = -1;
       act.setAttribute('aria-label', 'Delete ' + it.text); act.innerHTML = SW_TRASH;
@@ -261,6 +265,7 @@ export function createListView(ctx: ListViewCtx): ListView {
         return rc && f.rp !== undefined && rc.portions !== f.rp;
       });
       if (changed) fg.appendChild(tipButton('warn', WARN_SVG, 'Portion size of the original recipe was changed.'));
+      if (it.desc) fg.appendChild(descDot());   // inside the sliding part, so the dot moves with the row when it is swiped
       fg.finish();
       groupUl(it).appendChild(li);
     });
@@ -268,5 +273,8 @@ export function createListView(ctx: ListViewCtx): ListView {
     ctx.applyListFilter(false);
   }
 
-  return { render, reorderSoon };
+  /** Adds or removes the description dots of the drawn items without drawing again (a description was saved or undone). */
+  function syncDots(): void { syncDescDots(ctx.list, ctx.items, keyFor); }
+
+  return { render, reorderSoon, syncDots };
 }

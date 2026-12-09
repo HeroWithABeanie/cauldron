@@ -9,6 +9,9 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v82':{date:'9 December 2026',entries:[
+    {tag:'new',title:'Description indicator',text:'Items that have a description now show a small pulsing red dot: in the top left corner of a tile in the tile layout, and in the top right corner of a row in the list layout. When an item is checked off, the dot dims and stops pulsing.'}
+  ]},
   'v81':{date:'6 December 2026',entries:[
     {tag:'better',title:'Banners close when a window opens',text:'Banners such as \u201cItem added. Add another?\u201d and \u201cItem deleted.\u201d now close at once when you open a window, instead of jumping around while the window slides in.'},
     {tag:'new',title:'Visual advisory for portrait mode',text:'If you hold your phone in landscape mode, you will now be presented with a visual advisory asking you to hold your phone in portrait mode instead.'},
