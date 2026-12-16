@@ -108,3 +108,80 @@ export function mergeIngredient(m: Item, it: NewIngredient, src: RecipeLike | nu
   m.qty = r2((m.qty || 0) + delta);
   return delta;
 }
+
+// ---- Taking a source off an item: a recipe, or the part that was added by hand ----
+
+/** The part of an item that was added by hand while recipes are on it (and only then). `amount` is null when the item says it was topped
+ *  up by hand but the amounts were not kept (an item from before v83), so how much is not known. */
+export function manualPart(it: Item): { amount: number | null } | null {
+  if (!it.from || !it.from.length) return null;
+  const hand = handAmount(it);
+  if (hand) return { amount: hand };
+  if (it.manual && sourceTotal(it) === null) return { amount: null };
+  return null;
+}
+
+/** What can be removed from an item: one of its recipe sources, or the manual part. */
+export type SourceKey = RecipeSource | 'manual';
+
+/** What removing a source would do. `amountKnown` is false when an amount involved was not kept; the quantity then stays as it is. */
+export interface Removal {
+  qtyAfter: number;
+  amountKnown: boolean;
+  /** how many recipes are left on the item */
+  recipesAfter: number;
+  /** nothing left that was not added by hand: the item is linked to its recipes (again) */
+  linkedAfter: boolean;
+}
+
+/** What removing `which` does, or null when it cannot be removed: it is not on the item, or it is the only thing the item came from
+ *  (deleting the item does that). */
+export function planRemoval(it: Item, which: SourceKey): Removal | null {
+  const from = it.from;
+  if (!from || !from.length) return null;
+  const mp = manualPart(it);
+  if (which === 'manual') {
+    if (!mp) return null;
+    if (mp.amount === null) return { qtyAfter: it.qty, amountKnown: false, recipesAfter: from.length, linkedAfter: false };
+    return { qtyAfter: r2(it.qty - mp.amount), amountKnown: true, recipesAfter: from.length, linkedAfter: true };
+  }
+  if (from.indexOf(which) < 0) return null;
+  if (from.length === 1 && !mp) return null;
+  const rest = from.filter(function (f) { return f !== which; });
+  const total = sourceTotal(it), remTotal = rest.length ? sourceTotal({ ...it, from: rest }) : 0;
+  if (total === null || remTotal === null) return { qtyAfter: it.qty, amountKnown: false, recipesAfter: rest.length, linkedAfter: false };
+  const hand = mp && mp.amount !== null ? mp.amount : 0;
+  return { qtyAfter: r2(remTotal + hand), amountKnown: true, recipesAfter: rest.length, linkedAfter: rest.length > 0 && hand === 0 };
+}
+
+/** Takes `which` off the item and gives back the undo, or null when it cannot be removed. The quantity becomes what the remaining recipes
+ *  add up to (plus what was added by hand and is still there); an item with nothing but recipes left is linked to them again, and an item
+ *  with no recipe left is a plain item. When an amount was not kept the quantity stays and only the label goes. */
+export function removeSource(it: Item, which: SourceKey): (() => void) | null {
+  const plan = planRemoval(it, which);
+  if (!plan) return null;
+  const prev = { qty: it.qty, from: (it.from as RecipeSource[]).map(function (f) { return Object.assign({}, f); }), unlinked: it.unlinked, manual: it.manual, orig: it.orig };
+  if (which !== 'manual') it.from = (it.from as RecipeSource[]).filter(function (f) { return f !== which; });
+  it.qty = plan.qtyAfter;
+  if (plan.recipesAfter === 0) { delete it.from; delete it.unlinked; delete it.manual; delete it.orig; }
+  else if (plan.linkedAfter) { delete it.unlinked; delete it.manual; delete it.orig; }
+  else if (plan.amountKnown) { it.unlinked = true; it.manual = true; }   // a part added by hand is still there
+  else if (which === 'manual') delete it.manual;
+  return function undo(): void {
+    it.qty = prev.qty; it.from = prev.from;
+    if (prev.unlinked) it.unlinked = prev.unlinked; else delete it.unlinked;
+    if (prev.manual) it.manual = prev.manual; else delete it.manual;
+    if (prev.orig) it.orig = prev.orig; else delete it.orig;
+  };
+}
+
+/** The sentences of the question that asks before a source is removed. */
+export function removalText(it: Item, which: SourceKey, plan: Removal): string {
+  const out = [(which === 'manual' ? 'The part you added manually' : 'This recipe') + ' will be removed from this item.'];
+  if (plan.amountKnown) out.push('The quantity changes from ' + amountText(it.qty, it.unit) + ' to ' + amountText(plan.qtyAfter, it.unit) + '.');
+  else out.push('The amount it added was not kept, so the quantity stays ' + amountText(it.qty, it.unit) + '. You can change it in Edit item.');
+  if (plan.recipesAfter === 0) out.push('The item is no longer linked to a recipe.');
+  else if (plan.linkedAfter) out.push('The item will be linked to ' + (plan.recipesAfter === 1 ? 'its recipe' : 'its recipes') + (which === 'manual' ? ' again.' : '.'));
+  else if (plan.amountKnown) out.push('The part you added manually stays.');
+  return out.join(' ');
+}

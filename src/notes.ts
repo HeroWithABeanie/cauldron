@@ -9,6 +9,9 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v84':{date:'16 December 2026',entries:[
+    {tag:'new',title:'Remove a recipe or a manual part from an item',text:'In the Description window of an item that came from several sources, tap a recipe card to remove that recipe from the item, or the new \u201cAlso added manually\u201d card to remove the part you added by hand. The quantity is adjusted, and the item is linked to the recipes that are left.'}
+  ]},
   'v83':{date:'16 December 2026',entries:[
     {tag:'new',title:'Amounts per recipe',text:'The Description window of a Shopping list item now shows how much each recipe added to it, and how much you added by hand. For items from before this update, the amounts are filled in where they can be worked out.'},
     {tag:'fixed',title:'Ingredient added to a recipe again',text:'If you delete an ingredient from a recipe and add it again, adding it to the Shopping list now replaces that recipe\u2019s amount instead of doubling it, and the item is linked to the recipe again when nothing else was changed.'},

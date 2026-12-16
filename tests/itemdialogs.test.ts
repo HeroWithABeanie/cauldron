@@ -56,7 +56,7 @@ class El {
 }
 
 const IDS = ['dlgEdit', 'editName', 'editCat', 'editBrand', 'editQty', 'editUnit', 'dlgDesc', 'descText', 'descCount', 'descName', 'descSub', 'descCards', 'descEdit', 'descSave', 'dlgDescClose', 'dlgEditClose',
-  'dlgUnlink', 'unlinkConfirm', 'unlinkFill', 'unlinkLbl', 'unlinkNo', 'unlinkCards', 'unlinkMsg', 'dlgRelink', 'relinkConfirm', 'relinkFill', 'relinkLbl', 'relinkNo', 'relinkCards', 'relinkMsg', 'editForm', 'suggestE'];
+  'dlgUnlink', 'unlinkConfirm', 'unlinkFill', 'unlinkLbl', 'unlinkNo', 'unlinkCards', 'unlinkMsg', 'dlgRelink', 'relinkConfirm', 'relinkFill', 'relinkLbl', 'relinkNo', 'relinkCards', 'relinkMsg', 'editForm', 'suggestE', 'dlgRemoveSrc', 'srcRemoveCards', 'srcRemoveMsg', 'srcRemoveConfirm', 'srcRemoveNo', 'srcRemoveFill', 'srcRemoveLbl'];
 
 interface Src { id: number; name: string }
 interface Sp { items: any[]; recipes: any[]; reduced: boolean; canAnimate: boolean; hasRO: boolean; ops: Op[] }
@@ -71,13 +71,13 @@ function randomSpec(rand: () => number): Sp {
     if (rand() < .4) it.brand = pick(['Alpro', 'Arla']);
     if (rand() < .6) it.cat = pick(CATS.slice(1));
     if (rand() < .5) it.desc = pick(['x', 'note', 'a'.repeat(100)]);
-    const kind = n === 0 && rand() < .8 ? 'linked' : n === 1 && rand() < .6 ? 'unlinked' : pick(['plain', 'linked', 'linked', 'linked', 'multi', 'unlinked', 'unlinked', 'unlinkedNoOrig', 'manual']);
+    const kind = n === 0 && rand() < .8 ? 'linked' : n === 1 && rand() < .6 ? 'unlinked' : pick(['plain', 'linked', 'linked', 'linked', 'linked', 'unlinked', 'unlinked', 'unlinkedNoOrig', 'plain']);   // no 'multi' or 'manual' items: their cards can be tapped now, see the behaviour tests
     if (n < 2 && rand() < .85) it.qty = pick([1, 2, 3]);
     const src = (id: number): Src => ({ id, name: 'R' + id });
     if (kind !== 'plain') it.from = kind === 'multi' ? [src(1), src(2), src(3)].slice(0, 2 + Math.floor(rand() * 2)) : [src(pick([1, 2, 3, 9]))];
     if (kind === 'unlinked' || kind === 'unlinkedNoOrig') { it.unlinked = true; if (kind === 'unlinked') it.orig = { qty: pick([1, 2]), unit: pick(UNITS), ...(rand() < .6 ? { text: pick(NAMES), brand: rand() < .5 ? 'Arla' : undefined } : {}) }; }
     if (kind === 'manual') it.manual = true;
-    if (kind === 'unlinked' && rand() < .2) it.manual = true;
+    if (kind === 'unlinked' && rand() < .2) { /* a manual part now gets a card of its own that can be tapped: see the behaviour tests */ }
     return it;
   });
   const KINDS = ['openDesc', 'openDesc', 'openDesc', 'openRelink', 'descType', 'descBefore', 'descEditBtn', 'descEditBtn', 'descSaveBtn', 'descCloseBtn', 'descBackdrop', 'descBackdropInner', 'closeDesc',
@@ -181,6 +181,8 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (at < 0 || log.filter((l) => l === 'dlgEdit.listen close').length !== 3) throw new Error('expected the old code to register three close listeners on the Edit window');
     log.splice(at, 1);
   }
+  // the question window for removing a recipe or the manual part is new; the old code has nothing like it
+  for (let i = log.length - 1; i >= 0; i--) if (/^(dlgRemoveSrc|srcRemove)/.test(log[i])) log.splice(i, 1);
   const txt = log.join('\n');
   if (count) {
     if (/dlgDesc\.showModal/.test(txt)) hit('desc opened');
@@ -328,7 +330,7 @@ describe('the item windows, behaviour', () => {
   });
   it('the description window shows one card per source recipe, and no cards for an item that is not linked', () => {
     const a: any = { ...linked(), from: [{ id: 1, name: 'Pasta' }, { id: 2, name: 'Soup' }] }, b: any = { id: 'b', text: 'tea', qty: 1, unit: 'pcs', done: false }, m = mini([a, b]);
-    m.api.openDesc(a); expect(m.els.descCards.hidden).toBe(false); expect(m.els.descCards.children.length).toBe(3);   // label, slider, dots
+    m.api.openDesc(a); expect(m.els.descCards.hidden).toBe(false); expect(m.els.descCards.children.length).toBe(4);   // label, slider, dots, the note that a card can be tapped
     m.els.dlgDesc.close(); m.api.openDesc(b); expect(m.els.descCards.hidden).toBe(true);
   });
   it('the description window shows what each recipe added, and what was added by hand', () => {
@@ -337,16 +339,92 @@ describe('the item windows, behaviour', () => {
     const cards = m.els.descCards, track = cards.children[1].children[0];
     const amounts = (c: any) => c.children.filter((x: any) => /amount/.test(x.className)).map((x: any) => x.textContent);
     expect(track.children.map(amounts)).toEqual([['Added: 200\u00a0g'], ['Added: 100\u00a0g']]);
-    expect(cards.children.length).toBe(4);   // label, slider, dots, and the line for what was added by hand
-    expect(cards.children[3].textContent).toBe('Added by hand: 50\u00a0g');
+    expect(cards.children.length).toBe(5);   // label, slider, dots, the manual card and the note that a card can be tapped
+    expect(cards.children[3].children.map((c: any) => c.textContent)).toEqual(['Also added manually: 50\u00a0g']);   // one line
   });
   it('no amount lines for an item whose recipes did not keep amounts, and no hand line when the recipes add up to the quantity', () => {
     const old: any = { ...linked(), qty: 350, from: [{ id: 1, name: 'Pasta' }, { id: 2, name: 'Soup' }] }, m = mini([old]);
     m.api.openDesc(old);
-    expect(m.els.descCards.children.length).toBe(3);
+    expect(m.els.descCards.children.length).toBe(4);   // label, slider, dots, and the note that a card can be tapped
     expect(m.els.descCards.children[1].children[0].children.every((c: any) => !c.children.some((x: any) => /amount/.test(x.className)))).toBe(true);
     const exact: any = { ...linked(), qty: 200, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }] }, m2 = mini([exact]);
     m2.api.openDesc(exact); expect(m2.els.descCards.children.length).toBe(2);   // label and slider only
+  });
+  it('tapping a recipe card of an item from two recipes asks, and removing takes that recipe off: the quantity, the link and the label follow; undo brings it back', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', from: [{ id: 1, name: 'Pasta', rp: 4, sp: 4, qty: 200, unit: 'g' }, { id: 2, name: 'Soup', rp: 4, sp: 4, qty: 100, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a);
+    const track = m.els.descCards.children[1].children[0], first = track.children[0];
+    expect(first.classes.has('tapcard')).toBe(true); expect(m.els.descCards.children[m.els.descCards.children.length - 1].textContent).toBe('Tap a card to remove it from this item.');
+    first.fire('click');
+    expect(m.els.dlgRemoveSrc.open).toBe(true);
+    expect(m.els.srcRemoveMsg.textContent).toBe('This recipe will be removed from this item. The quantity changes from 300\u00a0g to 100\u00a0g. The item will be linked to its recipe.');
+    expect(a.qty).toBe(300);   // nothing changes until it is confirmed
+    expect(m.els.srcRemoveLbl.textContent).toBe('Remove (3)'); expect(m.els.srcRemoveConfirm.classes.has('locked')).toBe(true);
+    m.els.srcRemoveConfirm.fire('click'); expect(a.qty).toBe(300); expect(m.els.dlgRemoveSrc.open).toBe(true);   // locked for 3 seconds
+    m.clk.advance(2000); m.els.srcRemoveConfirm.fire('click'); expect(a.qty).toBe(300); expect(m.els.dlgRemoveSrc.open).toBe(true);   // 2 seconds are not enough
+    m.clk.advance(1000); expect(m.els.srcRemoveLbl.textContent).toBe('Remove'); expect(m.els.srcRemoveConfirm.classes.has('locked')).toBe(false);
+    m.els.srcRemoveConfirm.fire('click');
+    expect(m.els.dlgRemoveSrc.open).toBe(false); expect([a.qty, a.from.map((f: any) => f.id)]).toEqual([100, [2]]); expect(m.toasts).toEqual(['Removed from item.']);
+    expect(m.saves).toBe(1); expect(m.renders).toBe(1); expect(m.els.dlgDesc.open).toBe(true);
+    expect(m.els.descCards.children.length).toBe(2);   // one recipe is left: label and slider only, nothing to tap
+    m.undo(); expect([a.qty, a.from.map((f: any) => f.id)]).toEqual([300, [1, 2]]); expect(m.els.descCards.children.length).toBe(4);
+  });
+  it('the "Also added manually" card shows the amount, and removing it takes the manual part off and links the item to its recipe again', () => {
+    const a: any = { ...linked(), qty: 250, unit: 'g', unlinked: true, manual: true, orig: { qty: 1, unit: 'g' }, from: [{ id: 1, name: 'Pasta', rp: 4, sp: 4, qty: 200, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a);
+    const mc = m.els.descCards.children[2];   // label, slider (one recipe: no dots), manual card
+    expect(mc.children.map((c: any) => c.textContent)).toEqual(['Also added manually: 50\u00a0g']);
+    mc.fire('click'); expect(m.els.srcRemoveCards.children.length).toBe(1);
+    expect(m.els.srcRemoveMsg.textContent).toBe('The part you added manually will be removed from this item. The quantity changes from 250\u00a0g to 200\u00a0g. The item will be linked to its recipe again.');
+    m.clk.advance(3000); m.els.srcRemoveConfirm.fire('click');
+    expect([a.qty, a.unlinked, a.manual, 'orig' in a]).toEqual([200, undefined, undefined, false]);
+    m.undo(); expect([a.qty, a.unlinked, a.manual, a.orig]).toEqual([250, true, true, { qty: 1, unit: 'g' }]);
+  });
+  it('an item with one recipe and a manual part lets the recipe go too: what is left is a plain item and the cards are hidden', () => {
+    const a: any = { ...linked(), qty: 250, unit: 'g', unlinked: true, manual: true, from: [{ id: 1, name: 'Pasta', rp: 4, sp: 4, qty: 200, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a); m.els.descCards.children[1].children[0].children[0].fire('click'); m.clk.advance(3000); m.els.srcRemoveConfirm.fire('click');
+    expect([a.qty, 'from' in a, 'manual' in a, 'unlinked' in a]).toEqual([50, false, false, false]); expect(m.els.descCards.hidden).toBe(true);
+  });
+  it('cancelling, tapping outside, tapping the broken chain on a card, or a sole recipe: nothing is asked or changed', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }, { id: 2, name: 'Soup', qty: 100, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a); const first = m.els.descCards.children[1].children[0].children[0];
+    first.fire('click', { target: { closest: (s: string) => (s === '.unlinked' ? {} : null) } }); expect(m.els.dlgRemoveSrc.open).toBe(false);   // the chain's own tap
+    first.fire('click'); m.els.srcRemoveNo.fire('click'); expect(m.els.dlgRemoveSrc.open).toBe(false);
+    first.fire('click'); m.els.dlgRemoveSrc.fire('click', { target: m.els.dlgRemoveSrc }); expect(m.els.dlgRemoveSrc.open).toBe(false);
+    first.fire('click'); m.els.dlgRemoveSrc.fire('click', { target: m.els.srcRemoveMsg }); expect(m.els.dlgRemoveSrc.open).toBe(true);   // inside the window: stays open
+    m.els.srcRemoveNo.fire('click');
+    expect(a.qty).toBe(300); expect(a.from.length).toBe(2); expect(m.toasts).toEqual([]); expect(m.saves).toBe(0);
+    const sole: any = { ...linked(), qty: 200, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }] }, m2 = mini([sole]);
+    m2.api.openDesc(sole); expect(m2.els.descCards.children[1].children[0].children[0].classes.has('tapcard')).toBe(false);
+  });
+  it('Enter and Space on a focused card ask as well; other keys do nothing', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }, { id: 2, name: 'Soup', qty: 100, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a); const first = m.els.descCards.children[1].children[0].children[0];
+    expect(first.tabIndex).toBe(0);
+    first.fire('keydown', { key: 'a' }); expect(m.els.dlgRemoveSrc.open).toBe(false);
+    first.fire('keydown', { key: 'Enter' }); expect(m.els.dlgRemoveSrc.open).toBe(true); m.els.srcRemoveNo.fire('click');
+    first.fire('keydown', { key: ' ' }); expect(m.els.dlgRemoveSrc.open).toBe(true);
+  });
+  it('an item whose amounts were not kept: the card can still be removed, the quantity stays, and the question says so', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', unlinked: true, from: [{ id: 1, name: 'Pasta' }, { id: 2, name: 'Soup' }] }, m = mini([a]);
+    m.api.openDesc(a); m.els.descCards.children[1].children[0].children[1].fire('click');
+    expect(m.els.srcRemoveMsg.textContent).toBe('This recipe will be removed from this item. The amount it added was not kept, so the quantity stays 300\u00a0g. You can change it in Edit item.');
+    m.clk.advance(3000); m.els.srcRemoveConfirm.fire('click'); expect([a.qty, a.from.map((f: any) => f.id), a.unlinked]).toEqual([300, [1], true]);
+  });
+  it('confirming after the item left the list does nothing', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }, { id: 2, name: 'Soup', qty: 100, unit: 'g' }] }, items = [a], m = mini(items);
+    m.api.openDesc(a); m.els.descCards.children[1].children[0].children[0].fire('click'); items.splice(0, 1); m.clk.advance(3000);
+    m.els.srcRemoveConfirm.fire('click'); expect(a.qty).toBe(300); expect(m.toasts).toEqual([]); expect(m.saves).toBe(0);
+  });
+  it('an item that says it was topped up by hand but kept no amounts: the manual card says the amount is not known', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', unlinked: true, manual: true, from: [{ id: 1, name: 'Pasta' }] }, m = mini([a]);
+    m.api.openDesc(a); expect(m.els.descCards.children[2].children.map((c: any) => c.textContent)).toEqual(['Also added manually: amount not known']);
+  });
+  it('closing the question and opening it again starts the 3 seconds again', () => {
+    const a: any = { ...linked(), qty: 300, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }, { id: 2, name: 'Soup', qty: 100, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a); const first = m.els.descCards.children[1].children[0].children[0];
+    first.fire('click'); m.clk.advance(3000); m.els.srcRemoveNo.fire('click');
+    first.fire('click'); expect(m.els.srcRemoveLbl.textContent).toBe('Remove (3)'); m.els.srcRemoveConfirm.fire('click'); expect(a.qty).toBe(300);
   });
   it('spaces around the description do not count as a change', () => {
     const it: any = { ...linked(), desc: 'old' }, m = mini([it]);

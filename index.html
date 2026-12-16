@@ -185,6 +185,17 @@
       </div>
     </div>
   </dialog>
+  <dialog id="dlgRemoveSrc" data-alert aria-labelledby="dlgRemoveSrcTitle">
+    <div class="dbody">
+      <div class="dhead"><h2 id="dlgRemoveSrcTitle">Remove from this item?</h2></div>
+      <div class="unlinkcards" id="srcRemoveCards"></div>
+      <p class="unlinkmsg" id="srcRemoveMsg"></p>
+      <div class="actions cfactions">
+        <button class="dangerbtn locked" type="button" id="srcRemoveConfirm" aria-disabled="true"><span class="fill" id="srcRemoveFill"></span><span class="lbl" id="srcRemoveLbl">Remove (3)</span></button>
+        <button class="graybtn" type="button" id="srcRemoveNo">Cancel</button>
+      </div>
+    </div>
+  </dialog>
   <div class="sort" role="group" aria-label="Sort items">
     <button type="button" class="chip on" data-sort="recipe" aria-pressed="true">By recipe</button>
     <button type="button" class="chip" data-sort="cat" aria-pressed="false">By category</button>

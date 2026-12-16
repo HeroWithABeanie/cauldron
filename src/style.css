@@ -249,7 +249,7 @@ dialog{border:0;border-radius:18px;padding:0;background:var(--bg);color:var(--in
 @property --bd{syntax:'<number>';inherits:true;initial-value:1}
 dialog::backdrop{background:rgba(0,0,0,calc(.45*var(--bd,1)))}
 @media (hover:none) and (pointer:coarse){dialog:not([data-alert]) .dhead>.closebtn,#dlgView .vhead>.closebtn,#deleteClose{display:none}}
-#dlgShowcase,#dlgHistory,#dlgDelete,#dlgUnlink,#dlgRelink,#dlgDiscard,#dlgAddList,#dlgRemove,#dlgWipe,#dlgShop,#dlgConflict,#dlgRenUnl{margin:auto;max-height:calc(100dvh - 32px)}
+#dlgShowcase,#dlgHistory,#dlgDelete,#dlgUnlink,#dlgRelink,#dlgDiscard,#dlgAddList,#dlgRemove,#dlgWipe,#dlgShop,#dlgConflict,#dlgRenUnl,#dlgRemoveSrc{margin:auto;max-height:calc(100dvh - 32px)}
 .dbody{padding:20px}
 .dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
 .dhead h2{font-family:'Bricolage Grotesque',system-ui,sans-serif;font-size:1.4rem;margin:0}
@@ -307,6 +307,7 @@ ul.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;back
 .tname.ctd::after,.rname.ctd::after{content:"..."}
 .tile.done .tqty,.tile.done .tcat{color:var(--done)}
 .grid>li>.tbrk{position:absolute;right:6px;bottom:6px;z-index:4;padding:8.5px;background:var(--paper);border:1.5px solid var(--muted);border-radius:50%;transition:border-color .15s ease}
+.grid>li>.tbrk .tip{right:0;top:auto;bottom:calc(100% + 6px);transform:none;max-width:min(150px,calc(100vw - 48px))}
 li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 /* outline button that fills with colour while pressed (also when it only shows a tooltip) */
 .tbrk:not(.act)::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--muted);transform:scale(.3);opacity:0;transition:transform .3s cubic-bezier(.34,1.3,.64,1),opacity .2s ease;pointer-events:none}
@@ -714,7 +715,16 @@ textarea::placeholder{color:var(--muted);opacity:.85}
 .descdh{align-items:flex-start}
 .dhead h2.descname{font-family:'Playpen Sans','Segoe Print','Bradley Hand',cursive;font-size:1.4rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
 #descCards{margin-bottom:14px}
-#descCards>.byhand{margin:8px 0 0;text-align:center}
+#descCards>.manualcard{margin-top:10px}
+#descCards>.tapnote{margin:8px 0 0;text-align:center;font-size:.85rem}
+.tapcard{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tapcard:active{transform:scale(.99)}
+.tapcard:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#srcRemoveConfirm{position:relative;overflow:hidden;background:#c0392b;color:#fff;border:1.5px solid transparent}
+#srcRemoveConfirm.locked{background:none;border-color:var(--line);color:var(--muted);cursor:not-allowed}
+button#srcRemoveConfirm.locked:active:not(:disabled){transform:none}
+#srcRemoveConfirm .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--muted) 22%,transparent)}
+#srcRemoveConfirm .lbl{position:relative;display:inline-block}
 .shophead .amount{margin-top:2px}
 .descgrid{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
 .descgrid input[readonly]{color:var(--muted);pointer-events:none}

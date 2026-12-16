@@ -6,7 +6,7 @@ import { CAT_HTML } from './categories';
 import { unitLabel } from './units';
 import { nameFrag, shake } from './ui';
 import { isMulti } from './sorting';
-import { sourceAmountText, handAmount, amountText } from './sources';
+import { sourceAmountText, amountText, manualPart, planRemoval, removeSource, removalText, type SourceKey } from './sources';
 import { timedConfirm } from './timedconfirm';
 import { brokenLink } from './tips';
 import { setupSlider } from './slider';
@@ -101,7 +101,20 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
 
   // ---- Description window (v72): tapping an item opens this first; the pencil leads to the Edit item window ----
   const dlgDesc = el('dlgDesc') as Dlg, descText = el('descText') as HTMLTextAreaElement, descCount = el('descCount');
-  let descTarget: Item | null = null, descSlide: Slide = null;
+  let descTarget: Item | null = null, descSlide: Slide = null, tapCount = 0;
+  // The "Also added manually" card: the part of an item that was added by hand while recipes are on it.
+  function manualCardEl(amount: number | null, unit: string): HTMLElement {
+    const mc = document.createElement('div'); mc.className = 'shophead manualcard';
+    const ma = document.createElement('p'); ma.className = 'portions amount';   // one line, in the font of the amounts on the recipe cards
+    ma.textContent = 'Also added manually: ' + (amount === null ? 'amount not known' : amountText(amount, unit)); mc.appendChild(ma);
+    return mc;
+  }
+  // A card that can be taken off the item: tapping it (or Enter) opens the question. The broken chain on it keeps its own job.
+  function makeTappable(card: HTMLElement, which: SourceKey): void {
+    card.classList.add('tapcard'); card.tabIndex = 0; tapCount++;
+    card.addEventListener('click', function (ev) { const t = ev.target as HTMLElement | null; if (t && t.closest && t.closest('.unlinked')) return; openRemoveSrc(which); });
+    card.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); openRemoveSrc(which); } });
+  }
   const DESC_MAX = 100;
   function teardownDesc(): void { if (descSlide && descSlide.ro) descSlide.ro.disconnect(); descSlide = null; }
   function syncDescCount(): void {
@@ -116,7 +129,7 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
     el('descSub').textContent = [it.cat || '', it.qty ? it.qty + '\u00a0' + unitLabel(it.qty, it.unit) : ''].filter(Boolean).join(' \u00b7 ');
     const cards = el('descCards'), from = it.from, linked = !!(from && from.length);
     let sl: HTMLElement | null = null, dots: HTMLElement | null = null, tr: HTMLElement;
-    cards.innerHTML = ''; teardownDesc();
+    cards.innerHTML = ''; teardownDesc(); tapCount = 0;
     if (from && linked) {
       const lb = document.createElement('span'); lb.className = 'flabel'; lb.textContent = from.length > 1 ? 'From recipes' : 'From recipe'; cards.appendChild(lb);
       sl = document.createElement('div'); sl.className = 'cslider';
@@ -137,6 +150,7 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
         const am = sourceAmountText(f);
         if (am) { const a = document.createElement('p'); a.className = 'portions amount'; a.textContent = 'Added: ' + am; card.appendChild(a); }
         if (it.unlinked) { const canRe = !!(it.orig && from.length === 1 && !isMulti(it)); card.appendChild(brokenLink('cardbrk', canRe ? function () { openRelink(it, true); } : null, isMulti(it) ? 'Re-linking not possible' : null)); }
+        if (planRemoval(it, f)) makeTappable(card, f);
         tr.appendChild(card);
       });
       cards.appendChild(sl);
@@ -150,8 +164,9 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
         cards.appendChild(dots);
       }
     }
-    const hand = linked ? handAmount(it) : 0;   // what no recipe accounts for: topped up by hand
-    if (hand) { const hp = document.createElement('p'); hp.className = 'portions byhand'; hp.textContent = 'Added by hand: ' + amountText(hand, it.unit); cards.appendChild(hp); }
+    const mp = linked ? manualPart(it) : null;   // topped up by hand while recipes are on the item: a card of its own under the slider
+    if (mp) { const mc = manualCardEl(mp.amount, it.unit); if (planRemoval(it, 'manual')) makeTappable(mc, 'manual'); cards.appendChild(mc); }
+    if (tapCount) { const tn = document.createElement('p'); tn.className = 'portions tapnote'; tn.textContent = 'Tap a card to remove it from this item.'; cards.appendChild(tn); }
     cards.hidden = !linked;
     if (sl) descSlide = setupSlider(sl, dots);
   }
@@ -277,6 +292,33 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
   el('relinkNo').addEventListener('click', function () { dlgRelink.close(); });
   dlgRelink.addEventListener('click', function (ev) { if (ev.target === dlgRelink) dlgRelink.close(); });
   dlgRelink.addEventListener('close', function () { relinkTarget = null; relinkFromEdit = false; });
+
+  // ---- Remove a source: tapping a recipe card, or the "Also added manually" card, in the Description window takes it off the item ----
+  const dlgRemoveSrc = el('dlgRemoveSrc') as Dlg;
+  const srcRemoveTimer = timedConfirm(dlgRemoveSrc, el('srcRemoveConfirm'), el('srcRemoveFill'), el('srcRemoveLbl'), 'Remove', 3);
+  let removeTarget: { it: Item; which: SourceKey } | null = null;
+  function openRemoveSrc(which: SourceKey): void {
+    const it = descTarget; if (!it) return;
+    const plan = planRemoval(it, which); if (!plan) return;
+    removeTarget = { it: it, which: which };
+    const box = el('srcRemoveCards'); box.innerHTML = '';
+    if (which === 'manual') { const mp = manualPart(it); box.appendChild(manualCardEl(mp ? mp.amount : null, it.unit)); } else box.appendChild(ctx.recipeCardEl(which));
+    el('srcRemoveMsg').textContent = removalText(it, which, plan);
+    srcRemoveTimer.open();
+  }
+  el('srcRemoveConfirm').addEventListener('click', function () {
+    if (srcRemoveTimer.locked()) return;
+    const t = removeTarget; removeTarget = null;
+    dlgRemoveSrc.close();
+    if (!t || ctx.items.indexOf(t.it) < 0) return;
+    const it = t.it, undo = removeSource(it, t.which);   // null when the item changed meanwhile and this can no longer be removed
+    if (!undo) return;
+    ctx.save(); ctx.render(); if (dlgDesc.open) refreshDesc();
+    ctx.showToast('Removed from item.', function () { undo(); ctx.save(); ctx.render(); if (dlgDesc.open) refreshDesc(); });
+  });
+  el('srcRemoveNo').addEventListener('click', function () { dlgRemoveSrc.close(); });
+  dlgRemoveSrc.addEventListener('click', function (ev) { if (ev.target === dlgRemoveSrc) dlgRemoveSrc.close(); });
+  dlgRemoveSrc.addEventListener('close', function () { removeTarget = null; });
 
   // ---- Saving the Edit item form ----
   el('editForm').addEventListener('submit', function (ev) {
