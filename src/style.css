@@ -714,6 +714,8 @@ textarea::placeholder{color:var(--muted);opacity:.85}
 .descdh{align-items:flex-start}
 .dhead h2.descname{font-family:'Playpen Sans','Segoe Print','Bradley Hand',cursive;font-size:1.4rem;font-weight:500;line-height:1.3;overflow-wrap:anywhere}
 #descCards{margin-bottom:14px}
+#descCards>.byhand{margin:8px 0 0;text-align:center}
+.shophead .amount{margin-top:2px}
 .descgrid{display:grid;grid-template-columns:1fr 1.4fr;gap:12px}
 .descgrid input[readonly]{color:var(--muted);pointer-events:none}
 .desccount{text-align:right;font-size:.8rem;font-weight:600;color:var(--muted)}

@@ -331,6 +331,23 @@ describe('the item windows, behaviour', () => {
     m.api.openDesc(a); expect(m.els.descCards.hidden).toBe(false); expect(m.els.descCards.children.length).toBe(3);   // label, slider, dots
     m.els.dlgDesc.close(); m.api.openDesc(b); expect(m.els.descCards.hidden).toBe(true);
   });
+  it('the description window shows what each recipe added, and what was added by hand', () => {
+    const a: any = { ...linked(), qty: 350, unit: 'g', unlinked: true, manual: true, from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }, { id: 2, name: 'Soup', qty: 100, unit: 'g' }] }, m = mini([a]);
+    m.api.openDesc(a);
+    const cards = m.els.descCards, track = cards.children[1].children[0];
+    const amounts = (c: any) => c.children.filter((x: any) => /amount/.test(x.className)).map((x: any) => x.textContent);
+    expect(track.children.map(amounts)).toEqual([['Added: 200\u00a0g'], ['Added: 100\u00a0g']]);
+    expect(cards.children.length).toBe(4);   // label, slider, dots, and the line for what was added by hand
+    expect(cards.children[3].textContent).toBe('Added by hand: 50\u00a0g');
+  });
+  it('no amount lines for an item whose recipes did not keep amounts, and no hand line when the recipes add up to the quantity', () => {
+    const old: any = { ...linked(), qty: 350, from: [{ id: 1, name: 'Pasta' }, { id: 2, name: 'Soup' }] }, m = mini([old]);
+    m.api.openDesc(old);
+    expect(m.els.descCards.children.length).toBe(3);
+    expect(m.els.descCards.children[1].children[0].children.every((c: any) => !c.children.some((x: any) => /amount/.test(x.className)))).toBe(true);
+    const exact: any = { ...linked(), qty: 200, unit: 'g', from: [{ id: 1, name: 'Pasta', qty: 200, unit: 'g' }] }, m2 = mini([exact]);
+    m2.api.openDesc(exact); expect(m2.els.descCards.children.length).toBe(2);   // label and slider only
+  });
   it('spaces around the description do not count as a change', () => {
     const it: any = { ...linked(), desc: 'old' }, m = mini([it]);
     m.api.openDesc(it); m.els.descText.value = '  old '; m.api.requestCloseDesc();

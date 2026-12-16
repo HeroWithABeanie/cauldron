@@ -6,6 +6,7 @@ import { CAT_HTML } from './categories';
 import { unitLabel } from './units';
 import { nameFrag, shake } from './ui';
 import { isMulti } from './sorting';
+import { sourceAmountText, handAmount, amountText } from './sources';
 import { timedConfirm } from './timedconfirm';
 import { brokenLink } from './tips';
 import { setupSlider } from './slider';
@@ -133,6 +134,8 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
           p.textContent = 'up to ' + rc.portions + (rc.portions === 1 ? ' portion' : ' portions');
           card.appendChild(p);
         }
+        const am = sourceAmountText(f);
+        if (am) { const a = document.createElement('p'); a.className = 'portions amount'; a.textContent = 'Added: ' + am; card.appendChild(a); }
         if (it.unlinked) { const canRe = !!(it.orig && from.length === 1 && !isMulti(it)); card.appendChild(brokenLink('cardbrk', canRe ? function () { openRelink(it, true); } : null, isMulti(it) ? 'Re-linking not possible' : null)); }
         tr.appendChild(card);
       });
@@ -147,6 +150,8 @@ export function createItemDialogs(ctx: ItemDialogsCtx): ItemDialogs {
         cards.appendChild(dots);
       }
     }
+    const hand = linked ? handAmount(it) : 0;   // what no recipe accounts for: topped up by hand
+    if (hand) { const hp = document.createElement('p'); hp.className = 'portions byhand'; hp.textContent = 'Added by hand: ' + amountText(hand, it.unit); cards.appendChild(hp); }
     cards.hidden = !linked;
     if (sl) descSlide = setupSlider(sl, dots);
   }

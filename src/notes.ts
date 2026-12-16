@@ -9,6 +9,11 @@ export interface NoteEntry { tag: NoteTag; title: string; text: string; demo?: s
 export interface NoteVersion { date: string; entries: NoteEntry[] }
 
 export const NOTES: Record<string, NoteVersion> = {
+  'v83':{date:'16 December 2026',entries:[
+    {tag:'new',title:'Amounts per recipe',text:'The Description window of a Shopping list item now shows how much each recipe added to it, and how much you added by hand. For items from before this update, the amounts are filled in where they can be worked out.'},
+    {tag:'fixed',title:'Ingredient added to a recipe again',text:'If you delete an ingredient from a recipe and add it again, adding it to the Shopping list now replaces that recipe\u2019s amount instead of doubling it, and the item is linked to the recipe again when nothing else was changed.'},
+    {tag:'fixed',title:'Portions of a recipe with a repeated ingredient',text:'A recipe that lists the same ingredient twice no longer counts its portions twice when it is added to the Shopping list.'}
+  ]},
   'v82':{date:'9 December 2026',entries:[
     {tag:'new',title:'Description indicator',text:'Items that have a description now show a small pulsing red dot: in the top left corner of a tile in the tile layout, and in the top right corner of a row in the list layout. When an item is checked off, the dot dims and stops pulsing.'}
   ]},

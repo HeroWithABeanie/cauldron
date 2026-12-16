@@ -6,6 +6,7 @@ import { uid, fullName } from './names';
 import { unitLabel, convertQty, scaleQty } from './units';
 import { nameFrag } from './ui';
 import { CAT_HTML } from './categories';
+import { mergeIngredient, type Touched } from './sources';
 import type { Item, Recipe, RecipeItem } from './types';
 
 type NewItem = { text: string; brand?: string; qty: number; unit: string; cat?: string };
@@ -54,7 +55,7 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
 
   // ---- Put ingredients on the Shopping list ----
   function addToShopping(list: NewItem[], src: Recipe | null, sp: number, partial?: boolean): () => void {
-    const undo: (() => void)[] = [];
+    const undo: (() => void)[] = [], touched: Touched = new Set();
     list.forEach(function (it) {
       const nm = fullName(it).toLowerCase();
       // 1) a linked item with the same unit; 2) an item that was unlinked (by editing or by a manual top-up) but still lists its
@@ -62,30 +63,21 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
       const m = items.find(function (x) { return !x.done && !x.unlinked && x.unit === it.unit && fullName(x).toLowerCase() === nm; }) ||
         items.find(function (x) { return !x.done && !!x.unlinked && !!x.from && x.from.length > 0 && fullName(x).toLowerCase() === nm && convertQty(it.qty, it.unit, x.unit) !== null; });
       if (m) {
-        const prevFrom = m.from ? m.from.map(function (f) { return Object.assign({}, f); }) : null, prevUnl = m.unlinked, prevMan = m.manual;
-        const add = m.unit === it.unit ? it.qty : Math.round((convertQty(it.qty, it.unit, m.unit) as number) * 100) / 100;
-        m.qty = Math.round(((m.qty || 0) + add) * 100) / 100;
-        if (!m.cat && it.cat) m.cat = it.cat;
-        if (src) {
-          m.from = m.from || [];
-          const ex = m.from.find(function (f) { return f.id === src.id; });
-          if (!ex) m.from.push({ id: src.id, name: src.name, rp: src.portions, sp: sp });
-          // the same recipe added again: its portions add up, so the label matches the quantity (not when only a single new ingredient is topped up)
-          else if (!partial && ex.sp && sp) ex.sp += sp;
-          // an item that was added manually first: the recipe is merged in, the link is broken, and it counts as several sources
-          if (!prevFrom) { m.unlinked = true; m.manual = true; }
-        }
+        const prevFrom = m.from ? m.from.map(function (f) { return Object.assign({}, f); }) : null, prevUnl = m.unlinked, prevMan = m.manual, prevOrig = m.orig;
+        // adds the amounts up, or (a single ingredient that was deleted from the recipe and is added again) replaces the recipe's amount
+        const delta = mergeIngredient(m, it, src, sp, !!partial, touched);
         undo.push(function () {
-          m.qty = Math.round(((m.qty || 0) - add) * 100) / 100;
+          m.qty = Math.round(((m.qty || 0) - delta) * 100) / 100;
           if (prevFrom) m.from = prevFrom; else delete m.from;
           if (prevUnl) m.unlinked = prevUnl; else delete m.unlinked;
           if (prevMan) m.manual = prevMan; else delete m.manual;
+          if (prevOrig) m.orig = prevOrig; else delete m.orig;
         });
       } else {
         const n: Item = { id: uid(), text: it.text, qty: it.qty, unit: it.unit, done: false };
         if (it.brand) n.brand = it.brand;
         if (it.cat) n.cat = it.cat;
-        if (src) n.from = [{ id: src.id, name: src.name, rp: src.portions, sp: sp }];
+        if (src) { n.from = [{ id: src.id, name: src.name, rp: src.portions, sp: sp, qty: it.qty, unit: it.unit }]; touched.add(n.from[0]); }
         items.push(n);
         undo.push(function () { store.setList('items', items.filter(function (x) { return x !== n; })); });
       }

@@ -1,5 +1,6 @@
 export type Unit = string;
-export interface RecipeSource { id: number | string; name: string; rp?: number; sp?: number }
+/** One recipe an item came from: its portions (`rp` the recipe's, `sp` the ones put on the list) and how much it added (`qty` and `unit`; missing on older items). */
+export interface RecipeSource { id: number | string; name: string; rp?: number; sp?: number; qty?: number; unit?: Unit }
 export interface OrigValues { qty: number; unit: Unit; text?: string; brand?: string }
 export interface Item {
   id: string; text: string; brand?: string; qty: number; unit: Unit; cat?: string; done: boolean;

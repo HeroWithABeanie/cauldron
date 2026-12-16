@@ -5,6 +5,12 @@ import { makeOldRecipeDialogs } from './reference/oldRecipeDialogs';
 import { rng, clock, El } from './helpers/fakepage';
 
 const g = globalThis as any;
+// The new code records how much each recipe added (qty and unit on a source); the old code does not, so the comparison leaves those two out.
+// (Its random sessions also use recipes with unique ingredient names and only full adds: re-adding a deleted ingredient and a recipe that lists
+// an ingredient twice behave differently on purpose now, see tests/sources.test.ts.)
+const noAmounts = (k: string, x: any) => (k === 'from' && Array.isArray(x) ? x.map(({ qty, unit, ...rest }: any) => rest) : x);
+// A repeated name in a recipe is moved on to the next unused one (the random numbers drawn stay the same).
+const uniqueNames = (list: any[]) => { const used = new Set<string>(); list.forEach((x) => { let t = x.text, k = 0; while (used.has(t) && k < NAMES.length) t = NAMES[(NAMES.indexOf(x.text) + ++k) % NAMES.length]; x.text = t; used.add(t); }); return list; };
 const real = { random: Math.random, now: Date.now, setTimeout: g.setTimeout, clearTimeout: g.clearTimeout, setInterval: g.setInterval, clearInterval: g.clearInterval };
 afterEach(() => { delete g.document; delete g.window; delete g.getComputedStyle; Math.random = real.random; Date.now = real.now; Object.assign(g, { setTimeout: real.setTimeout, clearTimeout: real.clearTimeout, setInterval: real.setInterval, clearInterval: real.clearInterval }); });
 
@@ -19,8 +25,8 @@ type Op = { k: string; i: number; j: number; b: boolean; v: string };
 
 function randomSpec(rand: () => number): Sp {
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
-  const recipes: RecipeSpec[] = [1, 2, 3].map((id) => ({ id, name: 'R' + id, portions: pick([0, 1, 2, 4, 6]) || 4, items:
-    Array.from({ length: pick([0, 1, 2, 3, 4, 5]) }, () => { const it: any = { text: pick(NAMES), qty: pick([.5, 1, 2, 3.5]), unit: pick(UNITS) }; if (rand() < .3) it.brand = 'Arla'; if (rand() < .4) it.cat = pick(CATS); return it; }) }));
+  const recipes: RecipeSpec[] = [1, 2, 3].map((id) => ({ id, name: 'R' + id, portions: pick([0, 1, 2, 4, 6]) || 4, items: uniqueNames(
+    Array.from({ length: pick([0, 1, 2, 3, 4, 5]) }, () => { const it: any = { text: pick(NAMES), qty: pick([.5, 1, 2, 3.5]), unit: pick(UNITS) }; if (rand() < .3) it.brand = 'Arla'; if (rand() < .4) it.cat = pick(CATS); return it; })) }));
   const items = Array.from({ length: pick([0, 1, 2, 3, 4]) }, (_, n) => {
     const it: any = { id: 'i' + n, text: pick(NAMES), qty: pick([1, 2, 3]), unit: pick(UNITS), done: rand() < .15 };
     if (rand() < .3) it.brand = 'Arla'; if (rand() < .4) it.cat = pick(CATS);
@@ -69,7 +75,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   const linkedFrom = (r: RecipeSpec) => { let f0: any = null; items.forEach((x: any) => { (x.from || []).forEach((f: any) => { if (f.id === r.id && !f0) f0 = f; }); }); return f0; };
   const env = {
     items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg,
-    save: () => log.push('save ' + JSON.stringify(items)), saveR: () => log.push('saveR ' + JSON.stringify(recipes)), render: () => log.push('render'), renderRecipes: () => log.push('renderRecipes'),
+    save: () => log.push('save ' + JSON.stringify(items, noAmounts)), saveR: () => log.push('saveR ' + JSON.stringify(recipes)), render: () => log.push('render'), renderRecipes: () => log.push('renderRecipes'),
     recordHistory: (e: unknown) => log.push('history ' + JSON.stringify(e)), dismissSearch: () => log.push('dismissSearch'),
     openDiscard: (then: () => void) => { log.push('openDiscard'); pendingDiscard = then; },
     openAddList: (r: RecipeSpec, item: unknown) => log.push('openAddList ' + r.id + ' ' + JSON.stringify(item)),
@@ -80,7 +86,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     showToast: (msg: string, undo?: () => void, ms?: number, label?: string) => { log.push('toast ' + msg + ' ' + ms + ' ' + label); lastUndo = undo || null; },
   };
   const api: any = impl === 'old' ? makeOldRecipeDialogs(env) : createRecipeDialogs(env as any);
-  const snap = () => JSON.stringify([items, recipes, ['dlg', 'dlgShop', 'dlgChange'].map((i) => els[i].open), els.ingName.value, els.changeName.value, els.shopPortions.value, els.shopSubmit.disabled]);
+  const snap = () => JSON.stringify([items, recipes, ['dlg', 'dlgShop', 'dlgChange'].map((i) => els[i].open), els.ingName.value, els.changeName.value, els.shopPortions.value, els.shopSubmit.disabled], noAmounts);
   const rec = (o: Op) => recipes[o.i % recipes.length];
   for (const o of sp.ops) {
     log.push('-- ' + o.k + ' ' + o.i + ' ' + o.j);
@@ -107,7 +113,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
         case 'confirmDiscard': { const f = pendingDiscard; pendingDiscard = null; if (f) f(); break; }
         case 'undoToast': { const f = lastUndo; lastUndo = null; if (f) f(); break; }
         case 'dismiss': els.dlgChange._closing = o.b; break;
-        case 'add': { const r = rec(o); const list = r.items.slice(0, 1 + (o.j % 3)).map((x: any) => ({ text: x.text, brand: x.brand, qty: x.qty, unit: x.unit, cat: x.cat })); const u = api.addToShopping(list, o.b ? r : null, o.j + 1, o.i % 2 === 0); lastUndo = u; break; }
+        case 'add': { const r = rec(o); const list = r.items.slice(0, 1 + (o.j % 3)).map((x: any) => ({ text: x.text, brand: x.brand, qty: x.qty, unit: x.unit, cat: x.cat })); const u = api.addToShopping(list, o.b ? r : null, o.j + 1, false); lastUndo = u; break; }
       }
     } catch (e: any) { log.push('threw ' + String(e && e.message)); }
     log.push('state ' + snap());
@@ -131,7 +137,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/-- add /.test(txt) && /"from":\[\{"id":\d,"name":"R\d","rp":\d,"sp":\d\}\]/.test(txt)) hit('linked item created');
     if (/threw/.test(txt)) hit('threw');
   }
-  return { log, items: JSON.parse(JSON.stringify(items)), recipes };
+  return { log, items: JSON.parse(JSON.stringify(items, noAmounts)), recipes };
 }
 
 describe('the recipe windows (new recipedialogs.ts vs the old code from app.js)', () => {
@@ -177,7 +183,7 @@ describe('the recipe windows, behaviour', () => {
     const undo = m.api.addToShopping([{ text: 'flour', brand: 'Kung', qty: 200, unit: 'g', cat: 'Bakery' }], m.recipes[0], 4);
     expect(m.items.length).toBe(1);
     const { id, ...rest } = m.items[0]; expect(typeof id).toBe('string');
-    expect(rest).toEqual({ text: 'flour', brand: 'Kung', qty: 200, unit: 'g', cat: 'Bakery', done: false, from: [{ id: 1, name: 'Pasta', rp: 4, sp: 4 }] });
+    expect(rest).toEqual({ text: 'flour', brand: 'Kung', qty: 200, unit: 'g', cat: 'Bakery', done: false, from: [{ id: 1, name: 'Pasta', rp: 4, sp: 4, qty: 200, unit: 'g' }] });
     undo(); expect(m.items.length).toBe(0);
   });
   it('adds to a linked item with the same name and unit, and adds the portions of the same recipe up', () => {
@@ -190,7 +196,7 @@ describe('the recipe windows, behaviour', () => {
   it('tops up an item that was added by hand: it gets the recipe, becomes unlinked and manual, and undo takes that back', () => {
     const it: any = { id: 'a', text: 'flour', qty: 100, unit: 'g', done: false }, m = mini([it], [rcp()]);
     const undo = m.api.addToShopping([{ text: 'flour', qty: 50, unit: 'g' }], m.recipes[0], 4);
-    expect([it.qty, it.unlinked, it.manual, it.from]).toEqual([150, true, true, [{ id: 1, name: 'Pasta', rp: 4, sp: 4 }]]);
+    expect([it.qty, it.unlinked, it.manual, it.from]).toEqual([150, true, true, [{ id: 1, name: 'Pasta', rp: 4, sp: 4, qty: 50, unit: 'g' }]]);
     undo(); expect(it.qty).toBe(100); expect('from' in it).toBe(false); expect('unlinked' in it).toBe(false); expect('manual' in it).toBe(false);
   });
   it('merges into an unlinked item that still lists recipes when the units can be converted, and not into ticked-off items or other units', () => {

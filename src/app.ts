@@ -35,7 +35,7 @@ import { createRecipeForm } from './recipeform';
 import { watchFonts } from './fontfit';
 import { loadState, LKEY, RLKEY } from './state';
 import { byId } from './dom';
-import { seedHistory, fillRecipePortions } from './startup';
+import { seedHistory, fillRecipePortions, fillSourceAmounts } from './startup';
 import { watchRemote } from './remote';
 import type { Item, Recipe, RecipeItem } from './types';
 
@@ -211,6 +211,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   function openRecipeEdit(r:Recipe,it:RecipeItem){recipeEdit.openRecipeEdit(r,it);}
 
   fillRecipePortions(items,recipes);
+  fillSourceAmounts(items);
   save();
 
   // ---- Smooth changes: items or recipes that arrive from the server (or that you add yourself) are animated ----

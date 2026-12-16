@@ -24,3 +24,15 @@ export function fillRecipePortions(items: Item[], recipes: Recipe[]): void {
     });
   });
 }
+
+/** Items from a single recipe that do not know how much that recipe added (made before amounts were kept): a linked item added exactly
+ *  its quantity, and an item that was unlinked by changing it kept the original in `orig`. Anything else (several recipes, a top-up by hand,
+ *  an unlinked item without an original) cannot be worked out and stays unknown. */
+export function fillSourceAmounts(items: Item[]): void {
+  items.forEach(function (it) {
+    const f = it.from && it.from.length === 1 ? it.from[0] : null;
+    if (!f || f.qty !== undefined || it.manual) return;
+    if (!it.unlinked) { f.qty = it.qty; f.unit = it.unit; }
+    else if (it.orig) { f.qty = it.orig.qty; f.unit = it.orig.unit; }
+  });
+}
