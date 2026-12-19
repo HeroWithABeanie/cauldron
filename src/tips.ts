@@ -17,7 +17,12 @@ export function brokenLink(cls: string, fn: (() => void) | null, note?: string |
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   const msg = note || 'This item was unlinked from a recipe.';
   b.setAttribute('aria-label', fn ? 'This item was unlinked from a recipe. Tap to re-link it.' : msg);
-  b.innerHTML = UNLINK_SVG + '<span class="tip" role="tooltip">' + msg + '</span>';
+  b.innerHTML = UNLINK_SVG;
+  const tip = document.createElement('span');
+  tip.className = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.textContent = msg;
+  b.appendChild(tip);
   if (fn) {
     b.classList.add('act');
     // a quick tap still shows the full press animation before the window opens
@@ -49,7 +54,12 @@ export function tipButton(cls: string, svg: string, text: string): HTMLButtonEle
   const b = document.createElement('button'); b.type = 'button'; b.className = 'unlinked hovtip ' + cls;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
   b.setAttribute('aria-label', text);
-  b.innerHTML = svg + '<span class="tip" role="tooltip">' + text + '</span>';
+  b.innerHTML = svg;
+  const tip = document.createElement('span');
+  tip.className = 'tip';
+  tip.setAttribute('role', 'tooltip');
+  tip.textContent = text;
+  b.appendChild(tip);
   b.addEventListener('click', function (ev) {
     ev.stopPropagation();
     if (isDesk()) return;
