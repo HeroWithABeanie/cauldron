@@ -1,7 +1,6 @@
 // The buttons around the lists: the two layout switches (Shopping list rows/tiles, Recipes cards/tiles), the "..." menu with its
 // Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the current tab. The code is the code that used to
 // be in app.js (step 1c-6b); only the typing is new.
-import { uiLocked } from './ui';
 import { closeMenu as closeMenuElement } from './menu';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
@@ -11,15 +10,12 @@ export interface ControlsCtx {
   /** The two lists are only ever changed in place (see store.setList), so they can be passed directly. */
   readonly items: Item[];
   readonly recipes: Recipe[];
-  /** This module writes the recipe layout; it only reads the list layout, search flag and tab. */
+  /** This module reads the layouts, search flag and tab. */
   readonly state: Pick<AppState, 'layoutMode' | 'recipeLayout' | 'searchOpen' | 'currentView'>;
-  /** localStorage key the recipe layout is saved under (state.ts reads it at start-up). */
-  readonly RLKEY: string;
   readonly fabbar: HTMLElement;
   readonly wipeBtn: HTMLElement;
   readonly clearBtn: HTMLElement;
   readonly uncheckBtn: HTMLElement;
-  renderRecipes(): void;
   closeSearch(commit: boolean): void;
 }
 
@@ -48,18 +44,6 @@ export function createControls(ctx: ControlsCtx): Controls {
     recipeLayoutBtn.classList.toggle('grid', t);
     recipeLayoutBtn.setAttribute('aria-checked', t ? 'true' : 'false');
   }
-  function flipRecipeLayout(): void {
-    if (uiLocked) return;
-    ctx.state.recipeLayout = ctx.state.recipeLayout === 'tile' ? 'card' : 'tile';
-    try { localStorage.setItem(ctx.RLKEY, ctx.state.recipeLayout); } catch (e) { /* storage may be blocked */ }
-    syncLayoutBtn(); ctx.renderRecipes();
-  }
-  layoutToggle.addEventListener('click', function () {
-    layoutToggle.classList.add('pressed');
-    setTimeout(function () { layoutToggle.classList.remove('pressed'); }, 125);
-    flipRecipeLayout();
-  });
-  recipeLayoutBtn.addEventListener('click', flipRecipeLayout);
   syncLayoutBtn();
   const menuBtn = el('menuBtn');
   function openMenu(): void {

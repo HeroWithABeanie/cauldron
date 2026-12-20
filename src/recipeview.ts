@@ -5,7 +5,7 @@ import { unitLabel } from './units';
 import { setTileName, fitRTiles } from './tiles';
 import { tileSwipe, swipeRow } from './swipe';
 import type { TileSwipe } from './swipe';
-import { nameFrag, isDesk } from './ui';
+import { nameFrag, isDesk, uiLocked } from './ui';
 import { popList, spinPlus } from './rowfx';
 import { CART_SVG } from './icons';
 import { ingText, portionsText, infoLine } from './viewtext';
@@ -43,6 +43,20 @@ export interface RecipeView {
   fitView(): void;
   /** The recipe that is open in the recipe window, or null when the window is closed. */
   getTarget(): Recipe | null;
+}
+
+export interface RecipeLayoutCtx {
+  readonly state: Pick<AppState, 'recipeLayout'>;
+  readonly RLKEY: string;
+  syncLayoutBtn(): void;
+  renderRecipes(): void;
+}
+
+export function flipRecipeLayout(ctx: RecipeLayoutCtx): void {
+  if (uiLocked) return;
+  ctx.state.recipeLayout = ctx.state.recipeLayout === 'tile' ? 'card' : 'tile';
+  try { localStorage.setItem(ctx.RLKEY, ctx.state.recipeLayout); } catch {}
+  ctx.syncLayoutBtn(); ctx.renderRecipes();
 }
 
 export function createRecipeView(ctx: RecipeViewCtx): RecipeView {

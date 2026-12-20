@@ -17,7 +17,7 @@ import { withAnim as animWith } from './anim';
 import { closeTips } from './tips';
 import { applyListFilter as filterList, applyRecipeFilter as filterRecipes } from './filter';
 import { createListView, flipListLayout } from './listview';
-import { createRecipeView } from './recipeview';
+import { createRecipeView, flipRecipeLayout } from './recipeview';
 import { animateTabIcon, setSwapAll } from './tabicon';
 import { createSearch } from './search';
 import { createConfirms } from './confirms';
@@ -192,7 +192,11 @@ import type { Item, Recipe, RecipeItem } from './types';
   function listedPortions(r:Recipe){return portionsListed(items,r);}
   function recipeCardEl(f:{id:number|string;name:string}){return recipeCardFor(recipes,f);}
 
-  var controls=createControls({items:items,recipes:recipes,state:state,RLKEY:RLKEY,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,renderRecipes:recipeView.renderRecipes,closeSearch:search.close});
+  var controls=createControls({items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,closeSearch:search.close});
+  var recipeLayoutCtx={state:state,RLKEY:RLKEY,syncLayoutBtn:controls.syncLayoutBtn,renderRecipes:recipeView.renderRecipes};
+  var recipeLayoutToggle=byId('layoutToggle');
+  recipeLayoutToggle.addEventListener('click',function(){recipeLayoutToggle.classList.add('pressed');setTimeout(function(){recipeLayoutToggle.classList.remove('pressed');},125);flipRecipeLayout(recipeLayoutCtx);});
+  byId('recipeLayoutBtn').addEventListener('click',function(){flipRecipeLayout(recipeLayoutCtx);});
   var listLayoutCtx={state:state,LKEY:LKEY,syncLayoutBtn:controls.syncLayoutBtn,render:listView.render};
   byId('layoutBtn').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
   byId('layoutBtnRow').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
