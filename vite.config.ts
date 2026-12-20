@@ -59,7 +59,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,webmanifest,woff2}'],
         // Workbox silently skips files above this limit, which would bring the blank-app bug back.
         // The default is 2 MiB; the biggest JS file (the vendor chunk, today Firebase) is below that. check-pwa.mjs also verifies the result.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,

@@ -16,10 +16,14 @@ if (existsSync(join(dist, 'sw.js'))) {
   const built = readdirSync(join(dist, 'assets')).filter((f) => /\.(js|css)$/.test(f));
   need(built.length > 0, 'dist/assets has no js/css');
   for (const f of built) need(sw.includes('assets/' + f), `sw.js does not precache assets/${f} (file too large for the precache limit?)`);
+  const fonts = existsSync(join(dist, 'fonts')) ? readdirSync(join(dist, 'fonts')).filter((f) => f.endsWith('.woff2')) : [];
+  need(fonts.length > 0, 'dist/fonts has no woff2 files');
+  for (const f of fonts) need(sw.includes('fonts/' + f), `sw.js does not precache fonts/${f}`);
 }
 
 if (existsSync(join(dist, 'index.html'))) {
   const html = read('index.html');
+  need(!html.includes('fonts.googleapis.com') && !html.includes('fonts.gstatic.com'), 'index.html still references Google Fonts');
   const m = html.match(/<link[^>]*rel="manifest"[^>]*>/);
   need(!!m, 'index.html has no <link rel="manifest">');
   if (m) {
