@@ -16,8 +16,6 @@ export interface RecipeEditCtx {
   recordHistory(entries: { text: string; unit: string; cat?: string; brand?: string }[]): void;
   save(): void;
   saveR(): void;
-  render(): void;
-  renderRecipes(): void;
   /** Comes in through here because toast.ts touches the page when it is imported. */
   showToast(msg: string, undo?: (() => void) | null, ms?: number, label?: string): void;
   /** Asks "Discard changes?"; `then` runs when it is confirmed. */
@@ -116,7 +114,7 @@ export function createRecipeEdit(ctx: RecipeEditCtx): RecipeEdit {
       if (c.brand) (o as { brand?: string }).brand = c.brand;
       x.orig = o;
     });
-    ctx.saveR(); ctx.save(); ctx.renderRecipes(); ctx.render();
+    ctx.saveR(); ctx.save(); dlgRE.dispatchEvent(new Event('recipeeditchange'));
     dlgRE.close();
     ctx.showToast('Item updated.', function () {
       it.text = prev.text; it.qty = prev.qty; it.unit = prev.unit;
@@ -128,7 +126,7 @@ export function createRecipeEdit(ctx: RecipeEditCtx): RecipeEdit {
         if (s.unlinked) x.unlinked = s.unlinked; else delete x.unlinked;
         if (s.orig) x.orig = s.orig; else delete x.orig;
       });
-      ctx.saveR(); ctx.save(); ctx.renderRecipes(); ctx.render();
+      ctx.saveR(); ctx.save(); dlgRE.dispatchEvent(new Event('recipeeditchange'));
     });
   }
   function openRenUnl(c: Commit): void {
