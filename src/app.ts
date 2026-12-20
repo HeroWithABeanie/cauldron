@@ -213,7 +213,8 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   createViewport({list:list,recipesEl:recipesEl,searchInput:searchInput});
 
-  var recipeEdit=createRecipeEdit({items:items,dismissSearch:dismissSearch,recordHistory:historyService.recordHistory,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  var recipeEdit=createRecipeEdit({items:items,dismissSearch:dismissSearch,recordHistory:historyService.recordHistory,save:save,saveR:saveR,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  byId('dlgRecipeEdit').addEventListener('recipeeditchange',function(){recipeView.renderRecipes();listView.render();});
   function openRecipeEdit(r:Recipe,it:RecipeItem){recipeEdit.openRecipeEdit(r,it);}
 
   fillRecipePortions(items,recipes);

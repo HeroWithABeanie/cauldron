@@ -49,4 +49,5 @@ export class El {
   showModal() { this.open = true; this.log.push(this.id + '.showModal'); }
   close() { if (!this.open) return; this.open = false; this.log.push(this.id + '.close'); this.fire('close'); }
   fire(t: string, ev: any = {}) { ev.target = ev.target ?? this; ev.preventDefault = ev.preventDefault ?? (() => { this.log.push(this.id + '.preventDefault'); }); ev.stopPropagation = ev.stopPropagation ?? (() => { this.log.push(this.id + '.stopPropagation'); }); (this.listeners[t] || []).slice().forEach((f) => f(ev)); }
+  dispatchEvent(ev: { type: string }): boolean { (this.listeners[ev.type] || []).slice().forEach((f) => f(ev)); return true; }
 }

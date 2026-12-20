@@ -84,6 +84,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     showToast: (msg: string, undo?: () => void, ms?: number, label?: string) => { log.push('toast ' + msg + ' ' + ms + ' ' + label); lastUndo = undo || null; },
   };
   const api: any = impl === 'old' ? makeOldRecipeEdit(env) : createRecipeEdit(env as any);
+  if (impl === 'new') els.dlgRecipeEdit.addEventListener('recipeeditchange', () => { log.push('renderRecipes'); log.push('render'); });
   let cur: any = null, guardHit = false;
   const snap = () => JSON.stringify([items, recipes, ['dlgRecipeEdit', 'dlgRenUnl'].map((i) => els[i].open), els.reName.value, els.reQty.value, els.reUnit.value, els.reCat.value, els.reBrand.value, els.renMsg.textContent, els.renItems.children.length]);
   for (const o of sp.ops) {
@@ -138,7 +139,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/-- submit[\s\S]{0,60}\nstate/.test(txt)) hit('submit without change');
     if (/history \[\{"text":[^\n]*"cat":"Dairy"/.test(txt)) hit('category history');
   }
-  return { log, items: JSON.parse(JSON.stringify(items)), recipes };
+  return { log: log.filter((line) => line !== 'dlgRecipeEdit.listen recipeeditchange'), items: JSON.parse(JSON.stringify(items)), recipes };
 }
 
 describe('the recipe Edit item window (new recipeedit.ts vs the old code from app.js)', () => {
@@ -166,7 +167,7 @@ function mini(itemsIn: any[], recipesIn: any[]) {
   let saves = 0, saveRs = 0;
   const api = createRecipeEdit({
     items, unitHTML: 'U', COOK_HTML: 'C',
-    save: () => { saves++; }, saveR: () => { saveRs++; }, render: () => { }, renderRecipes: () => { }, recordHistory: (e: any) => { hist.push(e); }, dismissSearch: () => { },
+    save: () => { saves++; }, saveR: () => { saveRs++; }, recordHistory: (e: any) => { hist.push(e); }, dismissSearch: () => { },
     openDiscard: (then: () => void) => { discard = then; }, ensureOpt: () => { }, makeSuggest: () => ({ hide() { } }), recipeCardEl: (f: any) => { cards.push(f); return new El(log, 'card'); },
     showToast: (m: string, u?: () => void) => { toasts.push(m); undo = u || null; },
   } as any);
