@@ -10,6 +10,7 @@ import { nameFrag, isDesk, noMotion, uiLocked, EASE } from './ui';
 import { brokenLink, tipButton } from './tips';
 import { WARN_SVG, SW_TRASH, chkSvg, chkIn } from './icons';
 import { isMulti } from './sorting';
+import { storageSet } from './storage';
 import type { Item, Recipe } from './types';
 import { descDot, syncDescDots } from './descdot';
 
@@ -47,7 +48,7 @@ export interface ListLayoutCtx {
 export function flipListLayout(ctx: ListLayoutCtx): void {
   if (uiLocked) return;
   ctx.state.layoutMode = ctx.state.layoutMode === 'grid' ? 'list' : 'grid';
-  try { localStorage.setItem(ctx.LKEY, ctx.state.layoutMode); } catch (e) { /* storage may be blocked */ }
+  storageSet(ctx.LKEY, ctx.state.layoutMode);
   ctx.syncLayoutBtn(); ctx.render();
 }
 

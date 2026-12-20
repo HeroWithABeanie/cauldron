@@ -10,6 +10,7 @@ import { popList, spinPlus } from './rowfx';
 import { CART_SVG } from './icons';
 import { ingText, portionsText, infoLine } from './viewtext';
 import type { Item, Recipe, RecipeItem } from './types';
+import { storageSet } from './storage';
 import type { AppState } from './state';
 
 /**
@@ -54,7 +55,7 @@ export interface RecipeLayoutCtx {
 export function flipRecipeLayout(ctx: RecipeLayoutCtx): void {
   if (uiLocked) return;
   ctx.state.recipeLayout = ctx.state.recipeLayout === 'tile' ? 'card' : 'tile';
-  try { localStorage.setItem(ctx.RLKEY, ctx.state.recipeLayout); } catch {}
+  storageSet(ctx.RLKEY, ctx.state.recipeLayout);
   ctx.syncLayoutBtn(); ctx.renderRecipes();
 }
 

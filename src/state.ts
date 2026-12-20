@@ -4,6 +4,7 @@
 import { loadListSort } from './listsort';
 import { RORDER } from './chips';
 import type { ListSort, RecipeSort } from './sorting';
+import { storageGet } from './storage';
 
 /** localStorage key of the Shopping list layout ('list' or 'grid'). */
 export const LKEY = 'shopping-list-layout';
@@ -39,10 +40,10 @@ export interface AppState {
 export function loadState(): AppState {
   const sortMode = loadListSort();
   let layoutMode: LayoutMode = 'list';
-  try { if (localStorage.getItem(LKEY) === 'grid') layoutMode = 'grid'; } catch (e) { /* storage not available: keep the default */ }
+  if (storageGet(LKEY) === 'grid') layoutMode = 'grid';
   let recipeLayout: RecipeLayout = 'card';
-  try { if (localStorage.getItem(RLKEY) === 'tile') recipeLayout = 'tile'; } catch (e) { /* storage not available: keep the default */ }
+  if (storageGet(RLKEY) === 'tile') recipeLayout = 'tile';
   let rsort: RecipeSort = 'az';
-  try { const rs = localStorage.getItem(RSORT_KEY); if (rs !== null && RORDER.indexOf(rs) > -1) rsort = rs as RecipeSort; } catch (e) { /* storage not available: keep the default */ }
+  const rs = storageGet(RSORT_KEY); if (rs !== null && RORDER.indexOf(rs) > -1) rsort = rs as RecipeSort;
   return { layoutMode, recipeLayout, sortMode, rsort, currentView: 'list', sliding: false, query: '', searchOpen: false };
 }

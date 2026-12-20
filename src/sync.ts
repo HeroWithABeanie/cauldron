@@ -5,6 +5,7 @@ import type { Kind, KnownEntry } from "./types";
 import { openHistory, checkNotes } from "./patchnotes";
 import { syncStatus, type SyncKind } from "./syncstatus";
 import { authErrorMessage, errorCode, errorMessage, isOfflineError, offlineError } from "./syncerrors";
+import { storageGet, storageSet } from "./storage";
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, writeBatch, getDocFromServer, getDocsFromServer, waitForPendingWrites, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -56,10 +57,10 @@ const mid = (i: number) => '0' + String(i).padStart(5, '0');   // stable ids for
 const state = {} as Record<Kind, Shadow>;
 KINDS.forEach((k) => {
   let known: Map<string, KnownEntry>;
-  try { known = new Map(JSON.parse(localStorage.getItem('cauldron-shadow-' + k) || '[]')); } catch (e) { known = new Map(); }
+  try { known = new Map(JSON.parse(storageGet('cauldron-shadow-' + k) || '[]')); } catch (e) { known = new Map(); }
   state[k] = { known, ready: false, repair: new Set() };
 });
-const saveShadow = (k: Kind) => { try { localStorage.setItem('cauldron-shadow-' + k, JSON.stringify([...state[k].known])); } catch (e) {} };
+const saveShadow = (k: Kind) => { storageSet('cauldron-shadow-' + k, JSON.stringify([...state[k].known])); };
 const fail = (kind: string) => (e: unknown) => { console.error('sync', e); setStat('error', kind + ': ' + errorMessage(e)); };
 
 let started = false, gen = 0, unsubs: Array<() => void> = [];
@@ -126,10 +127,10 @@ KINDS.forEach((k) => store.onLocalChange(k, () => { if (started && auth.currentU
 // every update that arrives from the server, whichever is more recent.
 const LSK = 'cauldron-last-sync';
 let lastSync = 0, syncChanges = 0;
-try { lastSync = parseInt(localStorage.getItem(LSK) as string, 10) || 0; } catch (e) {}
+lastSync = parseInt(storageGet(LSK) as string, 10) || 0;
 function stampSync() {
   const n = Date.now();
-  if (n > lastSync) { lastSync = n; try { localStorage.setItem(LSK, String(n)); } catch (e) {} }
+  if (n > lastSync) { lastSync = n; storageSet(LSK, String(n)); }
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 

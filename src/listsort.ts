@@ -5,6 +5,7 @@ import { flipReorder } from './rowfx';
 import { syncChips, slideLists } from './chips';
 import type { ListSort } from './sorting';
 import type { AppState } from './state';
+import { storageGet, storageSet } from './storage';
 
 /** localStorage key the Shopping list sort is saved under. */
 export const SORT_KEY = 'shopping-list-sort';
@@ -13,7 +14,7 @@ const AZDIR_KEY = 'shopping-list-azdir';
 /** The saved sort: 'recipe' when nothing valid is saved or the storage is blocked. */
 export function loadListSort(): ListSort {
   let mode: ListSort = 'recipe';
-  try { const sm = localStorage.getItem(SORT_KEY); if (sm === 'az' || sm === 'za' || sm === 'cat') mode = sm; } catch (e) { /* storage not available: keep the default */ }
+  const sm = storageGet(SORT_KEY); if (sm === 'az' || sm === 'za' || sm === 'cat') mode = sm;
   return mode;
 }
 
@@ -31,7 +32,7 @@ export interface ListSortCtx {
 export function createListSort(ctx: ListSortCtx): void {
   const list = ctx.list;
   let listAzDir = 'az';
-  try { if (localStorage.getItem(AZDIR_KEY) === 'za') listAzDir = 'za'; } catch (e) { /* storage not available: keep the default */ }
+  if (storageGet(AZDIR_KEY) === 'za') listAzDir = 'za';
   if (ctx.state.sortMode === 'az' || ctx.state.sortMode === 'za') listAzDir = ctx.state.sortMode;
   const chips = document.querySelectorAll<HTMLElement>('#view-list .chip');
   const sync = function (): void { syncChips(chips, ctx.state.sortMode, listAzDir); };
@@ -45,7 +46,7 @@ export function createListSort(ctx: ListSortCtx): void {
       const slide = !((prev === 'az' || prev === 'za') && (next === 'az' || next === 'za'));
       const old = slide ? list.cloneNode(true) as HTMLElement : null, top = list.offsetTop;
       ctx.state.sortMode = next as ListSort;
-      try { localStorage.setItem(SORT_KEY, ctx.state.sortMode); localStorage.setItem(AZDIR_KEY, listAzDir); } catch (e) { /* not saved */ }
+      storageSet(SORT_KEY, ctx.state.sortMode); storageSet(AZDIR_KEY, listAzDir);
       sync();
       if (slide) {
         ctx.render();

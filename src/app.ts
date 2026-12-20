@@ -231,6 +231,8 @@ import type { Item, Recipe } from './types';
   watchRemote(remoteCtx);
   // A description that was saved or undone adds or removes the dot on the drawn item, without drawing the list again.
   store.onLocalChange('items',listView.syncDots);
+  // A list that cannot be saved (storage full or blocked) is reported once until a save works again (store.ts).
+  store.onSaveError(function(){showToast('Could not save. Storage is full or blocked on this device.');});
 
 
   const viewportCtx:ViewportCtx={list:list,recipesEl:recipesEl,searchInput:searchInput};
