@@ -9,6 +9,11 @@ function rule(selector: string): string {
   return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
 }
 
+function zIndex(selector: string): number {
+  const match = rule(selector).match(/z-index:(\d+)/);
+  return match ? Number(match[1]) : 0;
+}
+
 describe('the Shopping list hamburger menu layout', () => {
   it('puts the menu wrapper immediately after the add button and before the right-hand controls', () => {
     const add = html.indexOf('id="openItem"');
@@ -33,5 +38,10 @@ describe('the Shopping list hamburger menu layout', () => {
     expect(rule('.menu-backdrop')).toContain('position:fixed');
     expect(rule('.menu-backdrop')).toContain('inset:0');
     expect(rule('.fabbar.menu-open')).toContain('z-index:1001');
+  });
+
+  it('paints the context menu above the slider and add button', () => {
+    expect(zIndex('.fabmenu')).toBeGreaterThan(zIndex('.lic'));
+    expect(zIndex('.fabmenu')).toBeGreaterThan(zIndex('.fabbar #openItem'));
   });
 });
