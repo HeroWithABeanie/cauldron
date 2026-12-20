@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createControls } from '../src/controls';
 import { flipListLayout } from '../src/listview';
+import { flipRecipeLayout } from '../src/recipeview';
 import { lockUI } from '../src/ui';
 import { makeOldControls } from './reference/oldControls';
 import { rng, El } from './helpers/fakepage';
@@ -81,6 +82,13 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     const layoutCtx: any = { state: st, LKEY: 'LK', syncLayoutBtn: api.syncLayoutBtn, render: base.render };
     els.layoutBtn.addEventListener('click', () => flipListLayout(layoutCtx));
     els.layoutBtnRow.addEventListener('click', () => flipListLayout(layoutCtx));
+    const recipeLayoutCtx: any = { state: st, RLKEY: 'RLK', syncLayoutBtn: api.syncLayoutBtn, renderRecipes: base.renderRecipes };
+    els.layoutToggle.addEventListener('click', () => {
+      els.layoutToggle.classList.add('pressed');
+      setTimeout(() => els.layoutToggle.classList.remove('pressed'), 125);
+      flipRecipeLayout(recipeLayoutCtx);
+    });
+    els.recipeLayoutBtn.addEventListener('click', () => flipRecipeLayout(recipeLayoutCtx));
   }
   const layouts = () => (impl === 'old' ? api.get() : { layoutMode: st.layoutMode, recipeLayout: st.recipeLayout });
   const snap = () => JSON.stringify([layouts(), IDS.map((i) => [els[i].hidden, [...els[i].classes].sort().join(','), els[i].attrs, (els[i] as any).title]), items.length, recipes.length, g.localStorage.getItem('LK'), g.localStorage.getItem('RLK')]);
@@ -135,7 +143,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/layoutToggle\.hidden=false/.test(txt)) hit('recipe toggle shown');
     if (/threw/.test(txt)) hit('threw');
   }
-  return { log: log.filter((line) => line !== 'layoutBtn.listen click' && line !== 'layoutBtnRow.listen click'), items: JSON.parse(JSON.stringify(items)), layouts: layouts() };
+  return { log: log.filter((line) => !['layoutBtn.listen click', 'layoutBtnRow.listen click', 'layoutToggle.listen click', 'recipeLayoutBtn.listen click'].includes(line)), items: JSON.parse(JSON.stringify(items)), layouts: layouts() };
 }
 
 describe('the layout switches, the menu and syncClear (new controls.ts vs the old code from app.js)', () => {
@@ -162,12 +170,18 @@ function mini(opts: { n?: number; done?: number; recipes?: number; view?: string
   const recipes: any[] = Array.from({ length: opts.recipes ?? 0 }, (_, i) => ({ id: i, name: 'R', portions: 1, items: [] }));
   const st = { layoutMode: opts.grid ? 'grid' : 'list', recipeLayout: opts.tile ? 'tile' : 'card', searchOpen: !!opts.search, currentView: opts.view ?? 'list' };
   const calls: string[] = [];
-  const api = createControls({ items, recipes, RLKEY: 'RLK', fabbar: els.fabbar as any, wipeBtn: els.wipe as any, clearBtn: els.clear as any, uncheckBtn: els.uncheck as any,
-    renderRecipes: () => calls.push('renderRecipes'), closeSearch: (c) => calls.push('closeSearch ' + c),
-    state: st as any });
+  const api = createControls({ items, recipes, fabbar: els.fabbar as any, wipeBtn: els.wipe as any, clearBtn: els.clear as any, uncheckBtn: els.uncheck as any,
+    closeSearch: (c) => calls.push('closeSearch ' + c), state: st as any });
   const layoutCtx: any = { state: st, LKEY: 'LK', syncLayoutBtn: api.syncLayoutBtn, render: () => calls.push('render') };
   els.layoutBtn.addEventListener('click', () => flipListLayout(layoutCtx));
   els.layoutBtnRow.addEventListener('click', () => flipListLayout(layoutCtx));
+  const recipeLayoutCtx: any = { state: st, RLKEY: 'RLK', syncLayoutBtn: api.syncLayoutBtn, renderRecipes: () => calls.push('renderRecipes') };
+  els.layoutToggle.addEventListener('click', () => {
+    els.layoutToggle.classList.add('pressed');
+    setTimeout(() => els.layoutToggle.classList.remove('pressed'), 125);
+    flipRecipeLayout(recipeLayoutCtx);
+  });
+  els.recipeLayoutBtn.addEventListener('click', () => flipRecipeLayout(recipeLayoutCtx));
   return { els, api, st, items, recipes, calls, clk, doc: (target: El) => docL.forEach((f) => f({ target })), hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'menuSep', 'layoutBtnRow', 'layoutToggle', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };
 }
 
