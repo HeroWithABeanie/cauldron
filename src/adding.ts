@@ -1,9 +1,10 @@
 // Adding items: the Add item form (it merges with an item of the same name and a convertible unit, or adds a new one), the window for
-// "the name is already on the list, but its unit cannot be converted", and the item history that suggestions and categories come from.
+// "the name is already on the list, but its unit cannot be converted".
 // The code is the code that used to be in app.js (step 1c-7b); only the typing is new.
 import { uid } from './names';
 import { unitLabel, convertQty } from './units';
 import { nameFrag } from './ui';
+import { createItemHistory, type HistoryRecord, type ItemHistory } from './history';
 import type { Item, HistoryEntry, Unit } from './types';
 
 /** What the Add item form needs from the app. */
@@ -11,6 +12,7 @@ export interface AddingCtx {
   /** The Shopping list and the history are only ever changed in place (see store.setList), so they can be passed directly. */
   readonly items: Item[];
   readonly itemHistory: HistoryEntry[];
+  readonly history?: ItemHistory;
   readonly input: HTMLInputElement;
   /** These two are made later in app.ts than this module, so they are read when needed. */
   readonly dlgItem: HTMLDialogElement;
@@ -27,38 +29,16 @@ export interface AddingCtx {
 
 export interface Adding {
   /** Remembers what was added or used, newest first, at most 500 names (and the last 5 brands used with each). */
-  recordHistory(entries: { text?: string; unit?: Unit; cat?: string; brand?: string }[]): void;
+  recordHistory(entries: HistoryRecord[]): void;
 }
 
-const MAX_BRANDS = 5;
-
-/** The brands of a history entry after `brand` was used: it goes first, an earlier spelling of the same brand (any capitals) is dropped, at most 5 stay. */
-export function withBrand(list: string[] | undefined, brand: string): string[] {
-  const b = brand.trim(), k = b.toLowerCase();
-  return [b].concat((list || []).filter(function (x) { return x.toLowerCase() !== k; })).slice(0, MAX_BRANDS);
-}
+export { withBrand } from './history';
 
 export function createAdding(ctx: AddingCtx): Adding {
-  const items = ctx.items, itemHistory = ctx.itemHistory, input = ctx.input, save = ctx.save, saveHist = ctx.saveHist, render = ctx.render, withAnim = ctx.withAnim, showToast = ctx.showToast;
+  const items = ctx.items, input = ctx.input, save = ctx.save, render = ctx.render, withAnim = ctx.withAnim, showToast = ctx.showToast;
+  const history = ctx.history ?? createItemHistory({ itemHistory: ctx.itemHistory, saveHist: ctx.saveHist });
+  const recordHistory = history.recordHistory;
   const byId = function (id: string): HTMLInputElement { return document.getElementById(id) as HTMLInputElement; };
-
-  function recordHistory(entries: { text?: string; unit?: Unit; cat?: string; brand?: string }[]): void {
-    const now = Date.now();
-    entries.forEach(function (e) {
-      if (!e || !e.text) return;
-      const name = e.text.trim(), k = name.toLowerCase();
-      const h = itemHistory.find(function (x) { return x.text.toLowerCase() === k; });
-      const brand = (e.brand || '').trim();
-      if (h) { h.text = name; if (e.unit) h.unit = e.unit; if (e.cat) h.cat = e.cat; if (brand) h.brands = withBrand(h.brands, brand); h.last = now; }
-      else {
-        const n: HistoryEntry = { text: name, unit: e.unit || '', cat: e.cat || '', last: now };
-        if (brand) n.brands = [brand];
-        itemHistory.push(n);
-      }
-    });
-    if (itemHistory.length > 500) { itemHistory.sort(function (a, b) { return b.last - a.last; }); itemHistory.length = 500; }
-    saveHist();
-  }
 
   function commitAdd(t: string, qty: number, unit: Unit, cat: string, m: Item | null, brand: string): void {
     const qtyEl = byId('qty'), unitEl = byId('unit'), catEl = byId('addCat');
