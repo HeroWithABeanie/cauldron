@@ -284,7 +284,8 @@ ul.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;back
 .grid>li{display:block;min-width:0;padding:0;border:0}
 .grid>li[hidden]{display:none}
 .grid>li{position:relative;touch-action:pan-y}
-.tin{position:absolute;inset:12px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6px;will-change:transform}
+/* no will-change on the tile text: a promoted text layer keeps its text blank while the sort chips slide the list in, list rows paint fine without one */
+.tin{position:absolute;inset:12px 18px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:6px}
 /* swipe to delete on tiles: a red button grows from the right edge while the text slides out to the left */
 .tact{--press:1;position:absolute;z-index:2;top:8px;right:8px;bottom:8px;width:0;min-width:0;padding:0;border:0;border-radius:0;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--danger);color:#fff;-webkit-tap-highlight-color:transparent}
 .tact:active{filter:brightness(.92)}
@@ -668,8 +669,7 @@ li.sw .swdel svg{width:18px;height:18px}
 .inwrap.sugopen .inclear{display:block}
 #input::placeholder,#ingName::placeholder,#editName::placeholder,#reName::placeholder{color:var(--muted);opacity:.85}
 #suggest,#suggestR,#suggestE,#suggestRE,#suggestB,#suggestRB,#suggestEB,#suggestREB{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-/* swipe to add to the Shopping list (Recipes): same gesture as swipe-to-delete, filled accent button */
-.rin{will-change:transform}
+/* swipe to add to the Shopping list (Recipes): same gesture as swipe-to-delete, filled accent button; no will-change on .rin either, see .tin */
 .rtile .rin{position:absolute;inset:12px 14px;display:flex;flex-direction:column}
 .tact.add{background:var(--accent);color:var(--accent-ink)}
 .tact.chk{right:auto;left:8px;background:var(--accent);color:var(--accent-ink)}
