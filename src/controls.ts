@@ -1,7 +1,7 @@
 // The buttons around the lists: the unified vertical layout switch (Shopping list rows/tiles, Recipes cards/tiles), the "..." menu with its
 // Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the current tab. The code is the code that used to
 // be in app.js (step 1c-6b); only the typing is new.
-import { closeMenu as closeMenuElement } from './menu';
+import { closeMenu as closeMenuElement, openMenu as openMenuElement } from './menu';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
@@ -49,8 +49,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   const menuBtn = el('menuBtn');
   function openMenu(): void {
     if (ctx.state.searchOpen) ctx.closeSearch(true);   // opening the menu dismisses an active search
-    fabbar.classList.add('menu-open');
-    menuBtn.setAttribute('aria-expanded', 'true');
+    openMenuElement(fabbar, menuBtn);
   }
   function closeMenu(): void {
     closeMenuElement(fabbar, menuBtn);
@@ -62,8 +61,10 @@ export function createControls(ctx: ControlsCtx): Controls {
   document.addEventListener('click', function (ev) {
     if (!fabbar.classList.contains('menu-open')) return;
     if ((ev.target as Element).closest('#menuBtn,#menu')) return;
+    ev.preventDefault();
+    ev.stopPropagation();
     closeMenu();
-  });
+  }, true);
   function syncClear(): void {
     const n = items.filter(function (x) { return x.done; }).length;
     const onList = ctx.state.currentView === 'list', has = onList ? items.length > 0 : recipes.length > 0;
