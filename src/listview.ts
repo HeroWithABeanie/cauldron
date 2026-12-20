@@ -27,10 +27,8 @@ export interface ListViewCtx {
   save(): void;
   syncClear(): void;
   applyListFilter(animate: boolean): void;
-  checkedToast(it: Item): void;
   openDesc(it: Item): void;
   openRelink(it: Item): void;
-  deleteItem(it: Item, anim?: boolean): void;
 }
 
 export interface ListView {
@@ -63,6 +61,14 @@ export function createListView(ctx: ListViewCtx): ListView {
   // into the new arrangement. The "Checked off" section grows in (and shrinks away) the same way. ----
   let moveTimer: ReturnType<typeof setTimeout> | null = null, moveKeys: Record<string, number> = {}, moveDone: (() => void) | null = null;
   const MOVE_MS = 480;
+
+  function requestDelete(it: Item, anim?: boolean): void {
+    ctx.list.dispatchEvent(new CustomEvent('itemdelete', { detail: { it: it, anim: anim } }));
+  }
+
+  function requestChecked(it: Item): void {
+    ctx.list.dispatchEvent(new CustomEvent('itemchecked', { detail: it }));
+  }
 
   function reorderSoon(ms: number, its: Item | Item[] | null | undefined): void {
     (Array.isArray(its) ? its : [its]).forEach(function (it) { if (it) moveKeys[keyFor(it)] = 1; });
@@ -196,9 +202,9 @@ export function createListView(ctx: ListViewCtx): ListView {
         b.classList.toggle('done', it.done);
         ctx.syncClear(); reorderSoon(500, it);
         setTimeout(syncChk, 330);
-        if (it.done) ctx.checkedToast(it);
+        if (it.done) requestChecked(it);
       }
-      const sw = tileSwipe(li, act, tin, function () { ctx.deleteItem(it, true); }, function () {}, { leftAct: lact, onLeft: toggleDone, lock: .3, commit: .75 });
+      const sw = tileSwipe(li, act, tin, function () { requestDelete(it, true); }, function () {}, { leftAct: lact, onLeft: toggleDone, lock: .3, commit: .75 });
       // phones: tap opens the Edit item window. Computers: left click checks off, right click edits (keyboard activation still edits).
       function tap(mouse: boolean): void {
         if (sw.open) { sw.close(); return; }
@@ -210,7 +216,7 @@ export function createListView(ctx: ListViewCtx): ListView {
       const zone = document.createElement('div'); zone.className = 'tzone';
       const del = document.createElement('button'); del.type = 'button'; del.className = 'tdel';
       del.setAttribute('aria-label', 'Delete ' + it.text); del.innerHTML = SW_TRASH;
-      del.addEventListener('click', function (e) { e.stopPropagation(); ctx.deleteItem(it, true); });
+      del.addEventListener('click', function (e) { e.stopPropagation(); requestDelete(it, true); });
       zone.addEventListener('click', function (e) { if (e.target === zone) tap(true); });
       zone.appendChild(del);
       li.appendChild(b); li.appendChild(act); li.appendChild(lact); li.appendChild(zone);
@@ -241,7 +247,7 @@ export function createListView(ctx: ListViewCtx): ListView {
       li.dataset.key = String(keyFor(it));
       li.dataset.name = fullName(it).toLowerCase();
       if (it.done) li.className = 'done';
-      const fg = swipeRow(li, function () { ctx.deleteItem(it); }, it.text);
+      const fg = swipeRow(li, function () { requestDelete(it); }, it.text);
       const label = document.createElement('label');
       const cb = document.createElement('input');
       cb.type = 'checkbox'; cb.checked = it.done; cb.setAttribute('aria-label', 'Mark ' + it.text + ' as bought');
@@ -249,7 +255,7 @@ export function createListView(ctx: ListViewCtx): ListView {
         it.done = cb.checked; ctx.save();
         li.classList.toggle('done', cb.checked);
         ctx.syncClear(); reorderSoon(500, it);
-        if (it.done) ctx.checkedToast(it);
+        if (it.done) requestChecked(it);
       });
       const span = document.createElement('span');
       span.className = 'name';

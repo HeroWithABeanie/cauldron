@@ -48,6 +48,7 @@ class N {
   setAttribute(k: string, v: string) { this.attrs[k] = v; }
   removeAttribute(k: string) { if (k.startsWith('data-')) delete this.dataset[k.slice(5)]; else delete this.attrs[k]; }
   addEventListener(t: string, f: (e: any) => void) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+  dispatchEvent(ev: { type: string; detail?: any }) { (this.listeners[ev.type] || []).slice().forEach((f) => f(ev)); return true; }
   fire(t: string, e: any = {}) { (this.listeners[t] || []).slice().forEach((f) => f({ preventDefault() {}, stopPropagation() {}, target: this, ...e })); }
   add(c: N) { c.parent = this; this.children.push(c); return c; }
   appendChild(c: N) {
@@ -160,6 +161,8 @@ function run(impl: 'old' | 'new', sp: Spec, items: any[]) {
     checkedToast: (it: any) => { w.log.push('checkedToast ' + idOf(it)); }, openDesc: (it: any) => { w.log.push('openDesc ' + idOf(it)); },
     openRelink: (it: any) => { w.log.push('openRelink ' + idOf(it)); }, deleteItem: (it: any, anim?: boolean) => { w.log.push('deleteItem ' + idOf(it) + ' ' + anim); },
   };
+  list.addEventListener('itemdelete', (ev: any) => fn.deleteItem(ev.detail.it, ev.detail.anim));
+  list.addEventListener('itemchecked', (ev: any) => fn.checkedToast(ev.detail));
   let render: () => void, reorderSoon: (ms: number, its: any) => void;
   if (impl === 'old') { const o = makeOldList(state, fn); render = o.render; reorderSoon = o.reorderSoon; }
   else { const v = createListView({ get list() { return list; }, get items() { return items; }, get recipes() { return sp.recipes; }, state: { get layoutMode() { return sp.layout; }, get sortMode() { return sp.sort; }, get sliding() { return sp.sliding; }, get currentView() { return sp.view; } }, ...fn } as any); render = v.render; reorderSoon = v.reorderSoon; }
