@@ -11,16 +11,14 @@ export interface ControlsCtx {
   /** The two lists are only ever changed in place (see store.setList), so they can be passed directly. */
   readonly items: Item[];
   readonly recipes: Recipe[];
-  /** This module writes the two layouts; it only reads the search flag and the tab. */
+  /** This module writes the recipe layout; it only reads the list layout, search flag and tab. */
   readonly state: Pick<AppState, 'layoutMode' | 'recipeLayout' | 'searchOpen' | 'currentView'>;
-  /** localStorage keys the two layouts are saved under (state.ts reads them at start-up). */
-  readonly LKEY: string;
+  /** localStorage key the recipe layout is saved under (state.ts reads it at start-up). */
   readonly RLKEY: string;
   readonly fabbar: HTMLElement;
   readonly wipeBtn: HTMLElement;
   readonly clearBtn: HTMLElement;
   readonly uncheckBtn: HTMLElement;
-  render(): void;
   renderRecipes(): void;
   closeSearch(commit: boolean): void;
 }
@@ -28,6 +26,7 @@ export interface ControlsCtx {
 export interface Controls {
   /** Shows or hides the buttons that belong to the current tab (and closes the menu when it has nothing to hold). */
   syncClear(): void;
+  syncLayoutBtn(): void;
   closeMenu(): void;
 }
 
@@ -61,14 +60,6 @@ export function createControls(ctx: ControlsCtx): Controls {
     flipRecipeLayout();
   });
   recipeLayoutBtn.addEventListener('click', flipRecipeLayout);
-  function flipListLayout(): void {
-    if (uiLocked) return;
-    ctx.state.layoutMode = ctx.state.layoutMode === 'grid' ? 'list' : 'grid';
-    try { localStorage.setItem(ctx.LKEY, ctx.state.layoutMode); } catch (e) { /* storage may be blocked */ }
-    syncLayoutBtn(); ctx.render();
-  }
-  layoutBtn.addEventListener('click', flipListLayout);
-  layoutBtnRow.addEventListener('click', flipListLayout);
   syncLayoutBtn();
   const menuBtn = el('menuBtn');
   function openMenu(): void {
@@ -105,5 +96,5 @@ export function createControls(ctx: ControlsCtx): Controls {
     syncLayoutBtn();
   }
 
-  return { syncClear, closeMenu };
+  return { syncClear, syncLayoutBtn, closeMenu };
 }

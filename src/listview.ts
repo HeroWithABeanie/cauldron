@@ -41,6 +41,20 @@ export interface ListView {
   syncDots(): void;
 }
 
+export interface ListLayoutCtx {
+  readonly state: Pick<AppState, 'layoutMode'>;
+  readonly LKEY: string;
+  syncLayoutBtn(): void;
+  render(): void;
+}
+
+export function flipListLayout(ctx: ListLayoutCtx): void {
+  if (uiLocked) return;
+  ctx.state.layoutMode = ctx.state.layoutMode === 'grid' ? 'list' : 'grid';
+  try { localStorage.setItem(ctx.LKEY, ctx.state.layoutMode); } catch (e) { /* storage may be blocked */ }
+  ctx.syncLayoutBtn(); ctx.render();
+}
+
 interface Rel { t: number; l: number; w: number; h: number }
 interface OldRow { a: Rel; rt: number; g: string | undefined; el: HTMLElement; chk: boolean }
 
