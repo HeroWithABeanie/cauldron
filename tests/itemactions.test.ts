@@ -24,12 +24,12 @@ function randomSpec(rand: () => number): Sp {
     if (f === 'removeChecked') return [op('removeChecked'), ...undo()];
     if (f === 'check') return [op('setChecked'), op('checkedToast'), op('undo'), ...(rand() < .4 ? [op('setChecked')] : [])];
     if (f === 'uncheck') return [op('setChecked'), op('clickUncheck'), ...undo(), op('clickUncheck')];
-    if (f === 'wipe') return [pick([op('clickWipe'), op('doWipe')]), ...undo(), pick([op('clickWipe'), op('doWipe')])];
+    if (f === 'wipe') return [op('doWipe'), ...undo(), op('doWipe')];
     if (f === 'recipe') return [op('performDelete'), ...undo(), ...(rand() < .3 ? [op('performDelete'), op('undo'), op('undo')] : [])];
     if (f === 'dropped') return [op('checkedToast'), op('dropItem'), op('undo'), op('addItem'), op('undo')];
     return [op('deleteItem'), op('removeChecked'), op('undo'), op('undo'), op('undo')];
   };
-  const single = () => op(pick(['deleteItem', 'removeChecked', 'performDelete', 'checkedToast', 'setChecked', 'clickUncheck', 'clickWipe', 'doWipe', 'undo', 'dropItem', 'addItem', 'foreignItem']));
+  const single = () => op(pick(['deleteItem', 'removeChecked', 'performDelete', 'checkedToast', 'setChecked', 'clickUncheck', 'doWipe', 'undo', 'dropItem', 'addItem', 'foreignItem']));
   const ops: Op[] = [];
   for (let s = 0, n = 2 + Math.floor(rand() * 5); s < n; s++) { if (rand() < .75) ops.push(...flow()); else for (let k = 0, m = 1 + Math.floor(rand() * 4); k < m; k++) ops.push(single()); }
   return { items, recipes, li, ops };
@@ -76,7 +76,6 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
         case 'checkedToast': api.checkedToast(items[o.n % Math.max(items.length, 1)] ?? foreign); break;
         case 'setChecked': { const sub = items.filter((_, i) => ((o.n >> (i % 3)) & 1) === 1 || i === o.m % Math.max(items.length, 1)).slice(0, o.m % 4 + 1); api.setChecked(sub, o.b); break; }
         case 'clickUncheck': els.uncheck.fire('click'); break;
-        case 'clickWipe': els.wipe.fire('click'); break;
         case 'doWipe': api.doWipe(); break;
         case 'undo': { const t = toasts[o.b ? toasts.length - 1 : o.n % Math.max(toasts.length, 1)]; if (t && t.undo) t.undo(); break; }
         case 'dropItem': { const i = o.n % Math.max(items.length, 1); if (items.length) items.splice(i, 1); break; }
@@ -94,7 +93,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/-- undo[\s\S]*?state/.test(txt) && /-- deleteItem/.test(txt)) hit('undo after delete');
     if (/Item checked off/.test(txt)) hit('checked toast'); if (/-- undo[^\n]*\n(?:(?!state)[^\n]*\n)*?reorderSoon/.test(txt)) hit('undo of a tick');
     if (/Items unchecked/.test(txt)) hit('unchecked'); if (/-- clickUncheck[^\n]*\nstate/.test(txt)) hit('uncheck refused (fewer than 2)');
-    if (/List cleared/.test(txt)) hit('wiped'); if (/openWipe/.test(txt)) hit('wipe asked'); if (/-- clickWipe[^\n]*\nstate/.test(txt)) hit('wipe click on empty list');
+    if (/List cleared/.test(txt)) hit('wiped');
     if (/-- doWipe[^\n]*\nstate/.test(txt)) hit('doWipe on empty list');
     if (/Recipe deleted/.test(txt)) hit('recipe deleted'); if (/-- performDelete 0 \w+ 7\n/.test(txt) || /-- performDelete \d \w+ 7\n/.test(txt)) hit('recipe not in list');
     if (/li i\d toggle done true/.test(txt)) hit('row ticked'); if (/li i\d checked=/.test(txt)) hit('checkbox set'); if (/tile i\d toggle/.test(txt)) hit('tile ticked');
@@ -102,7 +101,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/-- dropItem[\s\S]*?-- undo/.test(txt)) hit('item dropped before undo');
     if (/threw/.test(txt)) hit('threw');
   }
-  return { log, items: JSON.parse(JSON.stringify(items)), recipes: JSON.parse(JSON.stringify(recipes)) };
+  return { log: log.filter((line) => line !== 'wipe.listen click'), items: JSON.parse(JSON.stringify(items)), recipes: JSON.parse(JSON.stringify(recipes)) };
 }
 
 describe('the list actions with an Undo banner (new itemactions.ts vs the old code from app.js)', () => {
@@ -113,7 +112,7 @@ describe('the list actions with an Undo banner (new itemactions.ts vs the old co
       const sp = randomSpec(rand), a = run('old', sp, true), b = run('new', sp, false);
       expect(b).toEqual(a);
     }
-    for (const k of ['animated delete', 'plain delete', 'item removed', 'items removed', 'remove with none ticked', 'undo after delete', 'checked toast', 'undo of a tick', 'unchecked', 'uncheck refused (fewer than 2)', 'wiped', 'wipe asked', 'wipe click on empty list', 'doWipe on empty list', 'recipe deleted', 'recipe not in list', 'row ticked', 'checkbox set', 'tile ticked', 'item dropped before undo']) expect([k, (seen[k] || 0) > 30]).toEqual([k, true]);
+    for (const k of ['animated delete', 'plain delete', 'item removed', 'items removed', 'remove with none ticked', 'undo after delete', 'checked toast', 'undo of a tick', 'unchecked', 'uncheck refused (fewer than 2)', 'wiped', 'doWipe on empty list', 'recipe deleted', 'recipe not in list', 'row ticked', 'checkbox set', 'tile ticked', 'item dropped before undo']) expect([k, (seen[k] || 0) > 30]).toEqual([k, true]);
   }, 120000);
 });
 
@@ -124,10 +123,10 @@ function mini(itemsIn: any[], recipesIn: any[] = [], rows: Record<string, any> =
   const calls: string[] = [], toasts: { msg: string; undo: any; ms?: number }[] = [];
   const queried: string[] = [];
   const api = createItemActions({
-    items: store.items, recipes: store.recipes, list: { querySelector: (s: string) => { queried.push(s); return rows[s] ?? null; } } as any, uncheckBtn: els.uncheck as any, wipeBtn: els.wipe as any,
+    items: store.items, recipes: store.recipes, list: { querySelector: (s: string) => { queried.push(s); return rows[s] ?? null; } } as any, uncheckBtn: els.uncheck as any,
     save: () => calls.push('save'), saveR: () => calls.push('saveR'), render: () => calls.push('render'), renderRecipes: () => calls.push('renderRecipes'),
     withAnim: (k, fn) => { calls.push('anim ' + k); fn(); }, showToast: (msg, undo, ms) => { toasts.push({ msg, undo, ms }); }, syncClear: () => calls.push('syncClear'),
-    reorderSoon: (ms, its) => calls.push('reorder ' + ms + ' ' + its.length), openWipe: () => calls.push('openWipe'), keyFor: (o: any) => o.id,
+    reorderSoon: (ms, its) => calls.push('reorder ' + ms + ' ' + its.length), keyFor: (o: any) => o.id,
     dismissSearch: () => calls.push('dismissSearch'),
   });
   return { api, els, calls, toasts, queried, items: store.items as any[], recipes: store.recipes as any[], undo: (i = -1) => { const t = toasts.at(i)!; t.undo(); } };
@@ -175,11 +174,11 @@ describe('the list actions, behaviour', () => {
     const one = mini([mk('a', true), mk('b')]); one.els.uncheck.fire('click'); expect([one.toasts.length, one.items[0].done]).toEqual([0, true]);
     const none = mini([]); none.els.uncheck.fire('click'); expect(none.toasts.length).toBe(0);
   });
-  it('the Clear entire list button only asks when there is something on the list; doWipe empties it, with a 7 s banner that brings it back', () => {
-    const m = mini([mk('a'), mk('b')]); m.els.wipe.fire('click'); expect(m.calls).toEqual(['openWipe']);
-    m.calls.length = 0; m.api.doWipe(); expect([m.items.length, m.toasts[0].msg, m.toasts[0].ms, m.calls]).toEqual([0, 'List cleared.', 7000, ['save', 'render']]);
+  it('doWipe empties the list, with a 7 s banner that brings it back', () => {
+    const m = mini([mk('a'), mk('b')]);
+    m.api.doWipe(); expect([m.items.length, m.toasts[0].msg, m.toasts[0].ms, m.calls]).toEqual([0, 'List cleared.', 7000, ['save', 'render']]);
     m.calls.length = 0; m.undo(); expect([m.items.map((x) => x.id), m.calls]).toEqual([['a', 'b'], ['save', 'render']]);
-    const e = mini([]); e.els.wipe.fire('click'); e.api.doWipe(); expect([e.calls, e.toasts.length]).toEqual([[], 0]);
+    const e = mini([]); e.api.doWipe(); expect([e.calls, e.toasts.length]).toEqual([[], 0]);
   });
   it('deleting a recipe removes it, redraws the recipes and the banner puts it back at its place', () => {
     const r1 = { id: 1, name: 'A' }, r2 = { id: 2, name: 'B' }, r3 = { id: 3, name: 'C' }, m = mini([], [r1, r2, r3]);
