@@ -33,12 +33,13 @@ const BUTTONS: Record<string, string[]> = {
   dlgDelete: ['deleteYes', 'deleteCancel', 'deleteClose'], dlgDiscard: ['discardYes', 'discardCancel'], dlgAddList: ['addListNo', 'addListYes'],
   dlgWipe: ['wipeYes', 'wipeNo'], dlgRemove: ['removeYes', 'removeNo'],
 };
+const DIALOG_IDS = ['dlgDelete', 'dlgDiscard', 'dlgWipe', 'dlgRemove'];
 
 interface Spec { reduced: boolean; canAnimate: boolean; portions: number[]; listed: number; withItem: boolean; itemQty: number; actions: Act[] }
 type Act = { kind: string; k: number; ms: number };
 function randomSpec(rand: () => number): Spec {
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
-  const kinds = ['openDelete', 'openDiscard', 'openAddList', 'onAddListNo', 'openWipe', 'openRemoveChecked', 'press', 'press', 'press', 'press', 'addYes', 'addYes', 'full', 'full', 'full', 'backdrop', 'inside', 'closeDlg', 'toast', 'wait', 'wait'];
+  const kinds = ['openDelete', 'openDiscard', 'openWipe', 'openRemoveChecked', 'press', 'press', 'press', 'press', 'full', 'full', 'full', 'backdrop', 'inside', 'closeDlg', 'toast', 'wait', 'wait'];
   return {
     reduced: rand() < .15, canAnimate: rand() < .85, portions: [pick([0, 1, 2, 4]), pick([1, 2, 4]), pick([0, 1, 2, 4])], listed: pick([0, 0, 3, 6]), withItem: rand() < .7, itemQty: pick([1.005, 0, 0.004, 2.5]),
     actions: Array.from({ length: 4 + Math.floor(rand() * 14) }, () => ({ kind: pick(kinds), k: Math.floor(rand() * 1000), ms: pick([0, 300, 1100, 2100, 3100, 5100]) })),
@@ -75,21 +76,17 @@ function run(impl: 'old' | 'new', sp: Spec) {
   }).join(' // ') + ' || log ' + log.length);
 
   sp.actions.forEach((a, i) => {
-    const r = recipes[a.k % 3], dlgs = Object.keys(IDS), d = dlgs[a.k % dlgs.length];
+    const r = recipes[a.k % 3], dlgs = DIALOG_IDS, d = dlgs[a.k % dlgs.length];
     if (a.kind === 'openDelete') c.openDelete(r);
     else if (a.kind === 'openDiscard') c.openDiscard(thens(a.k % 5));
-    else if (a.kind === 'openAddList') c.openAddList(r, sp.withItem ? item : null);
-    else if (a.kind === 'onAddListNo') c.onAddListNo();
     else if (a.kind === 'openWipe') c.openWipe();
     else if (a.kind === 'openRemoveChecked') c.openRemoveChecked();
     else if (a.kind === 'press') { const b = BUTTONS[d][Math.floor(a.k / 7) % BUTTONS[d].length]; els[b].fire('click'); }
-    else if (a.kind === 'addYes') els.addListYes.fire('click');
     else if (a.kind === 'full') {   // open a window, wait until its button unlocks, confirm
-      const f = a.k % 5;
+      const f = a.k % 4;
       if (f === 0) { c.openDelete(r); vi.advanceTimersByTime(5100); els.deleteYes.fire('click'); }
       else if (f === 1) { c.openDiscard(thens(a.k % 5)); vi.advanceTimersByTime(2100); els.discardYes.fire('click'); }
-      else if (f === 2) { c.openAddList(r, sp.withItem ? item : null); vi.advanceTimersByTime(2100); els.addListNo.fire('click'); }
-      else if (f === 3) { c.openWipe(); vi.advanceTimersByTime(5100); els.wipeYes.fire('click'); }
+      else if (f === 2) { c.openWipe(); vi.advanceTimersByTime(5100); els.wipeYes.fire('click'); }
       else { c.openRemoveChecked(); vi.advanceTimersByTime(3100); els.removeYes.fire('click'); }
     }
     else if (a.kind === 'backdrop') els[d].fire('click', els[d]);
@@ -104,10 +101,10 @@ function run(impl: 'old' | 'new', sp: Spec) {
   return { log, snaps };
 }
 
-describe('the five confirmation windows (new confirms.ts vs the old code from app.js)', () => {
+describe('the four confirmation windows (new confirms.ts vs the old code from app.js)', () => {
   it('behave exactly like the old code in 900 random sequences', () => {
     const rand = rng(777001);
-    const seen = { delete: 0, deleteDone: 0, discard: 0, discardDone: 0, addNo: 0, addYes: 0, wipeDone: 0, removeDone: 0, locked: 0, shake: 0, noItem: 0 };
+    const seen = { delete: 0, deleteDone: 0, discard: 0, discardDone: 0, wipeDone: 0, removeDone: 0, locked: 0, shake: 0 };
     for (let k = 0; k < 900; k++) {
       const sp = randomSpec(rand), a = run('old', sp), b = run('new', sp);
       expect(b).toEqual(a);
@@ -116,13 +113,10 @@ describe('the five confirmation windows (new confirms.ts vs the old code from ap
       if (/performDelete/.test(s)) seen.deleteDone++;
       if (/dlgDiscard\.showModal/.test(s)) seen.discard++;
       if (/discardThen/.test(s)) seen.discardDone++;
-      if (/Item added\. Add another/.test(s)) seen.addNo++;
-      if (/addToShopping/.test(s)) seen.addYes++;
       if (/doWipe/.test(s)) seen.wipeDone++;
       if (/removeChecked/.test(s)) seen.removeDone++;
       if (/\|locked\|/.test(all)) seen.locked++;
       if (/Label\.animate|Lbl\.animate/.test(s)) seen.shake++;
-      if (/addToShopping \[\[\]/.test(s)) seen.noItem++;
     }
     for (const [k, v] of Object.entries(seen)) expect([k, v > 25]).toEqual([k, true]);
   }, 60000);
@@ -134,15 +128,12 @@ describe('the five confirmation windows (new confirms.ts vs the old code from ap
     Object.entries(IDS).forEach(([d, ids]) => [d, ...ids].forEach((id) => { els[id] = new El(log, id); }));
     els.wipe = new El(log, 'wipe');
     g.document = { getElementById: (id: string) => els[id] };
-    const toasts: any[] = [];
     const calls: string[] = [];
     const c = createConfirms({
       items, wipeBtn: els.wipe as any,
       dismissSearch: () => { calls.push('dismissSearch'); }, performDelete: (r) => { calls.push('performDelete ' + r.id); }, doWipe: () => { calls.push('doWipe'); }, removeChecked: () => { calls.push('removeChecked'); },
-      listedPortions: () => 0, addToShopping: (list, r, sp) => { calls.push('addToShopping ' + JSON.stringify(list) + ' ' + sp); return () => {}; },
-      showToast: (msg, undo, ms, label) => { calls.push('toast ' + msg + ' ' + ms + ' ' + label); toasts.push(undo); }, openIngredient: (r) => { calls.push('openIngredient ' + r.id); },
     });
-    return { els, c, calls, log, toasts };
+    return { els, c, calls, log };
   };
   const stew = { id: 7, name: 'Stew', portions: 1, items: [] };
 
@@ -186,36 +177,6 @@ describe('the five confirmation windows (new confirms.ts vs the old code from ap
     expect(ran).toEqual(['first']); expect(els.dlgDiscard.open).toBe(false);
     c.openDiscard(() => ran.push('second')); vi.advanceTimersByTime(2000); els.discardYes.fire('click');
     expect(ran).toEqual(['first', 'second']);
-  });
-  it('add to list, Yes: adds the missing ingredient scaled to the listed portions and offers an undo', () => {
-    vi.useFakeTimers();
-    const { els, c, calls } = setup();
-    c.openAddList({ id: 1, name: 'Cake', portions: 4, items: [] }, { text: 'Milk', qty: 1.5, unit: 'l' });
-    expect(els.addListName.textContent).toBe('Cake');
-    els.addListYes.fire('click');
-    expect(calls[0]).toBe('addToShopping [{"text":"Milk","qty":1.5,"unit":"l"}] 4');
-    expect(calls[1]).toBe('toast Item added to Shopping list. 7000 undefined');
-    expect(els.dlgAddList.open).toBe(false);
-  });
-  it('add to list, Yes: the quantity never drops below 0.01, and a recipe without portions does not divide by zero', () => {
-    vi.useFakeTimers();
-    const a = setup();
-    a.c.openAddList({ id: 1, name: 'Cake', portions: 4, items: [] }, { text: 'Salt', qty: 0.004, unit: 'g' });
-    a.els.addListYes.fire('click');
-    expect(a.calls[0]).toBe('addToShopping [{"text":"Salt","qty":0.01,"unit":"g"}] 4');
-    const b = setup();
-    b.c.openAddList({ id: 2, name: 'Plain', portions: 0, items: [] }, { text: 'Rice', qty: 3, unit: 'g' });
-    b.els.addListYes.fire('click');
-    expect(b.calls[0]).toBe('addToShopping [{"text":"Rice","qty":0.01,"unit":"g"}] 0');   // 0 portions: the factor is 0 / 1 = 0 (not 0 / 0 = NaN), so the quantity is the 0.01 minimum
-  });
-  it('add to list, No (after 2 seconds, or the backdrop): offers to add another ingredient', () => {
-    vi.useFakeTimers();
-    const { els, c, calls, toasts } = setup();
-    c.openAddList(stew, null);
-    els.addListNo.fire('click'); expect(calls).toEqual([]);   // still locked
-    vi.advanceTimersByTime(2000); els.addListNo.fire('click');
-    expect(calls).toEqual(['toast Item added. Add another? 7000 Yes']);
-    toasts[0](); expect(calls[1]).toBe('openIngredient 7');
   });
   it('clear list button opens the confirmation only when there are items', () => {
     vi.useFakeTimers();

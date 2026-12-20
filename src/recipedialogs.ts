@@ -2,6 +2,7 @@
 // "Change name / portions", plus addToShopping, which puts ingredients on the list and gives back the undo. The code is what used
 // to be in app.js. items is the one shared list array (it is only ever changed in place), so it comes in as it is.
 import * as store from './store';
+import { timedConfirm } from './timedconfirm';
 import { uid, fullName } from './names';
 import { unitLabel, convertQty, scaleQty } from './units';
 import { nameFrag } from './ui';
@@ -21,8 +22,6 @@ export interface RecipeDialogsCtx {
   dismissSearch(): void;
   /** Asks "Discard changes?"; `then` runs when it is confirmed. */
   openDiscard(then: () => void): void;
-  /** The "add to the Shopping list?" question after an ingredient was added to a recipe that is already on the list. */
-  openAddList(r: Recipe, item: RecipeItem | null): void;
   ensureOpt(sel: HTMLSelectElement, v: unknown): void;
   linkedToRecipe(r: Recipe): boolean;
   listedPortions(r: Recipe): number;
@@ -42,6 +41,9 @@ export interface RecipeDialogs {
   openChange(r: Recipe): void;
   /** What Esc / a swipe down runs for the Change window: ask first when something was changed. */
   requestCloseChange(): void;
+  openAddList(r: Recipe, item: RecipeItem | null): void;
+  /** The "No" answer of the add-to-list window; also what closing that window any other way means. */
+  onAddListNo(): void;
   /** Puts ingredients on the Shopping list (merging with what is there); returns the function that undoes it. */
   addToShopping(list: NewItem[], src: Recipe | null, sp: number, partial?: boolean): () => void;
 }
@@ -129,7 +131,7 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
     ingQty.value = ''; ingUnit.value = 'pcs'; ingName.value = ''; ingCat.value = ''; ingBrand.value = '';
     recipeSuggest.hide();
     dlg.close();
-    if (ctx.linkedToRecipe(r)) ctx.openAddList(r, added);
+    if (ctx.linkedToRecipe(r)) openAddList(r, added);
     else ctx.showToast('Item added. Add another?', function () { openIngredient(r); }, 7000, 'Yes');
   });
 
@@ -271,5 +273,39 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
   });
   shopPortions.addEventListener('change', renderPreviewQty);
 
-  return { openIngredient: openIngredient, openShop: openShop, openChange: openChange, requestCloseChange: requestCloseChange, addToShopping: addToShopping };
+  // ---- Add the new ingredient to the Shopping list too? (its "No" button is the locked one) ----
+  const dlgAddList = el('dlgAddList') as HTMLDialogElement,
+    addListNo = el('addListNo'),
+    addListFill = el('addListFill'),
+    addListLbl = el('addListLbl');
+  let addListTarget: Recipe | null = null, addListItem: RecipeItem | null = null;
+  const addConfirm = timedConfirm(dlgAddList, addListNo, addListFill, addListLbl, 'No', 2);
+  function openAddList(r: Recipe, item: RecipeItem | null): void {
+    addListTarget = r; addListItem = item;
+    el('addListName').textContent = r.name;
+    el('addListPortions').textContent = 'up to ' + r.portions + (r.portions === 1 ? ' portion' : ' portions');
+    addConfirm.open();
+  }
+  function onAddListNo(): void {
+    if (!addListTarget) return;
+    if (addConfirm.locked()) return;
+    const r = addListTarget; addListTarget = null;
+    dlgAddList.close();
+    ctx.showToast('Item added. Add another?', function () { openIngredient(r); }, 7000, 'Yes');
+  }
+  addListNo.addEventListener('click', onAddListNo);
+  dlgAddList.addEventListener('click', function (ev) { if (ev.target === dlgAddList) onAddListNo(); });
+  el('addListYes').addEventListener('click', function () {
+    if (!addListTarget) return;
+    const r = addListTarget; addListTarget = null;
+    dlgAddList.close();
+    const sp = ctx.listedPortions(r) || r.portions, fac = sp / (r.portions || 1);
+    const missing = addListItem ? [addListItem] : [];
+    const undo = addToShopping(missing.map(function (it) {
+      return { text: it.text, qty: Math.max(0.01, Math.round(it.qty * fac * 100) / 100), unit: it.unit, cat: it.cat, brand: it.brand };
+    }), r, sp, true);
+    ctx.showToast('Item added to Shopping list.', undo, 7000);
+  });
+
+  return { openIngredient: openIngredient, openShop: openShop, openChange: openChange, requestCloseChange: requestCloseChange, openAddList: openAddList, onAddListNo: onAddListNo, addToShopping: addToShopping };
 }
