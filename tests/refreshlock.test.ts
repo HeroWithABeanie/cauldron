@@ -22,7 +22,7 @@ const calls = (log: string[]) => ({ closeOpenSwipe: () => { log.push('closeOpenS
 
 // ---- explicit behaviour (no old code involved) ----
 describe('createRefreshLock', () => {
-  const SEL = '.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutToggle,#toastUndo';
+  const SEL = '.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutSwitch,#toastUndo';
   it('touches nothing when it is created', () => {
     const p = fakePage(2, [false, false]);
     createRefreshLock(calls(p.log));
@@ -46,7 +46,7 @@ describe('createRefreshLock', () => {
     const p = fakePage(0, []);
     createRefreshLock(calls(p.log))(true);
     expect(p.asked).toEqual([SEL]);
-    expect(SEL.split(',')).toEqual(['.sort', '#list', '#recipes', '.syncfoot', '#menu', '#menuBtn', '#layoutToggle', '#toastUndo']);
+    expect(SEL.split(',')).toEqual(['.sort', '#list', '#recipes', '.syncfoot', '#menu', '#menuBtn', '#layoutSwitch', '#toastUndo']);
   });
   it('looks the elements up again on every call (the page may have changed in between)', () => {
     const p = fakePage(1, [false]);

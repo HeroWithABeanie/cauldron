@@ -215,11 +215,12 @@ import type { Item, Recipe } from './types';
   const controlsCtx:ControlsCtx={items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,closeSearch:search.close};
   controls=createControls(controlsCtx);
   const recipeLayoutCtx:RecipeLayoutCtx={state:state,RLKEY:RLKEY,syncLayoutBtn:controls.syncLayoutBtn,renderRecipes:recipeView.renderRecipes};
-  const recipeLayoutToggle=byId('layoutToggle');
-  recipeLayoutToggle.addEventListener('click',function(){recipeLayoutToggle.classList.add('pressed');setTimeout(function(){recipeLayoutToggle.classList.remove('pressed');},125);flipRecipeLayout(recipeLayoutCtx);});
-  byId('recipeLayoutBtn').addEventListener('click',function(){flipRecipeLayout(recipeLayoutCtx);});
   const listLayoutCtx:ListLayoutCtx={state:state,LKEY:LKEY,syncLayoutBtn:controls.syncLayoutBtn,render:listView.render};
-  byId('layoutBtn').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
+  byId('layoutSwitch').addEventListener('click',function(){
+    if(state.currentView==='recipes')flipRecipeLayout(recipeLayoutCtx);
+    else flipListLayout(listLayoutCtx);
+  });
+  byId('recipeLayoutBtn').addEventListener('click',function(){flipRecipeLayout(recipeLayoutCtx);});
   byId('layoutBtnRow').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
   const tabsCtx:TabsCtx={state:state,syncClear:controls.syncClear,updateRow:search.updateRow,closeSearch:search.close,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon};
   createTabs(tabsCtx);
