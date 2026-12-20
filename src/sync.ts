@@ -4,7 +4,7 @@ import * as store from "./store";
 import type { Kind, KnownEntry } from "./types";
 import { openHistory, checkNotes } from "./patchnotes";
 import { syncStatus, type SyncKind } from "./syncstatus";
-import { authErrorMessage, errorCode, errorMessage, isOfflineError } from "./syncerrors";
+import { authErrorMessage, errorCode, errorMessage, isOfflineError, offlineError } from "./syncerrors";
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, writeBatch, getDocFromServer, getDocsFromServer, waitForPendingWrites, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -132,28 +132,27 @@ function stampSync() {
   if (n > lastSync) { lastSync = n; try { localStorage.setItem(LSK, String(n)); } catch (e) {} }
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const offlineErr = () => { const e: Error & { offline?: boolean } = new Error('offline'); e.offline = true; return e; };
 
 // Pull to refresh: send what is waiting, fetch the current data from the server and report whether anything changed.
 // Changes found are applied by the listeners below, like any other update from the server.
 export async function refresh(): Promise<{ changed: boolean }> {
-  if (!auth.currentUser || !navigator.onLine) throw offlineErr();
+  if (!auth.currentUser || !navigator.onLine) throw offlineError();
   if (!started) {
     try { await startSync(); } catch (e) {
-      if (!navigator.onLine || isOfflineError(e)) throw offlineErr();
+      if (!navigator.onLine || isOfflineError(e)) throw offlineError();
       throw e;
     }
-    if (!started) throw offlineErr();
+    if (!started) throw offlineError();
   }
   const before = syncChanges;
   KINDS.forEach((k) => flush(k));
   try {
     await Promise.race([
       Promise.all(([waitForPendingWrites(db)] as Promise<unknown>[]).concat(KINDS.map((k) => getDocsFromServer(colRef(k))))),
-      sleep(8000).then(() => { throw offlineErr(); })
+      sleep(8000).then(() => { throw offlineError(); })
     ]);
   } catch (e) {
-    if (!navigator.onLine || isOfflineError(e)) throw offlineErr();
+    if (!navigator.onLine || isOfflineError(e)) throw offlineError();
     throw e;
   }
   await sleep(300);               // let the listeners apply what arrived
@@ -183,7 +182,7 @@ function listen(kind: Kind) {
     if (!snap.metadata.fromCache) { setStat('ok'); if (!lastSync) stampSync(); }
     if (!st.ready) { st.ready = true; flush(kind); }
     else if (st.repair.size) schedule(kind);
-  }, (err) => { console.error('sync listener', err); setStat('error', kind + ': ' + errorMessage(err)); });
+  }, fail(kind));
 }
 
 // One-time conversion of the old whole-list documents. Returns false when we are offline and cannot tell yet.
@@ -235,7 +234,7 @@ function purge() {          // forget deletion markers older than 30 days
     dead.forEach((e) => state[k].known.delete(e[0]));
     if (dead.length) saveShadow(k);
   });
-  Promise.all(jobs).catch((e) => console.error('purge', e));
+  Promise.all(jobs).catch(fail('purge'));
 }
 
 function stopSync() {

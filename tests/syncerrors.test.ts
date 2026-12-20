@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { authErrorMessage, errorMessage, isOfflineError, refreshErrorMessage } from '../src/syncerrors';
+import { authErrorMessage, errorMessage, isOfflineError, offlineError, refreshErrorMessage } from '../src/syncerrors';
 
 describe('authErrorMessage', () => {
   it('keeps credential failures generic', () => {
@@ -41,6 +41,18 @@ describe('isOfflineError', () => {
   });
   it('does not classify permission failures as offline', () => {
     expect(isOfflineError({ code: 'permission-denied' })).toBe(false);
+  });
+});
+
+describe('offlineError', () => {
+  it('creates an Error that is recognized as offline', () => {
+    const e = offlineError();
+    expect(e).toBeInstanceOf(Error);
+    expect(e.message).toBe('offline');
+    expect(isOfflineError(e)).toBe(true);
+  });
+  it('produces the offline refresh caption', () => {
+    expect(refreshErrorMessage(offlineError())).toBe('Offline · showing saved copy');
   });
 });
 
