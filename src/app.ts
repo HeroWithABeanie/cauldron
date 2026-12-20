@@ -63,12 +63,11 @@ import type { Item, Recipe, RecipeItem } from './types';
   window.addEventListener('resize',fitAll);
   // The Shopping list on screen (drawing, tick animation) lives in listview.ts; it reads this state through getters.
   var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
-    sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,checkedToast:checkedToast,openDesc:openDesc,openRelink:openRelink,deleteItem:deleteItem});
+    sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,openDesc:openDesc,openRelink:openRelink});
   createListSort({state:state,list:list,render:listView.render});
-  // Late-bound wrappers (deleteItem, checkedToast, openDesc, openRelink, openShop, openRecipeEdit, openDiscard, syncClear):
+  // Late-bound wrappers (openDesc, openRelink, openShop, openRecipeEdit, openDiscard, syncClear):
   // the module they call is created after the context object that needs it, and the modules need each other in a circle, so no creation order avoids them.
   // They are only called once every module exists (the start-up check proves that), never while a module is being created.
-  function deleteItem(it:Item,anim?:boolean){itemActions.deleteItem(it,anim);}
   initSwipe();
 
   var adding=createAdding({items:items,itemHistory:itemHistory,history:historyService,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:listView.render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc});
@@ -177,7 +176,8 @@ import type { Item, Recipe, RecipeItem } from './types';
   var uncheckBtn=byId('uncheck');
   var wipeBtn=byId('wipe');
   var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,dismissSearch:dismissSearch,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:listView.reorderSoon,keyFor:keyFor});
-  function checkedToast(it:Item){itemActions.checkedToast(it);}
+  list.addEventListener('itemdelete',function(ev){var e=ev as CustomEvent<{it:Item;anim?:boolean}>;itemActions.deleteItem(e.detail.it,e.detail.anim);});
+  list.addEventListener('itemchecked',function(ev){itemActions.checkedToast((ev as CustomEvent<Item>).detail);});
 
   // The four confirmation windows (delete recipe, discard changes, clear list, remove checked) live in confirms.ts.
   var confirms=createConfirms({items:items,wipeBtn:wipeBtn,dismissSearch:dismissSearch,performDelete:itemActions.performDelete,doWipe:itemActions.doWipe,removeChecked:itemActions.removeChecked});
