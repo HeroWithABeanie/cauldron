@@ -65,7 +65,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
     sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter});
   createListSort({state:state,list:list,render:listView.render});
-  // Late-bound wrappers (openDesc, openShop, openRecipeEdit, openDiscard, syncClear):
+  // Late-bound wrappers (openDesc, openRecipeEdit, openDiscard, syncClear):
   // the module they call is created after the context object that needs it, and the modules need each other in a circle, so no creation order avoids them.
   // They are only called once every module exists (the start-up check proves that), never while a module is being created.
   initSwipe();
@@ -89,7 +89,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   watchGridWidth([list,recipesEl],function(){fitAll();fitRTiles();});
   // The Recipes tab (cards or tiles, swipe to add to the Shopping list) and the recipe window live in recipeview.ts; it reads this state through getters.
   var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},state:state,
-    sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:listView.render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openShop:openShop,openRecipeEdit:openRecipeEdit,showToast:showToast});
+    sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:listView.render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openRecipeEdit:openRecipeEdit,showToast:showToast});
   dlgView.addEventListener('click',function(ev){if(ev.target===dlgView)dlgView.close();});
   byId('viewClose').addEventListener('click',function(){dlgView.close();});
   pressFlash(byId('vAdd'),function(){var vt=recipeView.getTarget();if(vt)recipeDialogs.openIngredient(vt);});
@@ -110,7 +110,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
   var recipeDialogs=createRecipeDialogs({items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
-  function openShop(r:Recipe){recipeDialogs.openShop(r);}
+  recipesEl.addEventListener('recipeshop',function(ev){recipeDialogs.openShop((ev as CustomEvent<Recipe>).detail);});
 
   var dlgItem=byId<HTMLDialogElement>('dlgItem');
   byId('openItem').addEventListener('click',function(){
