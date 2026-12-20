@@ -117,7 +117,7 @@ function setupPull(sc: HTMLElement, o: PullOptions): void {
 
 // While a manual refresh runs, everything except the tabs, the add buttons and search is locked (inert also
 // blocks keyboard use). Items, recipes, sort chips, layout buttons, the menu, the footer and Undo wait.
-const LOCK_SEL = '.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutToggle,#toastUndo';
+const LOCK_SEL = '.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutSwitch,#toastUndo';
 
 /** What the lock needs from the app: closing the open swipe row and the open menu when the lock goes on. */
 export interface RefreshLockCtx {

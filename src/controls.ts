@@ -1,4 +1,4 @@
-// The buttons around the lists: the two layout switches (Shopping list rows/tiles, Recipes cards/tiles), the "..." menu with its
+// The buttons around the lists: the unified vertical layout switch (Shopping list rows/tiles, Recipes cards/tiles), the "..." menu with its
 // Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the current tab. The code is the code that used to
 // be in app.js (step 1c-6b); only the typing is new.
 import { closeMenu as closeMenuElement } from './menu';
@@ -30,19 +30,20 @@ export function createControls(ctx: ControlsCtx): Controls {
   const items = ctx.items, recipes = ctx.recipes, fabbar = ctx.fabbar, wipeBtn = ctx.wipeBtn, clearBtn = ctx.clearBtn, uncheckBtn = ctx.uncheckBtn;
   const el = function (id: string): HTMLElement { return document.getElementById(id) as HTMLElement; };
 
-  const layoutBtn = el('layoutBtn'), layoutBtnRow = el('layoutBtnRow'), layoutToggle = el('layoutToggle'), recipeLayoutBtn = el('recipeLayoutBtn');
+  const layoutSwitch = el('layoutSwitch'), layoutBtnRow = el('layoutBtnRow'), recipeLayoutBtn = el('recipeLayoutBtn');
   function syncLayoutBtn(): void {
-    const g = ctx.state.layoutMode === 'grid';
-    [layoutBtn, layoutBtnRow].forEach(function (b) {
-      b.classList.toggle('grid', g);
-      b.setAttribute('aria-checked', g ? 'true' : 'false');
-    });
-    const t = ctx.state.recipeLayout === 'tile', lbl = t ? 'Switch to list layout' : 'Switch to tile layout';
-    layoutToggle.classList.toggle('tiles', t);
-    layoutToggle.setAttribute('aria-checked', t ? 'true' : 'false');
-    layoutToggle.setAttribute('aria-label', lbl); layoutToggle.title = lbl;
-    recipeLayoutBtn.classList.toggle('grid', t);
-    recipeLayoutBtn.setAttribute('aria-checked', t ? 'true' : 'false');
+    const onList = ctx.state.currentView === 'list';
+    const active = onList ? ctx.state.layoutMode === 'grid' : ctx.state.recipeLayout === 'tile';
+    layoutSwitch.classList.toggle('grid', active);
+    layoutSwitch.setAttribute('aria-checked', active ? 'true' : 'false');
+    const lbl = onList
+      ? (active ? 'Switch to list layout' : 'Switch to grid layout')
+      : (active ? 'Switch to card layout' : 'Switch to tile layout');
+    layoutSwitch.setAttribute('aria-label', lbl); layoutSwitch.title = lbl;
+    layoutBtnRow.classList.toggle('grid', ctx.state.layoutMode === 'grid');
+    layoutBtnRow.setAttribute('aria-checked', ctx.state.layoutMode === 'grid' ? 'true' : 'false');
+    recipeLayoutBtn.classList.toggle('grid', ctx.state.recipeLayout === 'tile');
+    recipeLayoutBtn.setAttribute('aria-checked', ctx.state.recipeLayout === 'tile' ? 'true' : 'false');
   }
   syncLayoutBtn();
   const menuBtn = el('menuBtn');
@@ -70,7 +71,7 @@ export function createControls(ctx: ControlsCtx): Controls {
     clearBtn.hidden = !onList || n < 1;
     uncheckBtn.hidden = !onList || n < 2;
     menuBtn.hidden = !onList || !items.length;
-    layoutToggle.hidden = onList || !recipes.length;
+    layoutSwitch.hidden = !has;
     recipeLayoutBtn.hidden = !recipes.length;
     if (!onList) closeMenu();
     el('menuSep').hidden = !onList || !items.length;

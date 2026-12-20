@@ -197,7 +197,10 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabbar .actions>button{flex:none;pointer-events:auto}
 .fabcol{position:relative;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 .fabcol>*{pointer-events:auto}
-.fabmenu{position:absolute;right:0;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom right;opacity:0;visibility:hidden;transform:scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
+.fabrow{display:flex;flex-direction:row;align-items:center;gap:10px;pointer-events:none}
+.fabrow>*{pointer-events:auto}
+.menuwrap{position:relative;pointer-events:auto}
+.fabmenu{position:absolute;left:0;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom left;opacity:0;visibility:hidden;transform:scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
 .fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:none}
 .mi{--press:.97;display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font-weight:600;font-size:.95rem;text-align:left}
 .mi svg{flex:none;width:20px;height:20px;color:var(--muted)}
@@ -212,6 +215,10 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .lswitch:not(.grid) .lic1,.lswitch.grid .lic2{color:var(--accent-ink)}
 @media (prefers-reduced-motion:reduce){.fabmenu,.lthumb,.lic{transition:none}}
 .lswitch[hidden]{display:none}
+.lswitch-v{flex-direction:column;width:50px;height:106px;margin:0;padding:0}
+.lswitch-v .lthumb{top:2px;bottom:auto;left:2px;right:2px;width:auto;height:calc(50% - 2px)}
+.lswitch-v.grid .lthumb{transform:translateY(100%)}
+.lswitch-v .lic svg{width:24px;height:24px}
 .sort .lswitch{display:none;flex:none;width:76px;height:auto;margin:0 0 0 auto;align-self:stretch}
 .sort .lic svg{width:20px;height:20px}
 .fabbar #openItem{position:relative;z-index:2}
@@ -626,15 +633,6 @@ li.sw .swdel svg{width:18px;height:18px}
 .rsub{flex:none;display:block}
 @media (prefers-reduced-motion:reduce){.rtile{transition:none}}
 
-/* layout toggle: replaces the menu button in Recipes; shows the layout you will switch to */
-#layoutToggle{width:53px;height:53px;transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .125s ease,color .125s ease}
-#layoutToggle svg{grid-area:1/1;transition:transform .4s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
-#layoutToggle .il{opacity:0;transform:rotate(-90deg) scale(.5)}
-#layoutToggle.tiles .ig{opacity:0;transform:rotate(90deg) scale(.5)}
-#layoutToggle.tiles .il{opacity:1;transform:none}
-#layoutToggle.pressed{background:var(--accent);color:var(--accent-ink)}
-@media (prefers-reduced-motion:reduce){#layoutToggle svg{transition:none}}
-
 /* pull to refresh */
 .views>section{position:relative}
 .scroller{overscroll-behavior-y:contain}
@@ -658,9 +656,9 @@ li.sw .swdel svg{width:18px;height:18px}
 .cfactions>button{flex:none;width:100%;padding:13px 18px}
 #dlgConflict .unlinkmsg{margin-bottom:10px}
 #dlgRenUnl .unlinkmsg{margin-bottom:14px}
-.animlock .sort .chip,.animlock #layoutToggle,.animlock #layoutBtn,.animlock #layoutBtnRow,.animlock #recipeLayoutBtn,.animlock .searchbtn{pointer-events:none;opacity:.5}
-.sort .chip,#layoutToggle,#layoutBtn,#layoutBtnRow,#recipeLayoutBtn,.searchbtn{transition:opacity .2s ease}
-.ptrlock .sort .chip,.ptrlock #layoutToggle,.ptrlock #layoutBtn,.ptrlock #layoutBtnRow,.ptrlock #recipeLayoutBtn{opacity:.5}
+.animlock .sort .chip,.animlock #layoutSwitch,.animlock #layoutBtnRow,.animlock #recipeLayoutBtn,.animlock .searchbtn{pointer-events:none;opacity:.5}
+.sort .chip,#layoutSwitch,#layoutBtnRow,#recipeLayoutBtn,.searchbtn{transition:opacity .2s ease}
+.ptrlock .sort .chip,.ptrlock #layoutSwitch,.ptrlock #layoutBtnRow,.ptrlock #recipeLayoutBtn{opacity:.5}
 /* Add item window: full size, never shrunk to the space above the keyboard */
 #dlgItem,#dlg,#dlgEdit,#dlgRecipeEdit{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px));overflow:visible}
 /* name field: clear button inside the field (only while something is typed), suggestions scroll when they reach the screen edge */
@@ -702,7 +700,7 @@ svg .lns{transform-box:fill-box;transform-origin:left center}
 @media (hover:hover) and (pointer:fine){
   .sort .lswitch{display:flex}
   .sort .lswitch[hidden]{display:none}
-  #menu .msep,#menu .lswitch,#layoutToggle{display:none!important}
+  #menu .msep,#layoutSwitch{display:none!important}
   ul.grid,.rgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 

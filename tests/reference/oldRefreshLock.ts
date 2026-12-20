@@ -4,7 +4,7 @@
 // the destructuring line, the return line and the closing brace.
 export function oldRefreshLock(env: { closeOpenSwipe: () => void; closeMenu: () => void }): (on: boolean) => void {
   const closeOpenSwipe = env.closeOpenSwipe, closeMenu = env.closeMenu;
-  var LOCK_SEL='.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutToggle,#toastUndo';
+  var LOCK_SEL='.sort,#list,#recipes,.syncfoot,#menu,#menuBtn,#layoutSwitch,#toastUndo';
   function setRefreshLock(on:boolean){
     document.documentElement.classList.toggle('ptrlock',on);
     if(on){closeOpenSwipe();closeMenu();}
