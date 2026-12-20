@@ -32,7 +32,6 @@ export interface RecipeViewCtx {
   syncClear(): void;
   dismissSearch(): void;
   enableDrag(grip: HTMLElement, li: HTMLElement, ul: HTMLElement, r: Recipe): void;
-  openShop(r: Recipe): void;
   openRecipeEdit(r: Recipe, it: RecipeItem): void;
   showToast(msg: string, undo: () => void): void;
 }
@@ -63,13 +62,17 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
   const recipesEl = ctx.recipesEl, dlgView = ctx.dlgView, viewList = ctx.viewList;
   let viewTarget: Recipe | null = null;
 
+  function requestShop(r: Recipe): void {
+    recipesEl.dispatchEvent(new CustomEvent('recipeshop', { detail: r }));
+  }
+
   // ---- Swipe a recipe left to add it to the Shopping list (same gesture as swipe-to-delete, but filled accent colour) ----
   function addSwipe(host: HTMLElement, tin: HTMLElement, r: Recipe, mount: HTMLElement, isTile: boolean): TileSwipe | null {
     if (!r.items.length) return null;
     const act = document.createElement('button'); act.type = 'button'; act.className = 'tact add'; act.tabIndex = -1;
     act.setAttribute('aria-label', 'Add ' + r.name + ' to shopping list'); act.innerHTML = CART_SVG;
     host.appendChild(act);
-    const sw = tileSwipe(host, act, tin, function () { ctx.openShop(r); }, function () {}, { keep: true, onHop: popList, onArm: spinPlus, lock: isTile ? 0 : .15, size: isTile ? 0 : .25, commit: isTile ? 0 : .55 });
+    const sw = tileSwipe(host, act, tin, function () { requestShop(r); }, function () {}, { keep: true, onHop: popList, onArm: spinPlus, lock: isTile ? 0 : .15, size: isTile ? 0 : .25, commit: isTile ? 0 : .55 });
     // mouse and trackpad do not swipe: a button shows on hover instead
     const hb = document.createElement('button'); hb.type = 'button'; hb.className = isTile ? 'tdel add' : 'radd';
     hb.setAttribute('aria-label', 'Add ' + r.name + ' to shopping list'); hb.title = 'Add to shopping list'; hb.innerHTML = CART_SVG;
@@ -78,7 +81,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       if (hb.classList.contains('busy')) return;
       hb.classList.add('busy');
       popList(hb.firstChild as HTMLElement); spinPlus(hb.firstChild as HTMLElement);
-      setTimeout(function () { hb.classList.remove('busy'); ctx.openShop(r); }, 350);
+      setTimeout(function () { hb.classList.remove('busy'); requestShop(r); }, 350);
     });
     if (isTile) {
       const zone = document.createElement('div'); zone.className = 'tzone';

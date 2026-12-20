@@ -56,6 +56,7 @@ class N {
   }
   setAttribute(k: string, v: string) { this.attrs[k] = v; }
   addEventListener(t: string, f: (e: any) => void) { (this.listeners[t] = this.listeners[t] || []).push(f); }
+  dispatchEvent(ev: { type: string; detail?: any }) { (this.listeners[ev.type] || []).slice().forEach((f) => f(ev)); return true; }
   fire(t: string, e: any = {}) { (this.listeners[t] || []).slice().forEach((f) => f({ preventDefault() {}, stopPropagation() {}, target: this, ...e })); }
   focus(o?: unknown) { this.w.log.push(this.label + '.focus ' + JSON.stringify(o)); }
   blur() {}
@@ -154,6 +155,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
     openShop: (r: any) => { w.log.push('openShop ' + r.id); }, openRecipeEdit: (r: any, it: any) => { w.log.push('openRecipeEdit ' + r.id + ' ' + it.text); },
     showToast: (msg: string, undo: () => void) => { w.log.push('showToast ' + msg); toasts.push(undo); },
   };
+  recipesEl.addEventListener('recipeshop', (ev: any) => fn.openShop(ev.detail));
   let renderRecipes: () => void, getTarget: () => any, fitView: () => void;
   if (impl === 'old') { const o = makeOldRecipeView({ recipesEl, dlgView, viewList, recipes, items, recipeLayout: sp.layout, rsort: sp.rsort, query: sp.query }, fn); renderRecipes = o.renderRecipes; getTarget = o.getTarget; fitView = o.fitView; }
   else {
