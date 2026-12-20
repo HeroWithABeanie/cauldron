@@ -2,10 +2,12 @@
 // clear the whole list and remove the checked items. The first, third (its "No" button), fourth and fifth keep their button
 // locked for a few seconds (timedConfirm); each also closes on its Cancel / No button and when its backdrop is clicked.
 import { timedConfirm } from './timedconfirm';
-import type { Recipe, RecipeItem } from './types';
+import type { Item, Recipe, RecipeItem } from './types';
 
 /** What the windows need from the app: the actions that follow a confirmation, and the helpers the "add to list" window uses. */
 export interface ConfirmsCtx {
+  readonly items: Item[];
+  readonly wipeBtn: HTMLElement;
   dismissSearch(): void;
   performDelete(r: Recipe): void;
   doWipe(): void;
@@ -119,6 +121,7 @@ export function createConfirms(ctx: ConfirmsCtx): Confirms {
   function openWipe(): void {
     wipeConfirm.open();
   }
+  ctx.wipeBtn.addEventListener('click', function () { if (ctx.items.length) openWipe(); });
   wipeYes.addEventListener('click', function () {
     if (wipeConfirm.locked()) return;
     dlgWipe.close();

@@ -10,9 +10,8 @@ export interface ItemActionsCtx {
   readonly recipes: Recipe[];
   /** The Shopping list's element; ticked rows and tiles are updated in it directly. */
   readonly list: HTMLElement;
-  /** The "Uncheck all" and "Clear entire list" buttons of the menu. */
+  /** The "Uncheck all" button of the menu. */
   readonly uncheckBtn: HTMLElement;
-  readonly wipeBtn: HTMLElement;
   save(): void;
   saveR(): void;
   render(): void;
@@ -24,8 +23,6 @@ export interface ItemActionsCtx {
   showToast(msg: string, undo?: (() => void) | null, ms?: number): void;
   syncClear(): void;
   reorderSoon(ms: number, its: Item[]): void;
-  /** Asks "Clear entire list?"; the answer comes back as doWipe. */
-  openWipe(): void;
   keyFor(o: object): number | string;
 }
 
@@ -40,7 +37,7 @@ export interface ItemActions {
 }
 
 export function createItemActions(ctx: ItemActionsCtx): ItemActions {
-  const items = ctx.items, recipes = ctx.recipes, list = ctx.list, uncheckBtn = ctx.uncheckBtn, wipeBtn = ctx.wipeBtn;
+  const items = ctx.items, recipes = ctx.recipes, list = ctx.list, uncheckBtn = ctx.uncheckBtn;
   const save = ctx.save, saveR = ctx.saveR, render = ctx.render, renderRecipes = ctx.renderRecipes, withAnim = ctx.withAnim, showToast = ctx.showToast;
 
   function deleteItem(it: Item, anim?: boolean): void {
@@ -99,7 +96,6 @@ export function createItemActions(ctx: ItemActionsCtx): ItemActions {
     setChecked(was, false);
     showToast('Items unchecked.', function () { setChecked(was, true); }, 7000);
   });
-  wipeBtn.addEventListener('click', function () { if (items.length) ctx.openWipe(); });
   function doWipe(): void {
     if (!items.length) return;
     const all = items.slice();

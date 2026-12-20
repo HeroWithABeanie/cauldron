@@ -51,11 +51,13 @@ function run(impl: 'old' | 'new', sp: Spec) {
   g.window = { matchMedia: (q: string) => ({ matches: q.includes('reduce') ? sp.reduced : false }) };
   const els: Record<string, El> = {};
   Object.entries(IDS).forEach(([d, ids]) => [d, ...ids].forEach((id) => { els[id] = new El(log, id); els[id].canAnimate = sp.canAnimate; }));
+  els.wipe = new El(log, 'wipe'); els.wipe.canAnimate = sp.canAnimate;
   g.document = { getElementById: (id: string) => els[id] || null };
   const toasts: (() => void)[] = [];
   const recipes = [{ id: 1, name: 'Stew', portions: sp.portions[0], items: [] }, { id: 2, name: 'Cake', portions: sp.portions[1], items: [] }, { id: 3, name: 'Soup', portions: sp.portions[2], items: [] }];
   const item = { text: 'Milk', qty: sp.itemQty, unit: 'l', cat: 'Dairy', brand: 'Arla' };
   const fn = {
+    items: [] as any[], wipeBtn: els.wipe,
     dismissSearch: () => { log.push('dismissSearch'); }, performDelete: (r: any) => { log.push('performDelete ' + r.id); }, doWipe: () => { log.push('doWipe'); }, removeChecked: () => { log.push('removeChecked'); },
     listedPortions: (r: any) => { log.push('listedPortions ' + r.id); return sp.listed; },
     addToShopping: (list: any, r: any, s: number, partial: boolean) => { log.push('addToShopping ' + JSON.stringify([list, r.id, s, partial])); return () => { log.push('shopUndo'); }; },
@@ -126,14 +128,16 @@ describe('the five confirmation windows (new confirms.ts vs the old code from ap
   }, 60000);
 
   // ---- readable examples (all with the new code) ----
-  const setup = (reduced = true) => {
+  const setup = (reduced = true, items: any[] = []) => {
     const log: string[] = [], els: Record<string, El> = {};
     g.window = { matchMedia: () => ({ matches: reduced }) };
     Object.entries(IDS).forEach(([d, ids]) => [d, ...ids].forEach((id) => { els[id] = new El(log, id); }));
+    els.wipe = new El(log, 'wipe');
     g.document = { getElementById: (id: string) => els[id] };
     const toasts: any[] = [];
     const calls: string[] = [];
     const c = createConfirms({
+      items, wipeBtn: els.wipe as any,
       dismissSearch: () => { calls.push('dismissSearch'); }, performDelete: (r) => { calls.push('performDelete ' + r.id); }, doWipe: () => { calls.push('doWipe'); }, removeChecked: () => { calls.push('removeChecked'); },
       listedPortions: () => 0, addToShopping: (list, r, sp) => { calls.push('addToShopping ' + JSON.stringify(list) + ' ' + sp); return () => {}; },
       showToast: (msg, undo, ms, label) => { calls.push('toast ' + msg + ' ' + ms + ' ' + label); toasts.push(undo); }, openIngredient: (r) => { calls.push('openIngredient ' + r.id); },
@@ -212,6 +216,14 @@ describe('the five confirmation windows (new confirms.ts vs the old code from ap
     vi.advanceTimersByTime(2000); els.addListNo.fire('click');
     expect(calls).toEqual(['toast Item added. Add another? 7000 Yes']);
     toasts[0](); expect(calls[1]).toBe('openIngredient 7');
+  });
+  it('clear list button opens the confirmation only when there are items', () => {
+    vi.useFakeTimers();
+    const items: any[] = [];
+    const { els } = setup(true, items);
+    els.wipe.fire('click'); expect(els.dlgWipe.open).toBe(false);
+    items.push({ id: 1 });
+    els.wipe.fire('click'); expect(els.dlgWipe.open).toBe(true);
   });
   it('clear list and remove checked: locked for 5 and 3 seconds, No closes at once', () => {
     vi.useFakeTimers();
