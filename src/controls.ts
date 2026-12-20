@@ -74,7 +74,6 @@ export function createControls(ctx: ControlsCtx): Controls {
     layoutSwitch.hidden = !has;
     recipeLayoutBtn.hidden = !recipes.length;
     if (!onList) closeMenu();
-    el('menuSep').hidden = !onList || !items.length;
     layoutBtnRow.hidden = !items.length;
     const sb = document.querySelector('#fabRow .searchbtn') as HTMLElement | null; if (sb) sb.hidden = !has;
     if (!has) { closeMenu(); if (ctx.state.searchOpen) ctx.closeSearch(false); }

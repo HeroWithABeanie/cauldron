@@ -9,7 +9,7 @@ const g = globalThis as any;
 const real = { setTimeout: g.setTimeout, clearTimeout: g.clearTimeout };
 afterEach(() => { delete g.document; delete g.window; Object.assign(g, real); try { g.localStorage.clear(); } catch (e) { /* none */ } });
 
-const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'menuSep', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbtn', 'other'];
+const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbtn', 'other'];
 
 let idCounter = 1000;
 function clock() {
@@ -42,21 +42,21 @@ function mini(opts: { n?: number; done?: number; recipes?: number; view?: string
   });
   els.layoutBtnRow.addEventListener('click', () => flipListLayout(layoutCtx));
   els.recipeLayoutBtn.addEventListener('click', () => flipRecipeLayout(recipeLayoutCtx));
-  return { els, api, st, items, recipes, calls, clk, doc: (target: El) => docL.forEach((f) => f({ target })), hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'menuSep', 'layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };
+  return { els, api, st, items, recipes, calls, clk, doc: (target: El) => docL.forEach((f) => f({ target })), hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };
 }
 
 describe('the unified layout switch, the menu and syncClear', () => {
   it('on the Shopping list tab the buttons follow the number of items and of ticked-off items', () => {
     const none = mini({ n: 0, recipes: 2 }); none.api.syncClear();
-    expect(none.hidden()).toEqual([true, true, true, true, true, true, true, false, true]);
+    expect(none.hidden()).toEqual([true, true, true, true, true, true, false, true]);
     const one = mini({ n: 3, done: 0, recipes: 0 }); one.api.syncClear();
-    expect(one.hidden()).toEqual([false, true, true, false, false, false, false, true, false]);
+    expect(one.hidden()).toEqual([false, true, true, false, false, false, true, false]);
     const done1 = mini({ n: 3, done: 1 }); done1.api.syncClear(); expect([done1.els.clear.hidden, done1.els.uncheck.hidden]).toEqual([false, true]);
     const done2 = mini({ n: 3, done: 2 }); done2.api.syncClear(); expect([done2.els.clear.hidden, done2.els.uncheck.hidden]).toEqual([false, false]);
   });
   it('on the Recipes tab the menu closes, the layout switch shows, and the search button follows the recipes', () => {
     const m = mini({ n: 3, done: 2, recipes: 1, view: 'recipes' }); m.els.fabbar.classes.add('menu-open'); m.api.syncClear();
-    expect(m.hidden()).toEqual([true, true, true, true, true, false, false, false, false]);
+    expect(m.hidden()).toEqual([true, true, true, true, false, false, false, false]);
     expect(m.els.fabbar.classes.has('menu-open')).toBe(false);
     expect(m.els.menuBtn.attrs['aria-expanded']).toBe('false');
     const e = mini({ n: 3, recipes: 0, view: 'recipes', search: true }); e.api.syncClear();
