@@ -13,26 +13,26 @@ import { nameCandidates as findNames, brandCandidates as findBrands, makeSuggest
 import { enableDrag as dragReorder } from './drag';
 import { topLine as topLineFor } from './viewtext';
 import { createRecipeChips } from './chips';
-import { withAnim as animWith } from './anim';
+import { withAnim as animWith, type AnimState } from './anim';
 import { closeTips } from './tips';
-import { applyListFilter as filterList, applyRecipeFilter as filterRecipes } from './filter';
-import { createListView, flipListLayout } from './listview';
-import { createRecipeView, flipRecipeLayout } from './recipeview';
+import { applyListFilter as filterList, applyRecipeFilter as filterRecipes, type FilterState } from './filter';
+import { createListView, flipListLayout, type ListViewCtx, type ListLayoutCtx } from './listview';
+import { createRecipeView, flipRecipeLayout, type RecipeViewCtx, type RecipeLayoutCtx } from './recipeview';
 import { animateTabIcon, setSwapAll } from './tabicon';
-import { createSearch } from './search';
-import { createConfirms } from './confirms';
-import { createItemDialogs } from './itemdialogs';
-import { createRecipeDialogs } from './recipedialogs';
-import { createRecipeEdit } from './recipeedit';
-import { createControls } from './controls';
+import { createSearch, type SearchCtx } from './search';
+import { createConfirms, type ConfirmsCtx } from './confirms';
+import { createItemDialogs, type ItemDialogsCtx } from './itemdialogs';
+import { createRecipeDialogs, type RecipeDialogsCtx } from './recipedialogs';
+import { createRecipeEdit, type RecipeEditCtx } from './recipeedit';
+import { createControls, type ControlsCtx } from './controls';
 import { createTabs } from './tabs';
 import { createViewport, trackVisualViewport } from './viewport';
-import { createItemActions } from './itemactions';
-import { createAdding } from './adding';
+import { createItemActions, type ItemActionsCtx } from './itemactions';
+import { createAdding, type AddingCtx } from './adding';
 import { createItemHistory } from './history';
 import { createListSort } from './listsort';
 import { linkedToRecipe as linkedTo, listedPortions as portionsListed, recipeCardEl as recipeCardFor, ensureOpt, pressFlash } from './recipelinks';
-import { createRecipeForm } from './recipeform';
+import { createRecipeForm, type RecipeFormCtx } from './recipeform';
 import { watchFonts } from './fontfit';
 import { loadState, LKEY, RLKEY } from './state';
 import { byId } from './dom';
@@ -41,11 +41,11 @@ import { watchRemote } from './remote';
 import type { Item, Recipe, RecipeItem } from './types';
 
 (function(){
-  var APP_VERSION=__APP_VERSION__;
+  const APP_VERSION=__APP_VERSION__;
   window.APP_VERSION=APP_VERSION;
   // The data lives in store.ts: one array per kind that is only ever changed in place (see store.setList).
-  var items=store.items,recipes=store.recipes,itemHistory=store.history;
-  var list=byId("list"),
+  const items=store.items,recipes=store.recipes,itemHistory=store.history;
+  const list=byId("list"),
       input=byId<HTMLInputElement>("input"),
       clearBtn=byId("clear");
 
@@ -53,31 +53,33 @@ import type { Item, Recipe, RecipeItem } from './types';
   function save(){store.save('items');}
   // Every item you have ever added is remembered here, even after it is deleted from the list or a recipe.
   function saveHist(){store.save('history');}
-  var historyService=createItemHistory({itemHistory:itemHistory,saveHist:saveHist});
+  const historyService=createItemHistory({itemHistory:itemHistory,saveHist:saveHist});
 
-  var state=loadState();
+  const state=loadState();
   function sortedItems(){return sortItems(items,state.sortMode);}
 
   // ---- Grid layout (alternative to the list layout, chosen with the button next to the search button) ----
   function topLine(it:Item){return topLineFor(it,state.sortMode);}
   window.addEventListener('resize',fitAll);
   // The Shopping list on screen (drawing, tick animation) lives in listview.ts; it reads this state through getters.
-  var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
-    sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter});
+  const listViewCtx:ListViewCtx={get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
+    sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter};
+  const listView=createListView(listViewCtx);
   createListSort({state:state,list:list,render:listView.render});
   // Late-bound wrappers (openDesc, openRecipeEdit, openDiscard, syncClear):
   // the module they call is created after the context object that needs it, and the modules need each other in a circle, so no creation order avoids them.
   // They are only called once every module exists (the start-up check proves that), never while a module is being created.
   initSwipe();
 
-  var adding=createAdding({items:items,itemHistory:itemHistory,history:historyService,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:listView.render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc});
+  const addingCtx:AddingCtx={items:items,itemHistory:itemHistory,history:historyService,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:listView.render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc};
+  const adding=createAdding(addingCtx);
   clearBtn.addEventListener("click",function(){confirms.openRemoveChecked();});
 
   saveR();
   function saveR(){store.save('recipes');}
-  var recipesEl=byId('recipes'),unitHTML=byId('unit').innerHTML;
+  const recipesEl=byId('recipes'),unitHTML=byId('unit').innerHTML;
 
-  var dlgView=byId<HTMLDialogElement>('dlgView'),viewList=byId('viewList');
+  const dlgView=byId<HTMLDialogElement>('dlgView'),viewList=byId('viewList');
   // A change that really goes through (added, removed, edited, deleted, put on the shopping list) ends the search.
   // Cancelling or just looking at a recipe leaves it as it was.
   function dismissSearch(){if(state.searchOpen)search.close(true);}
@@ -88,31 +90,34 @@ import type { Item, Recipe, RecipeItem } from './types';
   // The tiles also change width without a window resize (a scrollbar appears or disappears while searching): fit the names again then too.
   watchGridWidth([list,recipesEl],function(){fitAll();fitRTiles();});
   // The Recipes tab (cards or tiles, swipe to add to the Shopping list) and the recipe window live in recipeview.ts; it reads this state through getters.
-  var recipeView=createRecipeView({recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},state:state,
-    sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:listView.render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openRecipeEdit:openRecipeEdit,showToast:showToast});
+  const recipeViewCtx:RecipeViewCtx={recipesEl:recipesEl,dlgView:dlgView,viewList:viewList,get recipes(){return recipes;},get items(){return items;},state:state,
+    sortedRecipes:sortedRecipes,save:save,saveR:saveR,render:listView.render,applyRecipeFilter:applyRecipeFilter,syncClear:syncClear,dismissSearch:dismissSearch,enableDrag:enableDrag,openRecipeEdit:openRecipeEdit,showToast:showToast};
+  const recipeView=createRecipeView(recipeViewCtx);
   dlgView.addEventListener('click',function(ev){if(ev.target===dlgView)dlgView.close();});
   byId('viewClose').addEventListener('click',function(){dlgView.close();});
-  pressFlash(byId('vAdd'),function(){var vt=recipeView.getTarget();if(vt)recipeDialogs.openIngredient(vt);});
-  pressFlash(byId('vEdit'),function(){var vt=recipeView.getTarget();if(vt)recipeDialogs.openChange(vt);});
-  pressFlash(byId('vDel'),function(){var vt=recipeView.getTarget();if(vt)confirms.openDelete(vt);});
+  pressFlash(byId('vAdd'),function(){const vt=recipeView.getTarget();if(vt)recipeDialogs.openIngredient(vt);});
+  pressFlash(byId('vEdit'),function(){const vt=recipeView.getTarget();if(vt)recipeDialogs.openChange(vt);});
+  pressFlash(byId('vDel'),function(){const vt=recipeView.getTarget();if(vt)confirms.openDelete(vt);});
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(function(){if(dlgView.open)recipeView.fitView();});
 
 
 
   byId('addCat').innerHTML=CAT_HTML;
-  var COOK_HTML='<optgroup label="Cooking"><option value="pinch">pinch</option><option value="tbsp">tablespoons (tbsp)</option><option value="tsp">teaspoons (tsp)</option></optgroup>';
+  const COOK_HTML='<optgroup label="Cooking"><option value="pinch">pinch</option><option value="tbsp">tablespoons (tbsp)</option><option value="tsp">teaspoons (tsp)</option></optgroup>';
   byId<HTMLSelectElement>('unit').value='pcs';
   trackVisualViewport();
 
   // The Add recipe window (form, Close button, tap on the backdrop, clearing the fields on close) lives in recipeform.ts.
-  var recipeForm=createRecipeForm({recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes});
+  const recipeFormCtx:RecipeFormCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes};
+  const recipeForm=createRecipeForm(recipeFormCtx);
 
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
-  var recipeDialogs=createRecipeDialogs({items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  const recipeDialogsCtx:RecipeDialogsCtx={items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML};
+  const recipeDialogs=createRecipeDialogs(recipeDialogsCtx);
   recipesEl.addEventListener('recipeshop',function(ev){recipeDialogs.openShop((ev as CustomEvent<Recipe>).detail);});
 
-  var dlgItem=byId<HTMLDialogElement>('dlgItem');
+  const dlgItem=byId<HTMLDialogElement>('dlgItem');
   byId('openItem').addEventListener('click',function(){
     if(state.currentView==='recipes'){recipeForm.open();return;}
     openItemDialog();
@@ -127,36 +132,38 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   // The Description, Edit item, Unlink and Re-link windows live in itemdialogs.ts. They read the lists through getters (the lists get replaced)
   // and ask for the shared helpers; showToast comes in through here because toast.ts touches the page when it is imported.
-  var itemDialogs=createItemDialogs({get items(){return items;},get recipes(){return recipes;},save:save,render:listView.render,recordHistory:historyService.recordHistory,openDiscard:openDiscard,ensureOpt:ensureOpt,recipeCardEl:recipeCardEl,makeSuggest:makeSuggest,showToast:showToast,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  const itemDialogsCtx:ItemDialogsCtx={get items(){return items;},get recipes(){return recipes;},save:save,render:listView.render,recordHistory:historyService.recordHistory,openDiscard:openDiscard,ensureOpt:ensureOpt,recipeCardEl:recipeCardEl,makeSuggest:makeSuggest,showToast:showToast,unitHTML:unitHTML,COOK_HTML:COOK_HTML};
+  const itemDialogs=createItemDialogs(itemDialogsCtx);
   list.addEventListener('itemdesc',function(ev){itemDialogs.openDesc((ev as CustomEvent<Item>).detail);});
   list.addEventListener('itemrelink',function(ev){itemDialogs.openRelink((ev as CustomEvent<Item>).detail);});
   function openDesc(it:Item){itemDialogs.openDesc(it);}
 
   document.addEventListener('click',closeTips);
   document.addEventListener('click',function(ev){
-    var t=ev.target as Element,b=t.closest&&t.closest('button');
+    const t=ev.target as Element,b=t.closest&&t.closest('button');
     if(b&&b.id!=='toastUndo')hideToast();
   },true);
 
-  var filterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},state:state};
+  const filterState:FilterState={get list(){return list;},get recipesEl(){return recipesEl;},get items(){return items;},get recipes(){return recipes;},state:state};
   // In the grid layout the search highlights and hides tiles, so the names are fitted again afterwards.
   function applyListFilter(animate:boolean){filterList(filterState,animate);if(state.layoutMode==='grid')fitAll();}
   function applyRecipeFilter(animate:boolean){filterRecipes(filterState,animate);}
 
-  var searchInput=byId<HTMLInputElement>('searchInput'),fabbar=byId('fabbar');
+  const searchInput=byId<HTMLInputElement>('searchInput'),fabbar=byId('fabbar');
   // The search bar (open, close, typing, the hint animation) lives in search.ts. query and searchOpen stay here: the filters, the menu and the tabs read them too.
-  var search=createSearch({state:state,searchInput:searchInput,fabbar:fabbar,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
+  const searchCtx:SearchCtx={state:state,searchInput:searchInput,fabbar:fabbar,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter};
+  const search=createSearch(searchCtx);
 
   // A quantity field that is empty or invalid shakes (instead of the browser's own bubble).
   ['qty','editQty','reQty','ingQty'].forEach(function(id){shakeOnInvalid(byId<HTMLInputElement>(id));});
 
 
 
-  var addSuggest=makeSuggest(input,byId('suggest'),null,byId<HTMLInputElement>('qty'),byId<HTMLSelectElement>('addCat'));
+  const addSuggest=makeSuggest(input,byId('suggest'),null,byId<HTMLInputElement>('qty'),byId<HTMLSelectElement>('addCat'));
   function nameCandidates(q:string,limit?:number){return findNames(q,limit,items,recipes,itemHistory);}
   // The Brand fields of the four item windows suggest the brands used before: on the list, in a recipe or in the history (no source label, nothing else is filled in).
   function brandCandidates(q:string,limit?:number){return findBrands(q,limit,items,recipes,itemHistory);}
-  function brandSuggest(inpId:string,boxId:string,dlgId:string){var s=makeSuggestFor(byId<HTMLInputElement>(inpId),byId(boxId),null,{value:1},null,brandCandidates);byId(dlgId).addEventListener('close',s.hide);}
+  function brandSuggest(inpId:string,boxId:string,dlgId:string){const s=makeSuggestFor(byId<HTMLInputElement>(inpId),byId(boxId),null,{value:1},null,brandCandidates);byId(dlgId).addEventListener('close',s.hide);}
   brandSuggest('brand','suggestB','dlgItem');brandSuggest('editBrand','suggestEB','dlgEdit');brandSuggest('ingBrand','suggestRB','dlg');brandSuggest('reBrand','suggestREB','dlgRecipeEdit');
   dlgItem.addEventListener('close',function(){
     addSuggest.hide();
@@ -174,14 +181,16 @@ import type { Item, Recipe, RecipeItem } from './types';
   setSwapAll();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(setSwapAll);
 
-  var uncheckBtn=byId('uncheck');
-  var wipeBtn=byId('wipe');
-  var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,dismissSearch:dismissSearch,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:listView.reorderSoon,keyFor:keyFor});
-  list.addEventListener('itemdelete',function(ev){var e=ev as CustomEvent<{it:Item;anim?:boolean}>;itemActions.deleteItem(e.detail.it,e.detail.anim);});
+  const uncheckBtn=byId('uncheck');
+  const wipeBtn=byId('wipe');
+  const itemActionsCtx:ItemActionsCtx={items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,dismissSearch:dismissSearch,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:listView.reorderSoon,keyFor:keyFor};
+  const itemActions=createItemActions(itemActionsCtx);
+  list.addEventListener('itemdelete',function(ev){const e=ev as CustomEvent<{it:Item;anim?:boolean}>;itemActions.deleteItem(e.detail.it,e.detail.anim);});
   list.addEventListener('itemchecked',function(ev){itemActions.checkedToast((ev as CustomEvent<Item>).detail);});
 
   // The four confirmation windows (delete recipe, discard changes, clear list, remove checked) live in confirms.ts.
-  var confirms=createConfirms({items:items,wipeBtn:wipeBtn,dismissSearch:dismissSearch,performDelete:itemActions.performDelete,doWipe:itemActions.doWipe,removeChecked:itemActions.removeChecked});
+  const confirmsCtx:ConfirmsCtx={items:items,wipeBtn:wipeBtn,dismissSearch:dismissSearch,performDelete:itemActions.performDelete,doWipe:itemActions.doWipe,removeChecked:itemActions.removeChecked};
+  const confirms=createConfirms(confirmsCtx);
   function openDiscard(then:()=>void){confirms.openDiscard(then);}
 
   function enableDrag(grip:HTMLElement,li:HTMLElement,ul:HTMLElement,r:Recipe){dragReorder(grip,li,ul,r,function(){return !!state.query.trim();},function(){saveR();recipeView.renderRecipes();});}
@@ -193,12 +202,13 @@ import type { Item, Recipe, RecipeItem } from './types';
   function listedPortions(r:Recipe){return portionsListed(items,r);}
   function recipeCardEl(f:{id:number|string;name:string}){return recipeCardFor(recipes,f);}
 
-  var controls=createControls({items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,closeSearch:search.close});
-  var recipeLayoutCtx={state:state,RLKEY:RLKEY,syncLayoutBtn:controls.syncLayoutBtn,renderRecipes:recipeView.renderRecipes};
-  var recipeLayoutToggle=byId('layoutToggle');
+  const controlsCtx:ControlsCtx={items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,closeSearch:search.close};
+  const controls=createControls(controlsCtx);
+  const recipeLayoutCtx:RecipeLayoutCtx={state:state,RLKEY:RLKEY,syncLayoutBtn:controls.syncLayoutBtn,renderRecipes:recipeView.renderRecipes};
+  const recipeLayoutToggle=byId('layoutToggle');
   recipeLayoutToggle.addEventListener('click',function(){recipeLayoutToggle.classList.add('pressed');setTimeout(function(){recipeLayoutToggle.classList.remove('pressed');},125);flipRecipeLayout(recipeLayoutCtx);});
   byId('recipeLayoutBtn').addEventListener('click',function(){flipRecipeLayout(recipeLayoutCtx);});
-  var listLayoutCtx={state:state,LKEY:LKEY,syncLayoutBtn:controls.syncLayoutBtn,render:listView.render};
+  const listLayoutCtx:ListLayoutCtx={state:state,LKEY:LKEY,syncLayoutBtn:controls.syncLayoutBtn,render:listView.render};
   byId('layoutBtn').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
   byId('layoutBtnRow').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
   function syncClear(){controls.syncClear();}
@@ -214,7 +224,8 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   createViewport({list:list,recipesEl:recipesEl,searchInput:searchInput});
 
-  var recipeEdit=createRecipeEdit({items:items,dismissSearch:dismissSearch,recordHistory:historyService.recordHistory,save:save,saveR:saveR,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  const recipeEditCtx:RecipeEditCtx={items:items,dismissSearch:dismissSearch,recordHistory:historyService.recordHistory,save:save,saveR:saveR,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML};
+  const recipeEdit=createRecipeEdit(recipeEditCtx);
   byId('dlgRecipeEdit').addEventListener('recipeeditchange',function(){recipeView.renderRecipes();listView.render();});
   function openRecipeEdit(r:Recipe,it:RecipeItem){recipeEdit.openRecipeEdit(r,it);}
 
@@ -224,7 +235,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   // ---- Smooth changes: items or recipes that arrive from the server (or that you add yourself) are animated ----
   // Own deletions already have the swipe animation, so only deletions made on the server play the reverse animation.
-  var animState={get list(){return list;},get recipesEl(){return recipesEl;},state:state};
+  const animState:AnimState={get list(){return list;},get recipesEl(){return recipesEl;},state:state};
   function withAnim(kind:string,fn:()=>void,lock?:boolean){animWith(animState,kind,fn,lock);}
 
   // ---- Pull to refresh (pulltorefresh.ts): pull a list down from its top to check the server and update the copy on this device ----
