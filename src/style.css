@@ -186,7 +186,10 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .tclip{position:relative;overflow:hidden;width:100%}
 .toast{touch-action:none;user-select:none;-webkit-user-select:none}
 .trow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.menu-backdrop{position:fixed;inset:0;z-index:1000;background:transparent}
+.menu-backdrop[hidden]{display:none}
 .fabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px));pointer-events:none;z-index:5}
+.fabbar.menu-open{z-index:1001}
 .fabbar>*{pointer-events:auto}
 .fabbar .primary,.fabbar .outline{width:auto;padding:12px 22px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .fabbar .primary{border:1.5px solid transparent}
@@ -200,8 +203,8 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabrow{display:flex;flex-direction:row;align-items:center;gap:10px;pointer-events:none}
 .fabrow>*{pointer-events:auto}
 .menuwrap{position:relative;pointer-events:auto}
-.fabmenu{position:absolute;right:0;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom right;opacity:0;visibility:hidden;transform:scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
-.fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:none}
+.fabmenu{position:absolute;left:50%;right:auto;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom center;opacity:0;visibility:hidden;transform:translateX(-50%) scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
+.fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:translateX(-50%)}
 .mi{--press:.97;display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font-weight:600;font-size:.95rem;text-align:left}
 .mi svg{flex:none;width:20px;height:20px;color:var(--muted)}
 .mi.dg,.mi.dg svg{color:var(--danger)}

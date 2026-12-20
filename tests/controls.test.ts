@@ -9,7 +9,7 @@ const g = globalThis as any;
 const real = { setTimeout: g.setTimeout, clearTimeout: g.clearTimeout };
 afterEach(() => { delete g.document; delete g.window; Object.assign(g, real); try { g.localStorage.clear(); } catch (e) { /* none */ } });
 
-const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbtn', 'other'];
+const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'menuBackdrop', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbtn', 'other'];
 
 let idCounter = 1000;
 function clock() {
@@ -24,9 +24,12 @@ function clock() {
 function mini(opts: { n?: number; done?: number; recipes?: number; view?: string; search?: boolean; grid?: boolean; tile?: boolean } = {}) {
   const log: string[] = [], els: Record<string, El> = {}, clk = clock();
   for (const id of IDS) els[id] = new El(log, id);
+  const background = ['tabs', 'sort', 'list', 'recipes', 'syncfoot', 'openItem', 'fabcol', 'searchbar', 'toast', 'auth'].map((id) => new El(log, id));
+  background.forEach((el) => { (el as any).inert = false; });
+  els.menuBackdrop.hidden = true;
   (els.menuBtn as any).closest = () => true; (els.menu as any).closest = () => true; (els.other as any).closest = () => null;
   const docL: ((e: any) => void)[] = [];
-  g.document = { getElementById: (id: string) => els[id], querySelector: () => els.searchbtn, addEventListener: (_t: string, f: (e: any) => void) => { docL.push(f); }, documentElement: { classList: { add() { }, remove() { } } } };
+  g.document = { getElementById: (id: string) => els[id], querySelector: () => els.searchbtn, querySelectorAll: () => background, addEventListener: (_t: string, f: (e: any) => void) => { docL.push(f); }, documentElement: { classList: { add() { }, remove() { } } } };
   g.window = {}; g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clear; g.localStorage.clear();
   const items: any[] = Array.from({ length: opts.n ?? 0 }, (_, i) => ({ id: 'i' + i, text: 'x', qty: 1, unit: 'g', done: i < (opts.done ?? 0) }));
   const recipes: any[] = Array.from({ length: opts.recipes ?? 0 }, (_, i) => ({ id: i, name: 'R', portions: 1, items: [] }));
@@ -42,7 +45,10 @@ function mini(opts: { n?: number; done?: number; recipes?: number; view?: string
   });
   els.layoutBtnRow.addEventListener('click', () => flipListLayout(layoutCtx));
   els.recipeLayoutBtn.addEventListener('click', () => flipRecipeLayout(recipeLayoutCtx));
-  return { els, api, st, items, recipes, calls, clk, doc: (target: El) => docL.forEach((f) => f({ target })), hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };
+  return { els, api, st, items, recipes, calls, clk, background, doc: (target: El) => {
+    const ev = { target, prevented: false, stopped: false, preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; } };
+    docL.forEach((f) => f(ev)); return ev;
+  }, hidden: () => ['wipe', 'clear', 'uncheck', 'menuBtn', 'layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'searchbtn'].map((i) => els[i].hidden) };
 }
 
 describe('the unified layout switch, the menu and syncClear', () => {
@@ -107,12 +113,15 @@ describe('the unified layout switch, the menu and syncClear', () => {
   it('the menu button opens and closes the menu; opening it ends an open search', () => {
     const m = mini({ n: 2, search: true });
     m.els.menuBtn.fire('click'); expect([m.els.fabbar.classes.has('menu-open'), m.els.menuBtn.attrs['aria-expanded'], m.calls]).toEqual([true, 'true', ['closeSearch true']]);
+    expect(m.els.menuBackdrop.hidden).toBe(false); expect(m.background.every((el) => (el as any).inert)).toBe(true);
     m.calls.length = 0; m.els.menuBtn.fire('click'); expect([m.els.fabbar.classes.has('menu-open'), m.els.menuBtn.attrs['aria-expanded'], m.calls]).toEqual([false, 'false', []]);
+    expect(m.els.menuBackdrop.hidden).toBe(true); expect(m.background.every((el) => !(el as any).inert)).toBe(true);
     const n = mini({ n: 2 }); n.els.menuBtn.fire('click'); expect(n.calls).toEqual([]);
   });
   it('picking a menu entry closes the menu; a click elsewhere closes it, a click on the menu itself does not', () => {
     for (const b of ['wipe', 'clear', 'uncheck']) { const m = mini({ n: 2 }); m.els.menuBtn.fire('click'); m.els[b].fire('click'); expect([b, m.els.fabbar.classes.has('menu-open')]).toEqual([b, false]); }
-    const m = mini({ n: 2 }); m.els.menuBtn.fire('click'); m.doc(m.els.other); expect(m.els.fabbar.classes.has('menu-open')).toBe(false); expect(m.els.menuBtn.attrs['aria-expanded']).toBe('false');
+    const m = mini({ n: 2 }); m.els.menuBtn.fire('click'); const ev = m.doc(m.els.other); expect(m.els.fabbar.classes.has('menu-open')).toBe(false); expect(m.els.menuBtn.attrs['aria-expanded']).toBe('false');
+    expect([ev.prevented, ev.stopped, m.els.menuBackdrop.hidden, m.background.every((el) => !(el as any).inert)]).toEqual([true, true, true, true]);
     m.els.fabbar.classes.add('menu-open'); m.doc(m.els.menu); m.doc(m.els.menuBtn); expect(m.els.fabbar.classes.has('menu-open')).toBe(true);
     m.doc(m.els.other); expect(m.els.fabbar.classes.has('menu-open')).toBe(false);
   });
