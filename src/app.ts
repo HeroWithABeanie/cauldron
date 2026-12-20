@@ -29,6 +29,7 @@ import { createTabs } from './tabs';
 import { createViewport, trackVisualViewport } from './viewport';
 import { createItemActions } from './itemactions';
 import { createAdding } from './adding';
+import { createItemHistory } from './history';
 import { createListSort } from './listsort';
 import { linkedToRecipe as linkedTo, listedPortions as portionsListed, recipeCardEl as recipeCardFor, ensureOpt, pressFlash } from './recipelinks';
 import { createRecipeForm } from './recipeform';
@@ -52,6 +53,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   function save(){store.save('items');}
   // Every item you have ever added is remembered here, even after it is deleted from the list or a recipe.
   function saveHist(){store.save('history');}
+  var historyService=createItemHistory({itemHistory:itemHistory,saveHist:saveHist});
 
   var state=loadState();
   function sortedItems(){return sortItems(items,state.sortMode);}
@@ -69,7 +71,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   function deleteItem(it:Item,anim?:boolean){itemActions.deleteItem(it,anim);}
   initSwipe();
 
-  var adding=createAdding({items:items,itemHistory:itemHistory,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:listView.render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc});
+  var adding=createAdding({items:items,itemHistory:itemHistory,history:historyService,input:input,get dlgItem(){return dlgItem;},get addSuggest(){return addSuggest;},save:save,saveHist:saveHist,render:listView.render,withAnim:withAnim,showToast:showToast,openItemDialog:openItemDialog,openDesc:openDesc});
   clearBtn.addEventListener("click",function(){confirms.openRemoveChecked();});
 
   saveR();
@@ -108,7 +110,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
-  var recipeDialogs=createRecipeDialogs({items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:adding.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,openAddList:openAddList,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  var recipeDialogs=createRecipeDialogs({items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,openAddList:openAddList,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
   function openShop(r:Recipe){recipeDialogs.openShop(r);}
 
   var dlgItem=byId<HTMLDialogElement>('dlgItem');
@@ -126,7 +128,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   // The Description, Edit item, Unlink and Re-link windows live in itemdialogs.ts. They read the lists through getters (the lists get replaced)
   // and ask for the shared helpers; showToast comes in through here because toast.ts touches the page when it is imported.
-  var itemDialogs=createItemDialogs({get items(){return items;},get recipes(){return recipes;},save:save,render:listView.render,recordHistory:adding.recordHistory,openDiscard:openDiscard,ensureOpt:ensureOpt,recipeCardEl:recipeCardEl,makeSuggest:makeSuggest,showToast:showToast,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  var itemDialogs=createItemDialogs({get items(){return items;},get recipes(){return recipes;},save:save,render:listView.render,recordHistory:historyService.recordHistory,openDiscard:openDiscard,ensureOpt:ensureOpt,recipeCardEl:recipeCardEl,makeSuggest:makeSuggest,showToast:showToast,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
   function openDesc(it:Item){itemDialogs.openDesc(it);}
   function openRelink(it:Item,fromEdit?:boolean){itemDialogs.openRelink(it,fromEdit);}
 
@@ -196,7 +198,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   function closeMenu(){controls.closeMenu();}
   createTabs({state:state,syncClear:controls.syncClear,updateRow:search.updateRow,closeSearch:search.close,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
 
-  seedHistory(items,recipes,itemHistory,adding.recordHistory);
+  seedHistory(items,recipes,itemHistory,historyService.recordHistory);
   // Data from the server (sync.ts calls store.replaceAll / store.applyChanges): the store has already updated and
   // saved the list, so all that is left to do here is to redraw.
   watchRemote({subscribe:store.onRemoteChange,withAnim:withAnim,render:listView.render,renderRecipes:recipeView.renderRecipes});
@@ -206,7 +208,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   createViewport({list:list,recipesEl:recipesEl,searchInput:searchInput});
 
-  var recipeEdit=createRecipeEdit({items:items,dismissSearch:dismissSearch,recordHistory:adding.recordHistory,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  var recipeEdit=createRecipeEdit({items:items,dismissSearch:dismissSearch,recordHistory:historyService.recordHistory,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,showToast:showToast,openDiscard:openDiscard,ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
   function openRecipeEdit(r:Recipe,it:RecipeItem){recipeEdit.openRecipeEdit(r,it);}
 
   fillRecipePortions(items,recipes);

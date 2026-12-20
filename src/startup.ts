@@ -2,11 +2,11 @@
 // only the typing is new, and the lists are now passed in.
 import type { Item, Recipe } from './types';
 
-/** The entries adding.recordHistory takes. */
+/** The entries the history service takes. */
 export type HistorySeed = { text?: string; unit?: string; cat?: string };
 
 /** The history is empty (first start with this data): fill it with everything that is on the Shopping list and in the recipes.
- *  `record` is adding.recordHistory. */
+ *  `record` is the history service's recordHistory method. */
 export function seedHistory(items: Item[], recipes: Recipe[], history: unknown[], record: (entries: HistorySeed[]) => void): void {
   if (!history.length) {
     const seed = items.map(function (i) { return { text: i.text, unit: i.unit, cat: i.cat }; });
