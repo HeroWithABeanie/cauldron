@@ -13,6 +13,7 @@
 import type { Item, Recipe, HistoryEntry, Kind } from './types';
 import { fixCats } from './categories';
 import { uid } from './names';
+import { storageGet, storageSet } from './storage';
 
 interface Lists { items: Item[]; recipes: Recipe[]; history: HistoryEntry[] }
 export type RemoteHow = 'replace' | 'apply';
@@ -25,7 +26,7 @@ const KEYS: Record<Kind, string> = {
 
 function load<T>(kind: Kind): T[] {
   try {
-    const raw = localStorage.getItem(KEYS[kind]);
+    const raw = storageGet(KEYS[kind]);
     if (raw) {
       const v = JSON.parse(raw) || [];
       if (Array.isArray(v)) return v;
@@ -78,10 +79,31 @@ export function onRemoteChange(cb: (kind: Kind, how: RemoteHow) => void): () => 
 }
 const emitRemote = (kind: Kind, how: RemoteHow) => remoteCbs.slice().forEach((cb) => cb(kind, how));
 
+// ---- save failure notification --------------------------------------------------------------------------
+// When a list cannot be saved (storage full or blocked) the app shows a toast through onSaveError. Further
+// failures stay silent until a save succeeds again, so a blocked device does not spam toasts.
+const saveErrorCbs: Array<() => void> = [];
+let saveErrorPending = false;
+
+/** Subscribes to failed list saves; returns the unsubscribe function. */
+export function onSaveError(cb: () => void): () => void {
+  saveErrorCbs.push(cb);
+  return () => { const i = saveErrorCbs.indexOf(cb); if (i > -1) saveErrorCbs.splice(i, 1); };
+}
+
+function notifySaveError(): void {
+  if (saveErrorPending) return;
+  saveErrorPending = true;
+  saveErrorCbs.slice().forEach((cb) => cb());
+}
+
 // ---- saving ---------------------------------------------------------------------------------------------
-/** Write one list to localStorage only (no notification). */
+/** Write one list to localStorage only (no change notification). Reports a failed write through onSaveError. */
 export function saveLocal(kind: Kind): void {
-  try { localStorage.setItem(KEYS[kind], JSON.stringify(lists[kind])); } catch (e) { /* storage full or blocked */ }
+  let raw: string;
+  try { raw = JSON.stringify(lists[kind]); } catch (e) { return; }   // unserializable: not saved, like before
+  if (storageSet(KEYS[kind], raw)) saveErrorPending = false;
+  else notifySaveError();
 }
 /** Write one list to localStorage and tell the listeners (sync) that this device changed it. */
 export function save(kind: Kind): void {

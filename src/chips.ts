@@ -3,6 +3,7 @@ import { EASE, noMotion, uiLocked } from './ui';
 import { flipReorder } from './rowfx';
 import type { AppState } from './state';
 import type { RecipeSort } from './sorting';
+import { storageGet, storageSet } from './storage';
 
 /** Marks the chip of the current Shopping list sort as on and keeps the A to Z chip's direction and label up to date. */
 export function syncChips(chips: NodeListOf<HTMLElement>, sortMode: string, listAzDir: string): void {
@@ -69,11 +70,9 @@ export interface RecipeChipsCtx {
  */
 export function createRecipeChips(ctx: RecipeChipsCtx): void {
   let rAzDir = 'az', rPDir = 'pu', rIDir = 'iu';
-  try {
-    if (localStorage.getItem('shopping-list-razdir') === 'za') rAzDir = 'za';
-    if (localStorage.getItem('shopping-list-rpdir') === 'pd') rPDir = 'pd';
-    if (localStorage.getItem('shopping-list-ridir') === 'id') rIDir = 'id';
-  } catch (e) { /* storage not available: keep the defaults */ }
+  if (storageGet('shopping-list-razdir') === 'za') rAzDir = 'za';
+  if (storageGet('shopping-list-rpdir') === 'pd') rPDir = 'pd';
+  if (storageGet('shopping-list-ridir') === 'id') rIDir = 'id';
   if (ctx.state.rsort === 'az' || ctx.state.rsort === 'za') rAzDir = ctx.state.rsort; else if (ctx.state.rsort === 'pu' || ctx.state.rsort === 'pd') rPDir = ctx.state.rsort; else rIDir = ctx.state.rsort;
   const rchips = document.querySelectorAll<HTMLElement>('#recipeSort .chip');
   const sync = function (): void { syncRChips(rchips, ctx.state.rsort, rAzDir, rIDir, rPDir); };
@@ -89,7 +88,7 @@ export function createRecipeChips(ctx: RecipeChipsCtx): void {
       const slide = fam(prev) !== fam(next);
       const old = slide ? ctx.recipesEl.cloneNode(true) as HTMLElement : null, top = ctx.recipesEl.offsetTop;
       ctx.state.rsort = next as RecipeSort;
-      try { localStorage.setItem('shopping-list-rsort', ctx.state.rsort); localStorage.setItem('shopping-list-razdir', rAzDir); localStorage.setItem('shopping-list-rpdir', rPDir); localStorage.setItem('shopping-list-ridir', rIDir); } catch (e) { /* not saved */ }
+      storageSet('shopping-list-rsort', ctx.state.rsort); storageSet('shopping-list-razdir', rAzDir); storageSet('shopping-list-rpdir', rPDir); storageSet('shopping-list-ridir', rIDir);
       sync();
       if (slide) {
         ctx.renderRecipes();

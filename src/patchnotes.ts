@@ -2,6 +2,7 @@
 // a new version is opened. The texts are in notes.ts and showcase.ts.
 import { NOTES, TAGS, vnum } from './notes';
 import { SHOWCASE } from './showcase';
+import { storageGet, storageSet } from './storage';
 
 const APP_VERSION = __APP_VERSION__;
 const VKEY = 'cauldron-last-seen-version';
@@ -14,7 +15,7 @@ const dlgShowcase = document.getElementById('dlgShowcase') as HTMLDialogElement;
 const dlgHistory = document.getElementById('dlgHistory') as HTMLDialogElement;
 let notesChecked = false;
 
-function markSeen(): void { try { localStorage.setItem(VKEY, APP_VERSION); } catch (e) { /* storage blocked */ } }
+function markSeen(): void { storageSet(VKEY, APP_VERSION); }
 
 function addNoteRows(box: HTMLElement, entries: Array<{ tag: string; title: string; text: string; demo?: string }>): void {
   entries.forEach((e) => {
@@ -77,7 +78,7 @@ export function checkNotes(): void {
   if (notesChecked) return;
   notesChecked = true;
   const force = /[?&]showcase(=|&|$)/.test(location.search);
-  let seen: string | null = null; try { seen = localStorage.getItem(VKEY); } catch (e) { /* storage blocked */ }
+  const seen = storageGet(VKEY);
   if (!force) {
     if (seen === APP_VERSION) return;
     if (freshInstall) { markSeen(); return; }
