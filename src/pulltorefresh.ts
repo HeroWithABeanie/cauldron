@@ -2,6 +2,8 @@
 // The app passes in what this module needs (refresh, last sync time, reduced-motion check, and the function that
 // locks the rest of the screen while a refresh runs; createRefreshLock below builds that function), so it has no other ties to app.ts.
 
+import { refreshErrorMessage } from './syncerrors';
+
 export interface RefreshResult { changed?: boolean }
 export interface PullOptions {
   scrollers: ArrayLike<HTMLElement>;
@@ -55,11 +57,11 @@ function setupPull(sc: HTMLElement, o: PullOptions): void {
       state = 'idle'; ptrBusy = false; o.setLock(false); armedOnce = false; ptr.className = 'ptr'; setSpokes(0); sc.style.transition = '';
     }, delay);
   }
-  function finish(r: { ok: boolean; changed?: boolean }): void {
+  function finish(r: { ok: boolean; changed?: boolean; error?: unknown }): void {
     let hold: number;
     ptr.classList.remove('loading');
     if (!r.ok) {
-      ptr.classList.add('bad'); cap.textContent = 'Offline \u00b7 showing saved copy'; hold = 1500;
+      ptr.classList.add('bad'); cap.textContent = refreshErrorMessage(r.error); hold = 1500;
     } else {
       if (r.changed) ptr.classList.add('ok');
       cap.textContent = lastSyncText();
@@ -75,7 +77,7 @@ function setupPull(sc: HTMLElement, o: PullOptions): void {
     setPull(PTR_HOLD, true);
     const t0 = Date.now();
     const job = o.refresh();
-    job.then((r) => ({ ok: true, changed: !!(r && r.changed) }), () => ({ ok: false, changed: false })).then((r) => {
+    job.then((r) => ({ ok: true, changed: !!(r && r.changed) }), (error) => ({ ok: false, changed: false, error })).then((r) => {
       setTimeout(() => { finish(r); }, Math.max(0, 600 - (Date.now() - t0)));
     });
   }

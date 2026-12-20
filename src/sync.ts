@@ -4,6 +4,7 @@ import * as store from "./store";
 import type { Kind, KnownEntry } from "./types";
 import { openHistory, checkNotes } from "./patchnotes";
 import { syncStatus, type SyncKind } from "./syncstatus";
+import { authErrorMessage, errorCode, errorMessage, isOfflineError } from "./syncerrors";
 import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, onSnapshot, setDoc, writeBatch, getDocFromServer, getDocsFromServer, waitForPendingWrites, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
@@ -33,7 +34,6 @@ const FLAG = 'cauldron-sync-v2';
 const DAY = 86400000;
 type Entry = Record<string, any>;   // one list entry as it is stored (items, recipes and history entries differ)
 type Write = { k: Kind; id: string; data: Entry };
-type Err = { code?: string; message?: string };
 interface Shadow { known: Map<string, KnownEntry>; ready: boolean; repair: Set<string> }
 const metaRef = doc(db, 'household', 'meta');
 const colRef = (k: Kind) => collection(db, 'household', k, 'entries');
@@ -60,7 +60,7 @@ KINDS.forEach((k) => {
   state[k] = { known, ready: false, repair: new Set() };
 });
 const saveShadow = (k: Kind) => { try { localStorage.setItem('cauldron-shadow-' + k, JSON.stringify([...state[k].known])); } catch (e) {} };
-const fail = (kind: string) => (e: Err) => { console.error('sync', e); setStat('error', kind + ': ' + (e.code || e.message)); };
+const fail = (kind: string) => (e: unknown) => { console.error('sync', e); setStat('error', kind + ': ' + errorMessage(e)); };
 
 let started = false, gen = 0, unsubs: Array<() => void> = [];
 const timers: Record<string, ReturnType<typeof setTimeout>> = {};
@@ -138,7 +138,13 @@ const offlineErr = () => { const e: Error & { offline?: boolean } = new Error('o
 // Changes found are applied by the listeners below, like any other update from the server.
 export async function refresh(): Promise<{ changed: boolean }> {
   if (!auth.currentUser || !navigator.onLine) throw offlineErr();
-  if (!started) { await startSync(); if (!started) throw offlineErr(); }
+  if (!started) {
+    try { await startSync(); } catch (e) {
+      if (!navigator.onLine || isOfflineError(e)) throw offlineErr();
+      throw e;
+    }
+    if (!started) throw offlineErr();
+  }
   const before = syncChanges;
   KINDS.forEach((k) => flush(k));
   try {
@@ -146,7 +152,10 @@ export async function refresh(): Promise<{ changed: boolean }> {
       Promise.all(([waitForPendingWrites(db)] as Promise<unknown>[]).concat(KINDS.map((k) => getDocsFromServer(colRef(k))))),
       sleep(8000).then(() => { throw offlineErr(); })
     ]);
-  } catch (e) { throw offlineErr(); }
+  } catch (e) {
+    if (!navigator.onLine || isOfflineError(e)) throw offlineErr();
+    throw e;
+  }
   await sleep(300);               // let the listeners apply what arrived
   stampSync();
   return { changed: syncChanges > before };
@@ -174,14 +183,14 @@ function listen(kind: Kind) {
     if (!snap.metadata.fromCache) { setStat('ok'); if (!lastSync) stampSync(); }
     if (!st.ready) { st.ready = true; flush(kind); }
     else if (st.repair.size) schedule(kind);
-  }, (err) => { console.error('sync listener', err); setStat('error', kind + ': ' + (err.code || err.message)); });
+  }, (err) => { console.error('sync listener', err); setStat('error', kind + ': ' + errorMessage(err)); });
 }
 
 // One-time conversion of the old whole-list documents. Returns false when we are offline and cannot tell yet.
 async function ensureMigrated() {
   let m;
   try { m = await getDocFromServer(metaRef); }
-  catch (e) { if ((e as Err).code === 'unavailable') return false; throw e; }
+  catch (e) { if (errorCode(e) === 'unavailable') return false; throw e; }
   if (m.exists() && (m.data().v || 0) >= 2) {
     // Another phone already converted everything: drop the old local copy and take over what is on the server.
     KINDS.forEach((k) => { state[k].known = new Map(); saveShadow(k); store.replaceAll(k, []); });
@@ -244,12 +253,16 @@ async function startSync() {
       if (my !== gen) return;
       if (!ok) return;                       // offline: try again when the connection is back
     }
-  } catch (e) { if (my === gen) fail('convert')(e as Err); return; }
+  } catch (e) {
+    if (my !== gen) return;
+    fail('convert')(e);
+    throw e;
+  }
   started = true;
   unsubs = KINDS.map(listen);
   setTimeout(() => { if (my === gen) purge(); }, 20000);
 }
-window.addEventListener('online', () => { if (auth.currentUser && !started) startSync(); });
+window.addEventListener('online', () => { if (auth.currentUser && !started) startSync().catch(() => {}); });
 window.addEventListener('online', () => { if (auth.currentUser && statKind === 'offline') setStat(prevKind, prevMsg); });
 window.addEventListener('offline', () => { if (auth.currentUser) setStat('offline'); });
 
@@ -305,7 +318,7 @@ onAuthStateChanged(auth, (user) => {
       foots.push(f);
     });
     setStat('wait');
-    startSync();
+    startSync().catch(() => {});
     setTimeout(() => { checkNotes(); }, 500);
   } else {
     stopSync();
@@ -323,7 +336,7 @@ form.addEventListener('submit', async (e) => {
     await signInWithEmailAndPassword(auth, (document.getElementById('authEmail') as HTMLInputElement).value.trim(), (document.getElementById('authPw') as HTMLInputElement).value);
     (document.getElementById('authPw') as HTMLInputElement).value = '';
   } catch (ex) {
-    errEl.textContent = 'Sign-in failed. Check your email and password.';
+    errEl.textContent = authErrorMessage(ex);
   }
   btn.disabled = false;
 });
