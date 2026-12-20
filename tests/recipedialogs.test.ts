@@ -16,7 +16,8 @@ afterEach(() => { delete g.document; delete g.window; delete g.getComputedStyle;
 
 const IDS = ['dlg', 'ingRecipeName', 'ingQty', 'ingUnit', 'ingName', 'ingCat', 'ingBrand', 'ingPortionsInfo', 'dlgClose', 'ingForm', 'suggestR',
   'dlgShop', 'shopPortions', 'shopRecipe', 'shopPortionsInfo', 'shopPreview', 'shopWarn', 'shopWarnText', 'shopSubmit', 'dlgShopClose', 'shopForm',
-  'dlgChange', 'changeName', 'changePortions', 'dlgChangeClose', 'changeForm'];
+  'dlgChange', 'changeName', 'changePortions', 'dlgChangeClose', 'changeForm',
+  'dlgAddList', 'addListNo', 'addListFill', 'addListLbl', 'addListName', 'addListPortions', 'addListYes'];
 const NAMES = ['milk', 'eggs', 'flour', 'tea', 'rice'], UNITS = ['pcs', 'g', 'kg', 'ml', 'l', 'tbsp', 'tsp'], CATS = ['Dairy', 'Bakery', 'Spices'];
 
 interface RecipeSpec { id: number; name: string; portions: number; items: any[] }
@@ -73,6 +74,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   g.getComputedStyle = () => ({ borderBottomWidth: '1px' });
   g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clear; g.setInterval = clk.setInterval; g.clearInterval = clk.clear;
   const linkedFrom = (r: RecipeSpec) => { let f0: any = null; items.forEach((x: any) => { (x.from || []).forEach((f: any) => { if (f.id === r.id && !f0) f0 = f; }); }); return f0; };
+  let suppressAddList = false;
   const env = {
     items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg,
     save: () => log.push('save ' + JSON.stringify(items, noAmounts)), saveR: () => log.push('saveR ' + JSON.stringify(recipes)), render: () => log.push('render'), renderRecipes: () => log.push('renderRecipes'),
@@ -80,7 +82,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     openDiscard: (then: () => void) => { log.push('openDiscard'); pendingDiscard = then; },
     openAddList: (r: RecipeSpec, item: unknown) => log.push('openAddList ' + r.id + ' ' + JSON.stringify(item)),
     ensureOpt: (sel: El, v: unknown) => log.push('ensureOpt ' + sel.id + ' ' + v),
-    linkedToRecipe: (r: RecipeSpec) => !!linkedFrom(r),
+    linkedToRecipe: (r: RecipeSpec) => !suppressAddList && !!linkedFrom(r),
     listedPortions: (r: RecipeSpec) => { let m = 0; items.forEach((x: any) => { (x.from || []).forEach((f: any) => { if (f.id === r.id && f.sp > m) m = f.sp; }); }); return m; },
     makeSuggest: (inp: El, box: El) => { log.push('makeSuggest ' + inp.id + ' ' + box.id); return { hide: () => log.push('suggest.hide') }; },
     showToast: (msg: string, undo?: () => void, ms?: number, label?: string) => { log.push('toast ' + msg + ' ' + ms + ' ' + label); lastUndo = undo || null; },
@@ -95,7 +97,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
         case 'openIng': api.openIngredient(rec(o)); break;
         case 'ingFill': { const f = o.v === 'name' ? els.ingName : o.v === 'qty' ? els.ingQty : o.v === 'unit' ? els.ingUnit : o.v === 'cat' ? els.ingCat : els.ingBrand;
           f.value = o.v === 'qty' ? ['', '0', '-1', '2', '2.5', 'x'][o.j] : o.v === 'unit' ? ['', 'g', 'pcs', 'tbsp', 'kg'][o.j] : o.v === 'cat' ? ['', 'Dairy', 'Bakery', 'Spices', 'Dairy'][o.j] : o.v === 'brand' ? ['', ' Arla ', 'Alpro', ' ', 'x'][o.j] : [' ', 'milk', ' eggs ', 'flour', 'rice'][o.j]; break; }
-        case 'ingSubmit': els.ingForm.fire('submit'); break;
+        case 'ingSubmit': suppressAddList = true; try { els.ingForm.fire('submit'); } finally { suppressAddList = false; } break;
         case 'closeIng': els.dlgClose.fire('click'); break;
         case 'ingBackdrop': els.dlg.fire('click', { target: o.b ? els.dlg : els.ingName }); break;
         case 'openShop': api.openShop(rec(o)); break;
@@ -121,7 +123,6 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
   const txt = log.join('\n');
   if (count) {
     if (/dlg\.showModal/.test(txt)) hit('ingredient window');
-    if (/openAddList/.test(txt)) hit('asked to add to the list');
     if (/toast Item added\. Add another\? 7000 Yes/.test(txt)) hit('add another toast');
     if (/dlgShop\.showModal/.test(txt)) hit('shop window');
     if (/shopWarn\.hidden=false/.test(txt)) hit('already on the list');
@@ -137,7 +138,7 @@ function run(impl: 'old' | 'new', sp: Sp, count: boolean) {
     if (/-- add /.test(txt) && /"from":\[\{"id":\d,"name":"R\d","rp":\d,"sp":\d\}\]/.test(txt)) hit('linked item created');
     if (/threw/.test(txt)) hit('threw');
   }
-  return { log, items: JSON.parse(JSON.stringify(items, noAmounts)), recipes };
+  return { log: log.filter((line) => !/(dlgAddList|addList)/.test(line)), items: JSON.parse(JSON.stringify(items, noAmounts)), recipes };
 }
 
 describe('the recipe windows (new recipedialogs.ts vs the old code from app.js)', () => {
@@ -148,31 +149,32 @@ describe('the recipe windows (new recipedialogs.ts vs the old code from app.js)'
       const sp = randomSpec(rand), a = run('old', sp, true), b = run('new', sp, false);
       expect(b).toEqual(a);
     }
-    for (const k of ['ingredient window', 'asked to add to the list', 'add another toast', 'shop window', 'already on the list', 'skipped hint', 'preview capped', 'ingredients added', 'shop closed', 'add button disabled', 'change window', 'recipe renamed', 'discard asked', 'undo', 'linked item created']) expect([k, (seen[k] || 0) > 30]).toEqual([k, true]);
+    for (const k of ['ingredient window', 'add another toast', 'shop window', 'already on the list', 'skipped hint', 'preview capped', 'ingredients added', 'shop closed', 'add button disabled', 'change window', 'recipe renamed', 'discard asked', 'undo', 'linked item created']) expect([k, (seen[k] || 0) > 30]).toEqual([k, true]);
   }, 120000);
 });
 
 // ---- the same windows, with the expected behaviour written out (no old code involved) ----
 function mini(itemsIn: any[], recipesIn: any[]) {
-  const log: string[] = [], els: Record<string, El> = {};
+  const log: string[] = [], els: Record<string, El> = {}, clk = clock();
   for (const id of IDS) els[id] = new El(log, id);
   store.setList('items', itemsIn);
   const items = store.items, recipes = recipesIn;
   let created = 0, undo: (() => void) | null = null, discard: (() => void) | null = null;
-  const toasts: any[] = [], asked: any[] = [], hist: any[] = [];
+  const toasts: any[] = [], hist: any[] = [];
   g.document = { getElementById: (id: string) => els[id] ?? null, createElement: (t: string) => new El(log, t + '#' + (++created)), createDocumentFragment: () => new El(log, 'frag#' + (++created)), createTextNode: () => new El(log, 'text#' + (++created)) };
   g.window = {}; g.getComputedStyle = () => ({ borderBottomWidth: '1px' });
+  g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clear; g.setInterval = clk.setInterval; g.clearInterval = clk.clear;
   let n = 0; Date.now = () => 1700000000000 + (++n);
   let saves = 0, renders = 0;
   const api = createRecipeDialogs({
     items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg,
     save: () => { saves++; }, saveR: () => { }, render: () => { renders++; }, renderRecipes: () => { }, recordHistory: (e: any) => { hist.push(e); }, dismissSearch: () => { },
-    openDiscard: (then: () => void) => { discard = then; }, openAddList: (r: any, it: any) => { asked.push([r.id, it]); }, ensureOpt: () => { },
+    openDiscard: (then: () => void) => { discard = then; }, ensureOpt: () => { },
     linkedToRecipe: (r: any) => items.some((x: any) => (x.from || []).some((f: any) => f.id === r.id)),
     listedPortions: (r: any) => { let m = 0; items.forEach((x: any) => (x.from || []).forEach((f: any) => { if (f.id === r.id && f.sp > m) m = f.sp; })); return m; },
     makeSuggest: () => ({ hide() { } }), showToast: (m: string, u?: () => void, ms?: number, label?: string) => { toasts.push([m, ms, label]); undo = u || null; },
   } as any);
-  return { els, api, items, recipes, toasts, asked, hist, get saves() { return saves; }, undo: () => { const f = undo; undo = null; f!(); }, discard: () => discard!, askedDiscard: () => discard !== null };
+  return { els, api, items, recipes, toasts, hist, clk, get saves() { return saves; }, undo: () => { const f = undo; undo = null; f!(); }, discard: () => discard!, askedDiscard: () => discard !== null };
 }
 const rcp = (extra: any = {}) => ({ id: 1, name: 'Pasta', portions: 4, items: [{ text: 'flour', qty: 200, unit: 'g' }, { text: 'salt', qty: 1, unit: 'tsp' }, { text: 'egg', qty: 2, unit: 'pcs' }], ...extra });
 const row = (m: any, i: number) => m.els.shopPreview.children[i].children[0];
@@ -258,10 +260,37 @@ describe('the recipe windows, behaviour', () => {
     expect(m.els.dlg.open).toBe(false); expect(m.els.ingName.value).toBe(''); expect(m.els.ingUnit.value).toBe('pcs');
     expect(m.toasts[0]).toEqual(['Item added. Add another?', 7000, 'Yes']); m.undo(); expect(m.els.dlg.open).toBe(true);
   });
-  it('an ingredient added to a recipe that is already on the list asks about the list instead of the toast', () => {
+  it('an ingredient added to a recipe that is already on the list opens the add-to-list confirmation instead of the toast', () => {
     const m = mini([{ id: 'a', text: 'flour', qty: 1, unit: 'g', done: false, from: [{ id: 1, name: 'Pasta' }] }], [rcp()]);
     m.api.openIngredient(m.recipes[0]); m.els.ingName.value = 'honey'; m.els.ingQty.value = '1'; m.els.ingUnit.value = 'g'; m.els.ingForm.fire('submit');
-    expect(m.asked.length).toBe(1); expect(m.asked[0][0]).toBe(1); expect(m.toasts.length).toBe(0);
+    expect(m.els.dlgAddList.open).toBe(true); expect(m.els.addListName.textContent).toBe('Pasta'); expect(m.toasts.length).toBe(0);
+  });
+  it('add to list, Yes adds the missing ingredient at the listed portion size and offers undo', () => {
+    const linked: any = { id: 'a', text: 'flour', qty: 100, unit: 'g', done: false, from: [{ id: 1, name: 'Pasta', rp: 4, sp: 2 }] };
+    const m = mini([linked], [rcp()]);
+    m.api.openAddList(m.recipes[0], { text: 'Milk', qty: 3, unit: 'l' });
+    expect(m.els.addListName.textContent).toBe('Pasta');
+    m.els.addListYes.fire('click');
+    expect(m.els.dlgAddList.open).toBe(false);
+    expect(m.items.find((x: any) => x.text === 'Milk')!.qty).toBe(1.5);
+    expect(m.toasts[0][0]).toBe('Item added to Shopping list.');
+    m.undo(); expect(m.items.some((x: any) => x.text === 'Milk')).toBe(false);
+  });
+  it('add to list, Yes keeps quantities at 0.01 and handles a recipe without portions', () => {
+    const a = mini([], [rcp()]);
+    a.api.openAddList(a.recipes[0], { text: 'Salt', qty: 0.004, unit: 'g' });
+    a.els.addListYes.fire('click'); expect(a.items[0].qty).toBe(0.01);
+    const b = mini([], [rcp({ portions: 0 })]);
+    b.api.openAddList(b.recipes[0], { text: 'Rice', qty: 3, unit: 'g' });
+    b.els.addListYes.fire('click'); expect(b.items[0].qty).toBe(0.01);
+  });
+  it('add to list, No waits for the lock and offers to add another ingredient', () => {
+    const m = mini([], [rcp()]);
+    m.api.openAddList(m.recipes[0], null);
+    m.els.addListNo.fire('click'); expect(m.els.dlgAddList.open).toBe(true); expect(m.toasts.length).toBe(0);
+    m.clk.advance(2000); m.els.addListNo.fire('click');
+    expect(m.els.dlgAddList.open).toBe(false); expect(m.toasts[0]).toEqual(['Item added. Add another?', 7000, 'Yes']);
+    m.undo(); expect(m.els.dlg.open).toBe(true);
   });
   it('the ingredient window forgets what was typed when it closes', () => {
     const m = mini([], [rcp()]);

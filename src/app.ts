@@ -65,7 +65,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
     sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,checkedToast:checkedToast,openDesc:openDesc,openRelink:openRelink,deleteItem:deleteItem});
   createListSort({state:state,list:list,render:listView.render});
-  // Late-bound wrappers (deleteItem, checkedToast, openDesc, openRelink, openShop, openRecipeEdit, openDiscard, openAddList, syncClear):
+  // Late-bound wrappers (deleteItem, checkedToast, openDesc, openRelink, openShop, openRecipeEdit, openDiscard, syncClear):
   // the module they call is created after the context object that needs it, and the modules need each other in a circle, so no creation order avoids them.
   // They are only called once every module exists (the start-up check proves that), never while a module is being created.
   function deleteItem(it:Item,anim?:boolean){itemActions.deleteItem(it,anim);}
@@ -110,7 +110,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
-  var recipeDialogs=createRecipeDialogs({items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,openAddList:openAddList,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  var recipeDialogs=createRecipeDialogs({items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:openDiscard,ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
   function openShop(r:Recipe){recipeDialogs.openShop(r);}
 
   var dlgItem=byId<HTMLDialogElement>('dlgItem');
@@ -164,7 +164,7 @@ import type { Item, Recipe, RecipeItem } from './types';
     input.value='';byId<HTMLSelectElement>('addCat').value='';byId<HTMLInputElement>('brand').value='';
   });
 
-  initDialogs({dlgDesc:function(){itemDialogs.requestCloseDesc();},dlgEdit:function(){itemDialogs.requestCloseEdit();},dlgRecipeEdit:function(){recipeEdit.requestCloseRE();},dlgAddList:function(){confirms.onAddListNo();},dlgChange:function(){recipeDialogs.requestCloseChange();}});
+  initDialogs({dlgDesc:function(){itemDialogs.requestCloseDesc();},dlgEdit:function(){itemDialogs.requestCloseEdit();},dlgRecipeEdit:function(){recipeEdit.requestCloseRE();},dlgAddList:function(){recipeDialogs.onAddListNo();},dlgChange:function(){recipeDialogs.requestCloseChange();}});
 
   document.addEventListener('touchstart',function(){},{passive:true});
 
@@ -179,10 +179,9 @@ import type { Item, Recipe, RecipeItem } from './types';
   var itemActions=createItemActions({items:items,recipes:recipes,list:list,uncheckBtn:uncheckBtn,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,dismissSearch:dismissSearch,withAnim:withAnim,showToast:showToast,syncClear:syncClear,reorderSoon:listView.reorderSoon,keyFor:keyFor});
   function checkedToast(it:Item){itemActions.checkedToast(it);}
 
-  // The five confirmation windows (delete recipe, discard changes, add to list?, clear list, remove checked) live in confirms.ts.
-  var confirms=createConfirms({items:items,wipeBtn:wipeBtn,dismissSearch:dismissSearch,performDelete:itemActions.performDelete,doWipe:itemActions.doWipe,removeChecked:itemActions.removeChecked,listedPortions:listedPortions,addToShopping:recipeDialogs.addToShopping,showToast:showToast,openIngredient:recipeDialogs.openIngredient});
+  // The four confirmation windows (delete recipe, discard changes, clear list, remove checked) live in confirms.ts.
+  var confirms=createConfirms({items:items,wipeBtn:wipeBtn,dismissSearch:dismissSearch,performDelete:itemActions.performDelete,doWipe:itemActions.doWipe,removeChecked:itemActions.removeChecked});
   function openDiscard(then:()=>void){confirms.openDiscard(then);}
-  function openAddList(r:Recipe,item:RecipeItem|null){confirms.openAddList(r,item);}
 
   function enableDrag(grip:HTMLElement,li:HTMLElement,ul:HTMLElement,r:Recipe){dragReorder(grip,li,ul,r,function(){return !!state.query.trim();},function(){saveR();recipeView.renderRecipes();});}
 

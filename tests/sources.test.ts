@@ -220,7 +220,8 @@ describe('mergeIngredient: an ingredient that is added to a recipe again (partia
 // ---- through the real windows: the Shopping list, undo, ticked-off items ----
 const IDS = ['dlg', 'ingRecipeName', 'ingQty', 'ingUnit', 'ingName', 'ingCat', 'ingBrand', 'ingPortionsInfo', 'dlgClose', 'ingForm', 'suggestR',
   'dlgShop', 'shopPortions', 'shopRecipe', 'shopPortionsInfo', 'shopPreview', 'shopWarn', 'shopWarnText', 'shopSubmit', 'dlgShopClose', 'shopForm',
-  'dlgChange', 'changeName', 'changePortions', 'dlgChangeClose', 'changeForm'];
+  'dlgChange', 'changeName', 'changePortions', 'dlgChangeClose', 'changeForm',
+  'dlgAddList', 'addListNo', 'addListFill', 'addListLbl', 'addListName', 'addListPortions', 'addListYes'];
 const g = globalThis as any;
 afterEach(() => { delete g.document; delete g.window; delete g.getComputedStyle; });
 function mini(itemsIn: any[]) {
@@ -233,7 +234,7 @@ function mini(itemsIn: any[]) {
   const api = createRecipeDialogs({
     items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg,
     save: () => { }, saveR: () => { }, render: () => { }, renderRecipes: () => { }, recordHistory: () => { }, dismissSearch: () => { },
-    openDiscard: () => { }, openAddList: () => { }, ensureOpt: () => { },
+    openDiscard: () => { }, ensureOpt: () => { },
     linkedToRecipe: () => false, listedPortions: () => 0,
     makeSuggest: () => ({ hide() { } }), showToast: () => { },
   } as any);
