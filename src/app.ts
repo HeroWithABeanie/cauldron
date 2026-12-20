@@ -65,7 +65,7 @@ import type { Item, Recipe, RecipeItem } from './types';
   var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
     sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,checkedToast:checkedToast,openDesc:openDesc,openRelink:openRelink,deleteItem:deleteItem});
   createListSort({state:state,list:list,render:listView.render});
-  // Late-bound wrappers (deleteItem, checkedToast, openDesc, openRelink, openShop, openRecipeEdit, openDiscard, openAddList, syncClear, closeMenu):
+  // Late-bound wrappers (deleteItem, checkedToast, openDesc, openRelink, openShop, openRecipeEdit, openDiscard, openAddList, syncClear):
   // the module they call is created after the context object that needs it, and the modules need each other in a circle, so no creation order avoids them.
   // They are only called once every module exists (the start-up check proves that), never while a module is being created.
   function deleteItem(it:Item,anim?:boolean){itemActions.deleteItem(it,anim);}
@@ -145,7 +145,7 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   var searchInput=byId<HTMLInputElement>('searchInput'),fabbar=byId('fabbar');
   // The search bar (open, close, typing, the hint animation) lives in search.ts. query and searchOpen stay here: the filters, the menu and the tabs read them too.
-  var search=createSearch({state:state,searchInput:searchInput,fabbar:fabbar,closeMenu:closeMenu,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
+  var search=createSearch({state:state,searchInput:searchInput,fabbar:fabbar,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter});
 
   // A quantity field that is empty or invalid shakes (instead of the browser's own bubble).
   ['qty','editQty','reQty','ingQty'].forEach(function(id){shakeOnInvalid(byId<HTMLInputElement>(id));});
@@ -195,7 +195,6 @@ import type { Item, Recipe, RecipeItem } from './types';
 
   var controls=createControls({items:items,recipes:recipes,state:state,LKEY:LKEY,RLKEY:RLKEY,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,render:listView.render,renderRecipes:recipeView.renderRecipes,closeSearch:search.close});
   function syncClear(){controls.syncClear();}
-  function closeMenu(){controls.closeMenu();}
   createTabs({state:state,syncClear:controls.syncClear,updateRow:search.updateRow,closeSearch:search.close,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon});
 
   seedHistory(items,recipes,itemHistory,historyService.recordHistory);

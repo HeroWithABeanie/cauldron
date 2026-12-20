@@ -4,13 +4,13 @@
 // through ctx.state, which is also where this module writes them.
 import { noMotion, uiLocked } from './ui';
 import { createSearchHint } from './searchph';
+import { closeMenu } from './menu';
 import type { AppState } from './state';
 
 export interface SearchCtx {
   readonly state: Pick<AppState, 'query' | 'searchOpen' | 'currentView'>;
   readonly searchInput: HTMLInputElement;
   readonly fabbar: HTMLElement;
-  closeMenu(): void;
   applyListFilter(animate: boolean): void;
   applyRecipeFilter(animate: boolean): void;
 }
@@ -27,7 +27,7 @@ export interface Search {
 export function createSearch(ctx: SearchCtx): Search {
   const el = function (id: string): HTMLElement { return document.getElementById(id) as HTMLElement; };
   const searchbar = el('searchbar'), searchInput = ctx.searchInput, fabbar = ctx.fabbar,
-    searchPhEl = el('searchPh'), searchPhText = el('searchPhText'), searchCloseBtn = el('searchClose');
+    searchPhEl = el('searchPh'), searchPhText = el('searchPhText'), searchCloseBtn = el('searchClose'), menuBtn = el('menuBtn');
   // Search bar timing, tuned to the roughly 250-300 ms decelerating slide of the iOS/Android keyboard.
   const KB_MS = 280, KB_EASE = 'cubic-bezier(.22,.9,.3,1)';
   // The search hint's slide animation (wait, slide, hold, jump back, repeat) lives in searchph.ts.
@@ -46,7 +46,7 @@ export function createSearch(ctx: SearchCtx): Search {
   function open(): void {
     if (ctx.state.searchOpen || uiLocked) return;
     ctx.state.searchOpen = true;
-    ctx.closeMenu();
+    closeMenu(fabbar, menuBtn);
     const btn = currentSearchBtn(), br = btn.getBoundingClientRect(), fr = fabbar.getBoundingClientRect();
     searchbar.style.height = br.height + 'px';
     const phText = ctx.state.currentView === 'list' ? 'Search ingredients or items...' : 'Search recipes or ingredients...';

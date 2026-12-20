@@ -2,6 +2,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createSearch } from '../src/search';
 import { createSearchHint } from '../src/searchph';
+import { closeMenu } from '../src/menu';
 import { lockUI, uiLocked } from '../src/ui';
 import { makeOldSearch } from './reference/oldSearch';
 
@@ -51,13 +52,13 @@ function withAnimate(el: any, name: string, log: string[], can: boolean) {
 function page(s: Setup, log: string[], clk: ReturnType<typeof clock>) {
   const searchbar = recording('searchbar', log), searchInput = recording('input', log), fabbar = recording('fabbar', log, { getBoundingClientRect: () => ({ left: s.bar.left, width: s.bar.width, height: 50 }) }),
     searchPh = recording('ph', log, { clientWidth: s.boxW }), searchPhText = recording('phText', log, { scrollWidth: s.textW }),
-    searchClose = recording('close', log), btn = recording('btn', log, { getBoundingClientRect: () => ({ left: s.btn.left, width: s.btn.width, height: s.btn.height }) }),
+    searchClose = recording('close', log), menuBtn = recording('menuBtn', log), btn = recording('btn', log, { getBoundingClientRect: () => ({ left: s.btn.left, width: s.btn.width, height: s.btn.height }) }),
     label = recording('label', log), openItem = recording('openItem', log);
   const mg = s.hasMg ? recording('magnifier', log) : null;
   withAnimate(searchbar, 'searchbar', log, s.canAnimate); withAnimate(searchClose, 'close', log, s.canAnimateClose); withAnimate(searchPhText, 'phText', log, s.canAnimate);
   if (mg) withAnimate(mg, 'magnifier', log, s.mgCanAnimate);
   searchbar.querySelector = (sel: string) => (sel === '.sicon svg' ? mg : null);
-  const byId: Record<string, any> = { searchbar, searchInput, fabbar, searchPh, searchPhText, searchClose, openItem, openItemLabel: label };
+  const byId: Record<string, any> = { searchbar, searchInput, fabbar, searchPh, searchPhText, searchClose, menuBtn, openItem, openItemLabel: label };
   const fontCbs: (() => void)[] = [];
   const resize: (() => void)[] = [];
   g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clearTimeout;
@@ -69,7 +70,7 @@ function page(s: Setup, log: string[], clk: ReturnType<typeof clock>) {
     fonts: s.hasFonts ? { ready: { then: (cb: () => void) => { fontCbs.push(cb); } } } : undefined,
   };
   g.window = { matchMedia: (q: string) => ({ matches: q.includes('reduce') ? s.reduced : false }), addEventListener: (t: string, fn: () => void) => { if (t === 'resize') resize.push(fn); } };
-  return { searchbar, searchInput, fabbar, searchPh, searchPhText, searchClose, btn, mg, label, fontCbs, resize };
+  return { searchbar, searchInput, fabbar, searchPh, searchPhText, searchClose, menuBtn, btn, mg, label, fontCbs, resize };
 }
 
 type OpName = 'click' | 'closeBtn' | 'escape' | 'otherKey' | 'type' | 'clear' | 'resize' | 'fonts' | 'advance' | 'finish' | 'view' | 'updateRow' | 'dismiss' | 'dismissNoAnim' | 'lock' | 'motion' | 'width';
@@ -91,9 +92,8 @@ const hit = (k: string, n = 1) => { seen[k] = (seen[k] || 0) + n; };
 function run(impl: 'old' | 'new', s: Setup, ops: Op[], count: boolean) {
   const log: string[] = [], clk = clock(), p = page(s, log, clk);
   let reduced = s.reduced, view = 'list', ranLock = false;
-  const calls = { closeMenu: 0 };
   const hooks = {
-    closeMenu: () => { calls.closeMenu++; log.push('closeMenu'); },
+    closeMenu: () => closeMenu(p.fabbar, p.menuBtn),
     applyListFilter: (a: boolean) => log.push('applyListFilter ' + a),
     applyRecipeFilter: (a: boolean) => log.push('applyRecipeFilter ' + a),
   };
@@ -106,7 +106,7 @@ function run(impl: 'old' | 'new', s: Setup, ops: Op[], count: boolean) {
     api = { close: o.closeSearch, updateRow: o.updateRow, state: () => JSON.stringify([o.query, o.searchOpen]) };
     var setView = (v: string) => o.setView(v);
   } else {
-    const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: p.searchInput, fabbar: p.fabbar, ...hooks };
+    const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: p.searchInput, fabbar: p.fabbar, applyListFilter: hooks.applyListFilter, applyRecipeFilter: hooks.applyRecipeFilter };
     const sr = createSearch(ctx);
     api = { close: sr.close, updateRow: sr.updateRow, state: () => JSON.stringify([ctx.state.query, ctx.state.searchOpen]) };
     var setView = (v: string) => { ctx.state.currentView = v; };
@@ -139,7 +139,7 @@ function run(impl: 'old' | 'new', s: Setup, ops: Op[], count: boolean) {
   if (count) {
     if (/btn\.style\.visibility=hidden/.test(txt)) hit('opened');
     if (/searchbar\.animate#\d+ .*"left":"18px","width"/.test(txt) && /"duration":280/.test(txt)) hit('open/close animated');
-    if (/-- click\ncloseMenu\n[\s\S]*?searchbar\.animate/.test(txt)) hit('open animated');
+    if (/-- click\nfabbar\.remove menu-open\nmenuBtn\.attr aria-expanded=false\n[\s\S]*?searchbar\.animate/.test(txt)) hit('open animated');
     if (/fabbar\.add covered/.test(txt)) hit('covered');
     if (/close\.animate#/.test(txt)) hit('x pop');
     if (/applyRecipeFilter/.test(txt)) hit('recipe filter');
@@ -155,7 +155,7 @@ function run(impl: 'old' | 'new', s: Setup, ops: Op[], count: boolean) {
     if (/input\.blur/.test(txt)) hit('closed');
     if (/state \["(mi|milk|x|  )",true\]/.test(txt)) hit('query kept while open');
   }
-  return { log, closeMenu: calls.closeMenu };
+  return { log };
 }
 
 describe('the search bar (new search.ts vs the old code from app.js)', () => {
@@ -172,7 +172,7 @@ describe('the search bar (new search.ts vs the old code from app.js)', () => {
   const basic = () => {
     const log: string[] = [], clk = clock(), s: Setup = { mgCanAnimate: true, canAnimate: true, canAnimateClose: true, hasMg: true, reduced: false, btn: { left: 250, width: 44, height: 40 }, bar: { left: 0, width: 360 }, boxW: 300, textW: 100, hasFonts: false };
     const p = page(s, log, clk);
-    const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: p.searchInput, fabbar: p.fabbar, closeMenu() { log.push('closeMenu'); }, applyListFilter(a: boolean) { log.push('list ' + a); }, applyRecipeFilter(a: boolean) { log.push('recipes ' + a); } };
+    const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: p.searchInput, fabbar: p.fabbar, applyListFilter(a: boolean) { log.push('list ' + a); }, applyRecipeFilter(a: boolean) { log.push('recipes ' + a); } };
     const search = createSearch(ctx);
     return { log, clk, p, ctx, search };
   };
@@ -180,7 +180,9 @@ describe('the search bar (new search.ts vs the old code from app.js)', () => {
     const { p, ctx, log } = basic();
     p.btn.handlers.click.forEach((f: any) => f());
     expect(ctx.state.searchOpen).toBe(true);
-    expect(log.includes('closeMenu')).toBe(true);
+    expect(log).toContain('fabbar.remove menu-open');
+    expect(log).toContain('menuBtn.attr aria-expanded=false');
+    expect(log.indexOf('fabbar.remove menu-open')).toBeLessThan(log.indexOf('searchbar.style.height=40px'));
     expect(p.searchbar.hidden).toBe(false);
     expect(p.btn.style.visibility).toBe('hidden');
     expect(p.searchbar.style.height).toBe('40px');

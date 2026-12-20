@@ -2,6 +2,7 @@
 // Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the current tab. The code is the code that used to
 // be in app.js (step 1c-6b); only the typing is new.
 import { uiLocked } from './ui';
+import { closeMenu as closeMenuElement } from './menu';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
@@ -76,8 +77,7 @@ export function createControls(ctx: ControlsCtx): Controls {
     menuBtn.setAttribute('aria-expanded', 'true');
   }
   function closeMenu(): void {
-    fabbar.classList.remove('menu-open');
-    menuBtn.setAttribute('aria-expanded', 'false');
+    closeMenuElement(fabbar, menuBtn);
   }
   menuBtn.addEventListener('click', function () {
     if (fabbar.classList.contains('menu-open')) closeMenu(); else openMenu();
