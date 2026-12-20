@@ -29,6 +29,12 @@ export function isOfflineError(error: unknown): boolean {
   return e.offline === true || (typeof e.code === 'string' && offlineCodes.has(e.code));
 }
 
+export function offlineError(): Error & { offline: true } {
+  const e = new Error('offline') as Error & { offline: true };
+  e.offline = true;
+  return e;
+}
+
 export function authErrorMessage(error: unknown): string {
   switch (errorCode(error)) {
     case 'auth/invalid-email':
