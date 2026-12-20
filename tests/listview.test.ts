@@ -163,6 +163,8 @@ function run(impl: 'old' | 'new', sp: Spec, items: any[]) {
   };
   list.addEventListener('itemdelete', (ev: any) => fn.deleteItem(ev.detail.it, ev.detail.anim));
   list.addEventListener('itemchecked', (ev: any) => fn.checkedToast(ev.detail));
+  list.addEventListener('itemdesc', (ev: any) => fn.openDesc(ev.detail));
+  list.addEventListener('itemrelink', (ev: any) => fn.openRelink(ev.detail));
   let render: () => void, reorderSoon: (ms: number, its: any) => void;
   if (impl === 'old') { const o = makeOldList(state, fn); render = o.render; reorderSoon = o.reorderSoon; }
   else { const v = createListView({ get list() { return list; }, get items() { return items; }, get recipes() { return sp.recipes; }, state: { get layoutMode() { return sp.layout; }, get sortMode() { return sp.sort; }, get sliding() { return sp.sliding; }, get currentView() { return sp.view; } }, ...fn } as any); render = v.render; reorderSoon = v.reorderSoon; }

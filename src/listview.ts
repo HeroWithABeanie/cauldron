@@ -27,8 +27,6 @@ export interface ListViewCtx {
   save(): void;
   syncClear(): void;
   applyListFilter(animate: boolean): void;
-  openDesc(it: Item): void;
-  openRelink(it: Item): void;
 }
 
 export interface ListView {
@@ -68,6 +66,14 @@ export function createListView(ctx: ListViewCtx): ListView {
 
   function requestChecked(it: Item): void {
     ctx.list.dispatchEvent(new CustomEvent('itemchecked', { detail: it }));
+  }
+
+  function requestDesc(it: Item): void {
+    ctx.list.dispatchEvent(new CustomEvent('itemdesc', { detail: it }));
+  }
+
+  function requestRelink(it: Item): void {
+    ctx.list.dispatchEvent(new CustomEvent('itemrelink', { detail: it }));
   }
 
   function reorderSoon(ms: number, its: Item | Item[] | null | undefined): void {
@@ -208,10 +214,10 @@ export function createListView(ctx: ListViewCtx): ListView {
       // phones: tap opens the Edit item window. Computers: left click checks off, right click edits (keyboard activation still edits).
       function tap(mouse: boolean): void {
         if (sw.open) { sw.close(); return; }
-        if (mouse && isDesk()) toggleDone(); else ctx.openDesc(it);
+        if (mouse && isDesk()) toggleDone(); else requestDesc(it);
       }
       b.addEventListener('click', function (e) { tap(e.detail > 0); });
-      li.addEventListener('contextmenu', function (e) { e.preventDefault(); if (isDesk()) ctx.openDesc(it); });
+      li.addEventListener('contextmenu', function (e) { e.preventDefault(); if (isDesk()) requestDesc(it); });
       // mouse and trackpad: the Delete button shows when the pointer is in the top-right corner; a click elsewhere in the corner still checks off the tile
       const zone = document.createElement('div'); zone.className = 'tzone';
       const del = document.createElement('button'); del.type = 'button'; del.className = 'tdel';
@@ -220,7 +226,7 @@ export function createListView(ctx: ListViewCtx): ListView {
       zone.addEventListener('click', function (e) { if (e.target === zone) tap(true); });
       zone.appendChild(del);
       li.appendChild(b); li.appendChild(act); li.appendChild(lact); li.appendChild(zone);
-      if (it.unlinked) li.appendChild(brokenLink('tbrk', (it.orig && it.from && it.from.length === 1 && !isMulti(it)) ? function () { ctx.openRelink(it); } : null, isMulti(it) ? 'Re-linking not possible' : null));
+      if (it.unlinked) li.appendChild(brokenLink('tbrk', (it.orig && it.from && it.from.length === 1 && !isMulti(it)) ? function () { requestRelink(it); } : null, isMulti(it) ? 'Re-linking not possible' : null));
       ul.appendChild(li);
     });
     fitAll();
@@ -275,11 +281,11 @@ export function createListView(ctx: ListViewCtx): ListView {
       txt.appendChild(span);
       const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'itembtn';
       edit.setAttribute('aria-label', 'Open ' + it.text);
-      edit.addEventListener('click', function (e) { if (e.detail > 0 && isDesk()) return; ctx.openDesc(it); });
-      li.addEventListener('contextmenu', function (e) { if (isDesk()) { e.preventDefault(); ctx.openDesc(it); } });
+      edit.addEventListener('click', function (e) { if (e.detail > 0 && isDesk()) return; requestDesc(it); });
+      li.addEventListener('contextmenu', function (e) { if (isDesk()) { e.preventDefault(); requestDesc(it); } });
       edit.appendChild(txt);
       fg.appendChild(label); fg.appendChild(edit);
-      if (it.unlinked) fg.appendChild(brokenLink('', (it.orig && it.from && it.from.length === 1 && !isMulti(it)) ? function () { ctx.openRelink(it); } : null, isMulti(it) ? 'Re-linking not possible' : null));
+      if (it.unlinked) fg.appendChild(brokenLink('', (it.orig && it.from && it.from.length === 1 && !isMulti(it)) ? function () { requestRelink(it); } : null, isMulti(it) ? 'Re-linking not possible' : null));
       const changed = (it.from || []).some(function (f) {
         const rc = ctx.recipes.find(function (x) { return x.id === f.id; });
         return rc && f.rp !== undefined && rc.portions !== f.rp;

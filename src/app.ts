@@ -63,9 +63,9 @@ import type { Item, Recipe, RecipeItem } from './types';
   window.addEventListener('resize',fitAll);
   // The Shopping list on screen (drawing, tick animation) lives in listview.ts; it reads this state through getters.
   var listView=createListView({get list(){return list;},get items(){return items;},get recipes(){return recipes;},state:state,
-    sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter,openDesc:openDesc,openRelink:openRelink});
+    sortedItems:sortedItems,topLine:topLine,save:save,syncClear:syncClear,applyListFilter:applyListFilter});
   createListSort({state:state,list:list,render:listView.render});
-  // Late-bound wrappers (openDesc, openRelink, openShop, openRecipeEdit, openDiscard, syncClear):
+  // Late-bound wrappers (openDesc, openShop, openRecipeEdit, openDiscard, syncClear):
   // the module they call is created after the context object that needs it, and the modules need each other in a circle, so no creation order avoids them.
   // They are only called once every module exists (the start-up check proves that), never while a module is being created.
   initSwipe();
@@ -128,8 +128,9 @@ import type { Item, Recipe, RecipeItem } from './types';
   // The Description, Edit item, Unlink and Re-link windows live in itemdialogs.ts. They read the lists through getters (the lists get replaced)
   // and ask for the shared helpers; showToast comes in through here because toast.ts touches the page when it is imported.
   var itemDialogs=createItemDialogs({get items(){return items;},get recipes(){return recipes;},save:save,render:listView.render,recordHistory:historyService.recordHistory,openDiscard:openDiscard,ensureOpt:ensureOpt,recipeCardEl:recipeCardEl,makeSuggest:makeSuggest,showToast:showToast,unitHTML:unitHTML,COOK_HTML:COOK_HTML});
+  list.addEventListener('itemdesc',function(ev){itemDialogs.openDesc((ev as CustomEvent<Item>).detail);});
+  list.addEventListener('itemrelink',function(ev){itemDialogs.openRelink((ev as CustomEvent<Item>).detail);});
   function openDesc(it:Item){itemDialogs.openDesc(it);}
-  function openRelink(it:Item,fromEdit?:boolean){itemDialogs.openRelink(it,fromEdit);}
 
   document.addEventListener('click',closeTips);
   document.addEventListener('click',function(ev){
