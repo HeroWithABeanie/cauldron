@@ -19,24 +19,20 @@ function clock() {
 
 function make() {
   const log: string[] = [], els: Record<string, El> = {}, clk = clock();
-  for (const id of ['searchbar', 'searchPh', 'searchPhText', 'searchClose', 'menuBtn', 'openItemLabel', 'openItem', 'fabbar', 'menuBackdrop', 'input'])
+  for (const id of ['searchbar', 'searchPh', 'searchPhText', 'searchClose', 'menuBtn', 'openItemLabel', 'openItem', 'fabbar', 'input'])
     els[id] = new El(log, id);
   const input = els.input as any;
   input.blur = () => { log.push('input.blur'); };
-  els.menuBackdrop.hidden = true;
-  const background = ['tabs', 'sort', 'list', 'recipes', 'syncfoot', 'openItem', 'layoutSwitch', 'toast', 'auth'].map((id) => new El(log, id));
-  background.forEach((el) => { (el as any).inert = false; });
   g.setTimeout = clk.setTimeout; g.clearTimeout = clk.clear;
   g.document = {
     getElementById: (id: string) => els[id] ?? null,
-    querySelectorAll: () => background,
     documentElement: { classList: { add() { }, remove() { } } },
   };
   g.window = { matchMedia: () => ({ matches: false }), addEventListener: () => { } };
   const ctx: any = { state: { query: '', searchOpen: false, currentView: 'list' }, searchInput: input, fabbar: els.fabbar,
     applyListFilter: (a: boolean) => { log.push('applyListFilter ' + a); }, applyRecipeFilter: (a: boolean) => { log.push('applyRecipeFilter ' + a); } };
   const search = createSearch(ctx);
-  return { log, els, background, clk, ctx, search, input };
+  return { log, els, clk, ctx, search, input };
 }
 
 describe('the search bar nested in the hamburger menu', () => {
@@ -62,19 +58,16 @@ describe('the search bar nested in the hamburger menu', () => {
     expect(ctx.state.searchOpen).toBe(true);
   });
 
-  it('the first keystroke lifts the context menu and backdrop so the filtered list can be tapped', () => {
-    const { ctx, search, els, background, log, input } = make();
+  it('the first keystroke hides the context menu so the filtered list can be tapped', () => {
+    const { ctx, search, els, log, input } = make();
     openMenu(els.fabbar as any, els.menuBtn as any);   // what controls.openMenu does: menu first, then the nested search
     search.open();
-    expect(els.menuBackdrop.hidden).toBe(false);
-    expect(background.every((el) => (el as any).inert)).toBe(true);
+    expect(els.fabbar.classes.has('menu-open')).toBe(true);
     input.value = 'mil'; els.input.fire('input');
     expect(ctx.state.query).toBe('mil');
     expect(log).toContain('applyListFilter true');
     expect(els.fabbar.classes.has('menu-open')).toBe(false);      // the context menu is hidden
     expect(els.fabbar.classes.has('searching')).toBe(true);        // the bar and the X stay
-    expect(els.menuBackdrop.hidden).toBe(true);
-    expect(background.every((el) => !(el as any).inert)).toBe(true); // the list is tappable again
     expect(els.menuBtn.attrs['aria-expanded']).toBe('false');
     input.value = ''; els.input.fire('input');   // clearing the text does not bring the context menu back
     expect(ctx.state.query).toBe('');
