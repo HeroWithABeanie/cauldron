@@ -82,21 +82,37 @@ describe('the search bar nested in the hamburger menu', () => {
     expect(els.fabbar.classes.has('menu-open')).toBe(false);   // no menu was open: nothing to suspend
   });
 
-  it('the bar x and Escape only dismiss the keyboard; the bar and the filter stay', () => {
+  it('the bar x clears the text and the filter but keeps the bar open', () => {
+    const { ctx, search, els, log, input } = make();
+    openMenu(els.fabbar as any, els.menuBtn as any); search.open();
+    input.value = 'mil'; els.input.fire('input');
+    expect(ctx.state.query).toBe('mil');
+    expect(els.fabbar.classes.has('menu-open')).toBe(false);   // typing hid the context menu
+    log.length = 0;
+    els.searchClose.fire('click');
+    expect(input.value).toBe('');
+    expect(ctx.state.query).toBe('');
+    expect(ctx.state.searchOpen).toBe(true);
+    expect(els.searchbar.hidden).toBe(false);
+    expect(els.fabbar.classes.has('searching')).toBe(true);    // the bar and the X stay
+    expect(els.fabbar.classes.has('menu-open')).toBe(false);   // clearing does not bring the context menu back
+    expect(log).toContain('applyListFilter true');             // the filter is lifted
+    expect(log.some((l) => l.startsWith('input.focus'))).toBe(true);
+    expect(log).not.toContain('input.blur');
+  });
+
+  it('Escape only dismisses the keyboard; the text and the filter stay', () => {
     const { ctx, search, els, log, input } = make();
     search.open();
     input.value = 'mil'; els.input.fire('input');
     log.length = 0;
-    els.searchClose.fire('click');
+    els.input.fire('keydown', { key: 'Escape' });
     expect(log).toContain('input.blur');
     expect(ctx.state.searchOpen).toBe(true);
     expect(ctx.state.query).toBe('mil');
-    expect(els.searchbar.hidden).toBe(false);
-    els.input.fire('keydown', { key: 'Escape' });
-    expect(log.filter((l) => l === 'input.blur')).toHaveLength(2);
-    expect(ctx.state.searchOpen).toBe(true);
+    expect(input.value).toBe('mil');
     els.input.fire('keydown', { key: 'a' });   // any other key is ignored
-    expect(log.filter((l) => l === 'input.blur')).toHaveLength(2);
+    expect(log.filter((l) => l === 'input.blur')).toHaveLength(1);
   });
 
   it('closing the menu closes the bar and clears the filter; closing twice is a no-op', () => {

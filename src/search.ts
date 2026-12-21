@@ -1,7 +1,7 @@
 // The search bar nested in the hamburger menu: opening the menu opens the bar to the left of the hamburger button (the field is not
-// focused, so the keyboard waits for a tap), the first keystroke lifts the menu's context menu and backdrop so the filtered list can
-// be tapped, and closing the menu closes the bar and clears the filter. The bar's own x and Escape only dismiss the keyboard; the
-// bar and the filter stay. `query` and `searchOpen` live in the shared state object (state.ts; the filters, the menu and the tabs
+// focused, so the keyboard waits for a tap), the first keystroke hides the menu's context menu so the filtered list can be tapped,
+// and closing the menu closes the bar and clears the filter. The bar's own x clears the text so you can start over; Escape only
+// dismisses the keyboard. `query` and `searchOpen` live in the shared state object (state.ts; the filters, the menu and the tabs
 // read them too); they come in through ctx.state, which is also where this module writes them.
 import { uiLocked } from './ui';
 import { createSearchHint } from './searchph';
@@ -21,8 +21,8 @@ export interface Search {
   open(): void;
   /** Closing the menu: the bar collapses and the filter is cleared. */
   close(animate: boolean): void;
-  /** The bar's x and Escape: just the keyboard, the bar and the filter stay. */
-  requestClose(): void;
+  /** The bar's x: clears the text and the filter; the bar stays open. */
+  clear(): void;
   /** The wording of the add button of the new view ('list' or 'recipes'). */
   updateRow(v: string): void;
 }
@@ -59,18 +59,28 @@ export function createSearch(ctx: SearchCtx): Search {
     applyCurrent(animate);
     stopPh(); searchbar.hidden = true;
   }
-  function requestClose(): void {
+  // The bar's x clears the text so you can start over: the filter lifts, the bar stays open and the field keeps the focus.
+  function clear(): void {
     if (!ctx.state.searchOpen) return;
-    searchInput.blur();   // only the keyboard goes; the bar and the filter stay open
+    const hadQuery = !!ctx.state.query;
+    searchInput.value = ''; ctx.state.query = '';
+    if (hadQuery) applyCurrent(true);
+    searchPhEl.classList.remove('hide');
+    startPh();
+    searchInput.focus({ preventScroll: true });
   }
-  searchCloseBtn.addEventListener('click', requestClose);
+  function dismissKeyboard(): void {
+    if (!ctx.state.searchOpen) return;
+    searchInput.blur();   // Escape: only the keyboard goes; the bar and the filter stay open
+  }
+  searchCloseBtn.addEventListener('click', clear);
   searchInput.addEventListener('input', function () {
     ctx.state.query = searchInput.value; applyCurrent(true);
     if (ctx.state.query) { searchPhEl.classList.add('hide'); stopPh(); suspendMenu(fabbar, menuBtn); }
     else { searchPhEl.classList.remove('hide'); startPh(); }
   });
-  searchInput.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') requestClose(); });
+  searchInput.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') dismissKeyboard(); });
   window.addEventListener('resize', function () { if (ctx.state.searchOpen && !searchInput.value && searchHint.resized()) startPh(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (ctx.state.searchOpen && !searchInput.value) startPh(); });
-  return { open, close, requestClose, updateRow };
+  return { open, close, clear, updateRow };
 }
