@@ -1,7 +1,10 @@
-// The buttons around the lists: the unified vertical layout switch (Shopping list rows/tiles, Recipes cards/tiles), the "..." menu with its
-// Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the current tab. The code is the code that used to
-// be in app.js (step 1c-6b); only the typing is new.
+// The buttons around the lists: the unified vertical layout switch (Shopping list rows/tiles, Recipes cards/tiles), the hamburger
+// menu with its nested search bar and Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the
+// current tab. Opening the menu opens the search bar next to the hamburger; closing it (the X, a menu entry, an outside tap or a
+// tab change) closes the bar and clears the filter too. The code is the code that used to be in app.js (step 1c-6b); only the
+// typing is new.
 import { closeMenu as closeMenuElement, openMenu as openMenuElement } from './menu';
+import { uiLocked } from './ui';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
@@ -16,6 +19,8 @@ export interface ControlsCtx {
   readonly wipeBtn: HTMLElement;
   readonly clearBtn: HTMLElement;
   readonly uncheckBtn: HTMLElement;
+  /** The search bar nested in the menu (search.ts). */
+  openSearch(): void;
   closeSearch(commit: boolean): void;
 }
 
@@ -23,7 +28,8 @@ export interface Controls {
   /** Shows or hides the buttons that belong to the current tab (and closes the menu when it has nothing to hold). */
   syncClear(): void;
   syncLayoutBtn(): void;
-  closeMenu(): void;
+  /** Closes the menu and its nested search, clearing the filter. */
+  closeMenu(animate?: boolean): void;
 }
 
 export function createControls(ctx: ControlsCtx): Controls {
@@ -46,21 +52,23 @@ export function createControls(ctx: ControlsCtx): Controls {
     recipeLayoutBtn.setAttribute('aria-checked', ctx.state.recipeLayout === 'tile' ? 'true' : 'false');
   }
   syncLayoutBtn();
-  const menuBtn = el('menuBtn');
+  const menuBtn = el('menuBtn'), menu = el('menu');
   function openMenu(): void {
-    if (ctx.state.searchOpen) ctx.closeSearch(true);   // opening the menu dismisses an active search
+    if (uiLocked) return;
     openMenuElement(fabbar, menuBtn);
+    ctx.openSearch();   // the search bar lives inside the menu: it opens next to the hamburger
   }
-  function closeMenu(): void {
+  function closeMenu(animate = true): void {
     closeMenuElement(fabbar, menuBtn);
+    if (ctx.state.searchOpen) ctx.closeSearch(animate);
   }
   menuBtn.addEventListener('click', function () {
-    if (fabbar.classList.contains('menu-open')) closeMenu(); else openMenu();
+    if (fabbar.classList.contains('menu-open') || fabbar.classList.contains('searching')) closeMenu(); else openMenu();
   });
-  [wipeBtn, clearBtn, uncheckBtn].forEach(function (b) { b.addEventListener('click', closeMenu); });
+  [wipeBtn, clearBtn, uncheckBtn].forEach(function (b) { b.addEventListener('click', function () { closeMenu(); }); });
   document.addEventListener('click', function (ev) {
     if (!fabbar.classList.contains('menu-open')) return;
-    if ((ev.target as Element).closest('#menuBtn,#menu')) return;
+    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar')) return;
     ev.preventDefault();
     ev.stopPropagation();
     closeMenu();
@@ -71,13 +79,12 @@ export function createControls(ctx: ControlsCtx): Controls {
     wipeBtn.hidden = !onList || !items.length;
     clearBtn.hidden = !onList || n < 1;
     uncheckBtn.hidden = !onList || n < 2;
-    menuBtn.hidden = !onList || !items.length;
+    menuBtn.hidden = !has;
+    menu.hidden = !onList;   // the entries are Shopping list only: on Recipes the hamburger opens just the nested search bar
     layoutSwitch.hidden = !has;
     recipeLayoutBtn.hidden = !recipes.length;
-    if (!onList) closeMenu();
     layoutBtnRow.hidden = !items.length;
-    const sb = document.querySelector('#fabRow .searchbtn') as HTMLElement | null; if (sb) sb.hidden = !has;
-    if (!has) { closeMenu(); if (ctx.state.searchOpen) ctx.closeSearch(false); }
+    if (!has) closeMenu(false);
     syncLayoutBtn();
   }
 
