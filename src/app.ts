@@ -89,9 +89,10 @@ import type { Item, Recipe } from './types';
   const recipesEl=byId('recipes'),unitHTML=byId('unit').innerHTML;
 
   const dlgView=byId<HTMLDialogElement>('dlgView'),viewList=byId('viewList');
-  // A change that really goes through (added, removed, edited, deleted, put on the shopping list) ends the search.
-  // Cancelling or just looking at a recipe leaves it as it was.
-  function dismissSearch(){if(state.searchOpen)search.close(true);}
+  // A change that really goes through (added, removed, edited, deleted, put on the shopping list) used to end the search.
+  // The search now lives in the hamburger menu and the list stays tappable while filtering, so these callbacks deliberately
+  // leave the search and its filter open; the modules keep calling them because their reference code does.
+  function dismissSearch(){ /* the nested search stays open on item changes */ }
 
   window.addEventListener('resize',fitRTiles);
   // Tile names are fitted again whenever fonts finish loading (fontfit.ts).
@@ -212,7 +213,7 @@ import type { Item, Recipe } from './types';
   function listedPortions(r:Recipe){return portionsListed(items,r);}
   function recipeCardEl(f:{id:number|string;name:string}){return recipeCardFor(recipes,f);}
 
-  const controlsCtx:ControlsCtx={items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,closeSearch:search.close};
+  const controlsCtx:ControlsCtx={items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,openSearch:search.open,closeSearch:search.close};
   controls=createControls(controlsCtx);
   const recipeLayoutCtx:RecipeLayoutCtx={state:state,RLKEY:RLKEY,syncLayoutBtn:controls.syncLayoutBtn,renderRecipes:recipeView.renderRecipes};
   const listLayoutCtx:ListLayoutCtx={state:state,LKEY:LKEY,syncLayoutBtn:controls.syncLayoutBtn,render:listView.render};
@@ -222,7 +223,8 @@ import type { Item, Recipe } from './types';
   });
   byId('recipeLayoutBtn').addEventListener('click',function(){flipRecipeLayout(recipeLayoutCtx);});
   byId('layoutBtnRow').addEventListener('click',function(){flipListLayout(listLayoutCtx);});
-  const tabsCtx:TabsCtx={state:state,syncClear:controls.syncClear,updateRow:search.updateRow,closeSearch:search.close,closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon};
+  // A tab change ends both overlays: the hamburger menu and its nested search (including the filter).
+  const tabsCtx:TabsCtx={state:state,syncClear:controls.syncClear,updateRow:search.updateRow,closeSearch:function(c:boolean){controls.closeMenu(c);},closeOpenSwipe:closeOpenSwipe,setSwapAll:setSwapAll,fitAll:fitAll,fitRTiles:fitRTiles,animateTabIcon:animateTabIcon};
   createTabs(tabsCtx);
 
   seedHistory(items,recipes,itemHistory,historyService.recordHistory);

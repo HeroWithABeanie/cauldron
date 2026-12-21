@@ -14,24 +14,29 @@ function zIndex(selector: string): number {
   return match ? Number(match[1]) : 0;
 }
 
-describe('the Shopping list hamburger menu layout', () => {
-  it('puts the menu wrapper immediately after the add button and before the right-hand controls', () => {
-    const add = html.indexOf('id="openItem"');
-    const menu = html.indexOf('class="menuwrap"');
-    const rightControls = html.indexOf('class="fabcol"');
-    expect(add).toBeGreaterThan(-1);
-    expect(menu).toBeGreaterThan(add);
-    expect(rightControls).toBeGreaterThan(menu);
+describe('the hamburger menu with its nested search', () => {
+  it('puts the search bar in the button row and the hamburger below the slider in the right-hand column', () => {
+    const row = html.indexOf('id="fabRow"'), add = html.indexOf('id="openItem"'), bar = html.indexOf('id="searchbar"'),
+      col = html.indexOf('class="fabcol"'), slider = html.indexOf('id="layoutSwitch"'), menu = html.indexOf('class="menuwrap"'), btn = html.indexOf('id="menuBtn"');
+    expect(row).toBeGreaterThan(-1);
+    expect(add).toBeGreaterThan(row);
+    expect(bar).toBeGreaterThan(add);
+    expect(col).toBeGreaterThan(bar);
+    expect(slider).toBeGreaterThan(col);
+    expect(menu).toBeGreaterThan(slider);
+    expect(btn).toBeGreaterThan(menu);
+    expect(html).not.toContain('searchbtn');
+    expect(html).not.toContain('fabrow');
   });
 
-  it('centers the context menu on the hamburger button', () => {
+  it('right-aligns the context menu on the hamburger instead of centering it', () => {
     const closed = rule('.fabmenu');
     const open = rule('.fabbar.menu-open .fabmenu');
-    expect(closed).toContain('left:50%');
-    expect(closed).toContain('right:auto');
-    expect(closed).toContain('transform-origin:bottom center');
-    expect(closed).toContain('translateX(-50%)');
-    expect(open).toContain('transform:translateX(-50%)');
+    expect(closed).toContain('right:0');
+    expect(closed).toContain('left:auto');
+    expect(closed).toContain('transform-origin:bottom right');
+    expect(closed).not.toContain('left:50%');
+    expect(open).toContain('transform:none');
   });
 
   it('covers the screen while the menu is open and keeps the fabbar above it', () => {
@@ -43,5 +48,13 @@ describe('the Shopping list hamburger menu layout', () => {
   it('paints the context menu above the slider and add button', () => {
     expect(zIndex('.fabmenu')).toBeGreaterThan(zIndex('.lic'));
     expect(zIndex('.fabmenu')).toBeGreaterThan(zIndex('.fabbar #openItem'));
+  });
+
+  it('makes room for the nested search bar and keeps the hamburger as an X while searching', () => {
+    expect(css).toContain('.fabbar.menu-open #openItem,.fabbar.searching #openItem{display:none}');
+    expect(css).toContain('.fabbar.searching #menuBtn');
+    const bar = rule('.searchbar');
+    expect(bar).toContain('flex:1');
+    expect(bar).not.toContain('position:absolute');
   });
 });

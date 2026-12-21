@@ -21,11 +21,11 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Figtree',system-ui,sans-serif;font-size:17px;line-height:1.4}
 html,body{height:100%;overflow:hidden}
 main{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:28px 18px 0}
-.fabbar.menu-open #menuBtn{background:var(--accent);color:var(--accent-ink)}
+.fabbar.menu-open #menuBtn,.fabbar.searching #menuBtn{background:var(--accent);color:var(--accent-ink)}
 #menuBtn path{transform-box:fill-box;transform-origin:center;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
-.fabbar.menu-open #menuBtn .hb1{transform:translateY(5px) rotate(45deg)}
-.fabbar.menu-open #menuBtn .hb3{transform:translateY(-5px) rotate(-45deg)}
-.fabbar.menu-open #menuBtn .hb2{opacity:0;transform:scaleX(0)}
+.fabbar.menu-open #menuBtn .hb1,.fabbar.searching #menuBtn .hb1{transform:translateY(5px) rotate(45deg)}
+.fabbar.menu-open #menuBtn .hb3,.fabbar.searching #menuBtn .hb3{transform:translateY(-5px) rotate(-45deg)}
+.fabbar.menu-open #menuBtn .hb2,.fabbar.searching #menuBtn .hb2{opacity:0;transform:scaleX(0)}
 @media (prefers-reduced-motion:reduce){#menuBtn path{transition:none}}
 form.add{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:18px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -151,10 +151,6 @@ button#relinkConfirm.locked:active:not(:disabled){transform:none}
 .sopt small{flex:none;color:#5a6672;font-size:.78rem}
 button:not(.recipe button){transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .15s ease,color .15s ease;-webkit-tap-highlight-color:transparent}
 button:not(.recipe button):active:not(:disabled){transform:scale(var(--press,.92));transition:transform .1s ease-out,background-color .125s ease,color .125s ease}
-.searchbtn svg{transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
-#fabRow button.searchbtn:active:not(:disabled){transform:none}
-#fabRow button.searchbtn:active:not(:disabled) svg{transform:scale(.78);transition:transform .1s ease-out}
-@media (prefers-reduced-motion:reduce){.searchbtn svg{transition:none}}
 .dbody .primary,.sopt,.itembtn{--press:.97}
 .tab{--press:.95}
 @media (prefers-reduced-motion:reduce){button:not(.recipe button):active:not(:disabled){transform:none}}
@@ -200,11 +196,9 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabbar .actions>button{flex:none;pointer-events:auto}
 .fabcol{position:relative;margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:none}
 .fabcol>*{pointer-events:auto}
-.fabrow{display:flex;flex-direction:row;align-items:center;gap:10px;pointer-events:none}
-.fabrow>*{pointer-events:auto}
 .menuwrap{position:relative;pointer-events:auto}
-.fabmenu{position:absolute;z-index:3;left:50%;right:auto;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom center;opacity:0;visibility:hidden;transform:translateX(-50%) scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
-.fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:translateX(-50%)}
+.fabmenu{position:absolute;z-index:3;right:0;left:auto;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom right;opacity:0;visibility:hidden;transform:scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
+.fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:none}
 .mi{--press:.97;display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font-weight:600;font-size:.95rem;text-align:left}
 .mi svg{flex:none;width:20px;height:20px;color:var(--muted)}
 .mi.dg,.mi.dg svg{color:var(--danger)}
@@ -226,14 +220,14 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabbar #openItem{position:relative;z-index:2}
 html.kb{padding-bottom:0}
 html.kb .fabbar{padding-bottom:12px}
-html.kb .searchbar{bottom:12px}
-.fabbar.searching #openItem{box-shadow:none}
-.fabbar.covered #openItem{visibility:hidden}
+.fabbar.menu-open #openItem,.fabbar.searching #openItem{display:none}
 li[hidden],ul[hidden]{display:none}
 ul.f li:last-child{border-bottom:2px dotted var(--rule)}
 ul.f li.last{border-bottom:0}
 .nores{margin:0;padding:18px;text-align:center;color:var(--muted)}
-.searchbar{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:18px;width:calc(100% - 36px);display:flex;align-items:center;overflow:hidden;background:var(--paper);border:1.5px solid var(--accent);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2}
+.searchbar{flex:1;min-width:0;display:flex;align-items:center;overflow:hidden;background:var(--paper);border:1.5px solid var(--accent);border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:barin .28s cubic-bezier(.22,.9,.3,1)}
+@keyframes barin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.searchbar{animation:none}}
 .searchbar:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 35%,transparent),0 4px 14px rgba(0,0,0,.25)}
 .sicon{flex:none;align-self:stretch;aspect-ratio:1;display:grid;place-items:center;color:var(--accent)}
 .sfield{position:relative;flex:1;min-width:0;align-self:stretch;display:flex;align-items:center}
@@ -659,8 +653,8 @@ li.sw .swdel svg{width:18px;height:18px}
 .cfactions>button{flex:none;width:100%;padding:13px 18px}
 #dlgConflict .unlinkmsg{margin-bottom:10px}
 #dlgRenUnl .unlinkmsg{margin-bottom:14px}
-.animlock .sort .chip,.animlock #layoutSwitch,.animlock #layoutBtnRow,.animlock #recipeLayoutBtn,.animlock .searchbtn{pointer-events:none;opacity:.5}
-.sort .chip,#layoutSwitch,#layoutBtnRow,#recipeLayoutBtn,.searchbtn{transition:opacity .2s ease}
+.animlock .sort .chip,.animlock #layoutSwitch,.animlock #layoutBtnRow,.animlock #recipeLayoutBtn{pointer-events:none;opacity:.5}
+.sort .chip,#layoutSwitch,#layoutBtnRow,#recipeLayoutBtn{transition:opacity .2s ease}
 .ptrlock .sort .chip,.ptrlock #layoutSwitch,.ptrlock #layoutBtnRow,.ptrlock #recipeLayoutBtn{opacity:.5}
 /* Add item window: full size, never shrunk to the space above the keyboard */
 #dlgItem,#dlg,#dlgEdit,#dlgRecipeEdit{max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px));overflow:visible}
