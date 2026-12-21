@@ -39,10 +39,10 @@ describe('the hamburger menu with its nested search', () => {
     expect(open).toContain('transform:none');
   });
 
-  it('covers the screen while the menu is open and keeps the fabbar above it', () => {
-    expect(rule('.menu-backdrop')).toContain('position:fixed');
-    expect(rule('.menu-backdrop')).toContain('inset:0');
-    expect(rule('.fabbar.menu-open')).toContain('z-index:1001');
+  it('has no dismissal layer behind the menu', () => {
+    expect(html).not.toContain('menuBackdrop');
+    expect(css).not.toContain('.menu-backdrop');
+    expect(rule('.fabbar.menu-open')).toBe('');
   });
 
   it('paints the context menu above the slider and add button', () => {
@@ -55,6 +55,8 @@ describe('the hamburger menu with its nested search', () => {
     expect(css).toContain('.fabbar.searching #menuBtn');
     const bar = rule('.searchbar');
     expect(bar).toContain('flex:1');
+    expect(bar).toContain('height:53px');   // same height as the hamburger button
+    expect(bar).toContain('pointer-events:auto');
     expect(bar).not.toContain('position:absolute');
   });
 });
