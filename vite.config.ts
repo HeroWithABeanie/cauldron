@@ -62,8 +62,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,webmanifest,woff2}'],
-        // The OCR core script is fetched only when scanning and cached at runtime instead of bloating the precache.
-        globIgnores: ['ocr/tesseract-core-simd-lstm.wasm.js'],
+        // The OCR core scripts are fetched only when scanning and cached at runtime instead of bloating the precache.
+        globIgnores: ['ocr/tesseract-core-*.wasm.js'],
         // Workbox silently skips files above this limit, which would bring the blank-app bug back.
         // The default is 2 MiB; the biggest JS file (the vendor chunk, today Firebase) is below that. check-pwa.mjs also verifies the result.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
@@ -77,7 +77,7 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'ocr-assets',
-              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              expiration: { maxEntries: 12, maxAgeSeconds: 60 * 60 * 24 * 365 },
               cacheableResponse: { statuses: [0, 200] },
             },
           },

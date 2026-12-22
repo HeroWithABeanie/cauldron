@@ -56,8 +56,9 @@ export function createScan(ctx: ScanCtx): Scan {
       resultEls.forEach(function (f) { f.hidden = false; });
       showStatus('');
       nameEl.focus();
-    }).catch(function () {
-      showStatus('Sorry, this photo could not be read. Try a sharper, well-lit photo of the recipe.');
+    }).catch(function (err) {
+      const detail = err && err.message ? ' [' + err.message + ']' : '';
+      showStatus('Sorry, this photo could not be read' + detail + '. Try a sharper, well-lit photo.');
     }).finally(function () {
       busy = false; pickBtn.disabled = false;
     });
