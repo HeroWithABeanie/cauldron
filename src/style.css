@@ -198,6 +198,7 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:none}
 body::before{content:'';position:fixed;inset:0;z-index:4;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;background:rgba(244,246,238,.1),rgba(0,0,0,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 body:has(.fabbar.menu-open)::before{opacity:1;visibility:visible}
+html.kb body:has(.fabbar.menu-open)::before{opacity:0;visibility:hidden}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) body:has(.fabbar.menu-open)::before{background:rgba(20,26,22,.1),rgba(0,0,0,.35)}}
 :root[data-theme="dark"] body:has(.fabbar.menu-open)::before{background:rgba(20,26,22,.1),rgba(0,0,0,.35)}
 @media (prefers-reduced-motion:reduce){body::before{transition:none}}
