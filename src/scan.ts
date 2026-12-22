@@ -11,11 +11,17 @@ export interface ScanCtx {
   recognize(file: Blob, onStatus: (label: string) => void): Promise<string>;
   showToast(msg: string, action?: (() => void) | null, ms?: number, label?: string): void;
   closeMenu(): void;
+  /** Asks "Discard changes?"; `then` runs when it is confirmed. */
+  openDiscard(then: () => void): void;
 }
 
 export interface Scan {
   open(): void;
   pick(): void;
+  /** What Esc / a swipe down runs for the Scan a recipe window: ask first when something was typed. */
+  requestCloseScan(): void;
+  /** What Esc / a swipe down runs for the Preview recipe window: always ask before discarding the scan. */
+  requestClosePreview(): void;
 }
 
 const STATUS_MS = 300000;
@@ -110,6 +116,17 @@ export function createScan(ctx: ScanCtx): Scan {
     fitPreview();
     previewList.scrollTop = 0;
   }
+  function scanDirty(): boolean {
+    return !!(nameEl.value.trim() || itemsEl.value.trim() || portionsEl.value);
+  }
+  function requestCloseScan(): void {
+    if (scanDirty()) ctx.openDiscard(function () { dlg.close(); });
+    else dlg.close();
+  }
+  function requestClosePreview(): void {
+    if (!pending) { previewDlg.close(); return; }
+    ctx.openDiscard(function () { pending = null; previewDlg.close(); });
+  }
   function editAgain(): void {
     if (!pending) return;
     pending = null;
@@ -128,13 +145,12 @@ export function createScan(ctx: ScanCtx): Scan {
     setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
   }
 
-  el('scanClose').addEventListener('click', function () { dlg.close(); });
-  dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
-  el('scanPreviewClose').addEventListener('click', editAgain);
+  el('scanClose').addEventListener('click', requestCloseScan);
+  dlg.addEventListener('click', function (ev) { if (ev.target === dlg) requestCloseScan(); });
+  el('scanPreviewClose').addEventListener('click', requestClosePreview);
   el('scanEditAgain').addEventListener('click', editAgain);
   el('scanConfirm').addEventListener('click', confirmRecipe);
-  previewDlg.addEventListener('click', function (ev) { if (ev.target === previewDlg) editAgain(); });
-  previewDlg.addEventListener('cancel', function (ev) { ev.preventDefault(); editAgain(); });
+  previewDlg.addEventListener('click', function (ev) { if (ev.target === previewDlg) requestClosePreview(); });
   pickBtn.addEventListener('click', pick);
   fileEl.addEventListener('change', function () {
     const file = fileEl.files && fileEl.files[0];
@@ -164,5 +180,5 @@ export function createScan(ctx: ScanCtx): Scan {
     if (!items.length) { showStatus('No ingredients yet. Add at least one line.'); return; }
     openPreview({ id: Date.now(), name: name, portions: portions, items: items });
   });
-  return { open: open, pick: pick };
+  return { open: open, pick: pick, requestCloseScan: requestCloseScan, requestClosePreview: requestClosePreview };
 }

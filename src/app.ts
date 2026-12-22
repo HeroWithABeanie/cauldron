@@ -123,7 +123,7 @@ import type { Item, Recipe } from './types';
   // The Add recipe window (form, Close button, tap on the backdrop, clearing the fields on close) lives in recipeform.ts.
   const recipeFormCtx:RecipeFormCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes};
   const recipeForm=createRecipeForm(recipeFormCtx);
-  const scanCtx:ScanCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes,recognize:recognizeRecipePhoto,showToast:showToast,closeMenu:function(){controls.closeMenu();}};
+  const scanCtx:ScanCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes,recognize:recognizeRecipePhoto,showToast:showToast,closeMenu:function(){controls.closeMenu();},openDiscard:function(then){confirms.openDiscard(then);}};
   const scan=createScan(scanCtx);
   byId('addManualBtn').addEventListener('click',function(){controls.closeMenu();recipeForm.open();});
   byId('addScanBtn').addEventListener('click',function(){scan.pick();});
@@ -187,7 +187,7 @@ import type { Item, Recipe } from './types';
     input.value='';byId<HTMLSelectElement>('addCat').value='';byId<HTMLInputElement>('brand').value='';
   });
 
-  const dlgClosers:Record<string, () => void>={dlgDesc:function(){itemDialogs.requestCloseDesc();},dlgEdit:function(){itemDialogs.requestCloseEdit();},dlgRecipeEdit:function(){recipeEdit.requestCloseRE();},dlgAddList:function(){recipeDialogs.onAddListNo();},dlgChange:function(){recipeDialogs.requestCloseChange();}};
+  const dlgClosers:Record<string, () => void>={dlgDesc:function(){itemDialogs.requestCloseDesc();},dlgEdit:function(){itemDialogs.requestCloseEdit();},dlgRecipeEdit:function(){recipeEdit.requestCloseRE();},dlgAddList:function(){recipeDialogs.onAddListNo();},dlgChange:function(){recipeDialogs.requestCloseChange();},dlgScan:function(){scan.requestCloseScan();},dlgScanPreview:function(){scan.requestClosePreview();}};
   initDialogs(dlgClosers);
 
   document.addEventListener('touchstart',function(){},{passive:true});
