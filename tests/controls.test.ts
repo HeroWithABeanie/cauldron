@@ -9,7 +9,7 @@ const g = globalThis as any;
 const real = { setTimeout: g.setTimeout, clearTimeout: g.clearTimeout };
 afterEach(() => { delete g.document; delete g.window; Object.assign(g, real); try { g.localStorage.clear(); } catch (e) { /* none */ } });
 
-const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbar', 'other', 'openItem', 'addRecipeMenu'];
+const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbar', 'other', 'openItem', 'addRecipeMenu', 'scanFile'];
 
 let idCounter = 1000;
 function clock() {
@@ -154,6 +154,14 @@ describe('the unified layout switch, the menu and syncClear', () => {
     expect(m.els.fabbar.classes.has('add-menu-open')).toBe(false);
     expect(m.els.openItem.attrs['aria-expanded']).toBe('false');
     expect([ev.prevented, ev.stopped]).toEqual([true, true]);
+  });
+  it('does not treat the photo input click as an outside tap', () => {
+    const m = mini({ recipes: 1, view: 'recipes' });
+    (m.els.scanFile as any).closest = (selector: string) => selector.includes('#scanFile') ? m.els.scanFile : null;
+    m.api.toggleAddMenu();
+    const ev = m.doc(m.els.scanFile);
+    expect(m.els.fabbar.classes.has('add-menu-open')).toBe(true);
+    expect([ev.prevented, ev.stopped]).toEqual([false, false]);
   });
   it('the module only shows and hides: it never changes the lists', () => {
     const m = mini({ n: 3, done: 2, recipes: 2 }); m.api.syncClear(); m.api.closeMenu(); expect([m.items.length, m.recipes.length, m.items.filter((x) => x.done).length]).toEqual([3, 2, 2]);

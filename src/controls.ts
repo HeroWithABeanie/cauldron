@@ -84,7 +84,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   [wipeBtn, clearBtn, uncheckBtn].forEach(function (b) { b.addEventListener('click', function () { closeMenu(); }); });
   document.addEventListener('click', function (ev) {
     if (!fabbar.classList.contains('menu-open')) return;
-    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar,#openItem,#addRecipeMenu')) return;
+    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar,#openItem,#addRecipeMenu,#scanFile')) return;
     ev.preventDefault();
     ev.stopPropagation();
     closeMenu();
