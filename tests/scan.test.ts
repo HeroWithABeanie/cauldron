@@ -10,6 +10,7 @@ let log: string[];
 let els: Map<string, El>;
 let recipes: any[];
 let recognizeImpl: (file: Blob, onStatus: (label: string) => void) => Promise<string>;
+let discardThen: (() => void) | null;
 let toasts: { msg: string; action?: (() => void) | null; ms?: number; label?: string }[];
 
 const el = (id: string) => {
@@ -19,7 +20,7 @@ const el = (id: string) => {
 const flush = () => new Promise((r) => realSetTimeout(r, 0));
 
 function setup() {
-  log = []; els = new Map(); recipes = []; toasts = [];
+  log = []; els = new Map(); recipes = []; toasts = []; discardThen = null;
   let created = 0;
   g.document = {
     getElementById: (id: string) => el(id),
@@ -41,6 +42,7 @@ function setup() {
     recognize: (file, onStatus) => recognizeImpl(file, onStatus),
     showToast: (msg, action, ms, label) => { toasts.push({ msg, action, ms, label }); log.push('toast ' + msg + ' ' + label); },
     closeMenu: () => log.push('closeMenu'),
+    openDiscard: (then) => { log.push('openDiscard'); discardThen = then; },
   });
   const previewList = el('scanPreviewList') as any;
   previewList.querySelectorAll = () => previewList.children.map((row: El, index: number) => {
@@ -226,6 +228,63 @@ describe('the Scan a recipe flow', () => {
     expect(el('scanStatus').textContent).toBe('No ingredients yet. Add at least one line.');
     expect(log).not.toContain('saveR');
     expect(log).not.toContain('dlgScan.close');
+  });
+  it('closes an empty scan window without asking', () => {
+    const scan = setup();
+    scan.open();
+    el('scanClose').fire('click');
+    expect(log).not.toContain('openDiscard');
+    expect(log).toContain('dlgScan.close');
+  });
+  it('asks before discarding a scan window that has something typed', () => {
+    const scan = setup();
+    scan.open();
+    el('scanName').value = 'Pancakes';
+    el('scanItems').value = '2 cups flour';
+    el('scanClose').fire('click');
+    expect(log).toContain('openDiscard');
+    expect(log).not.toContain('dlgScan.close');
+    discardThen!();
+    expect(log).toContain('dlgScan.close');
+  });
+  it('asks before discarding a scan window when its backdrop is tapped', () => {
+    const scan = setup();
+    scan.open();
+    el('scanPortions').value = '4';
+    el('dlgScan').fire('click', { target: el('dlgScan') });
+    expect(log).toContain('openDiscard');
+    expect(log).not.toContain('dlgScan.close');
+    discardThen!();
+    expect(log).toContain('dlgScan.close');
+  });
+  it('asks before discarding everything from the preview window', () => {
+    const scan = setup();
+    scan.open();
+    el('scanName').value = 'Pancakes';
+    el('scanPortions').value = '4';
+    el('scanItems').value = '2 cups flour';
+    el('scanForm').fire('submit');
+    expect(log).toContain('dlgScanPreview.showModal');
+    el('scanPreviewClose').fire('click');
+    expect(log).toContain('openDiscard');
+    expect(log).not.toContain('dlgScanPreview.close');
+    discardThen!();
+    expect(log).toContain('dlgScanPreview.close');
+    expect(recipes).toEqual([]);
+  });
+  it('asks before discarding from the preview window when its backdrop is tapped', () => {
+    const scan = setup();
+    scan.open();
+    el('scanName').value = 'Pancakes';
+    el('scanPortions').value = '4';
+    el('scanItems').value = '2 cups flour';
+    el('scanForm').fire('submit');
+    el('dlgScanPreview').fire('click', { target: el('dlgScanPreview') });
+    expect(log).toContain('openDiscard');
+    expect(log).not.toContain('dlgScanPreview.close');
+    discardThen!();
+    expect(log).toContain('dlgScanPreview.close');
+    expect(recipes).toEqual([]);
   });
   it('closes by the Close button or a tap on the backdrop, not by a tap inside', () => {
     const scan = setup();
