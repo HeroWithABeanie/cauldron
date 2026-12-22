@@ -21,11 +21,11 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Figtree',system-ui,sans-serif;font-size:17px;line-height:1.4}
 html,body{height:100%;overflow:hidden}
 main{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding:28px 18px 0}
-.fabbar.menu-open #menuBtn,.fabbar.searching #menuBtn{background:var(--accent);color:var(--accent-ink)}
+.fabbar.menu-open:not(.add-menu-open) #menuBtn,.fabbar.searching #menuBtn{background:var(--accent);color:var(--accent-ink)}
 #menuBtn path{transform-box:fill-box;transform-origin:center;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .2s ease}
-.fabbar.menu-open #menuBtn .hb1,.fabbar.searching #menuBtn .hb1{transform:translateY(5px) rotate(45deg)}
-.fabbar.menu-open #menuBtn .hb3,.fabbar.searching #menuBtn .hb3{transform:translateY(-5px) rotate(-45deg)}
-.fabbar.menu-open #menuBtn .hb2,.fabbar.searching #menuBtn .hb2{opacity:0;transform:scaleX(0)}
+.fabbar.menu-open:not(.add-menu-open) #menuBtn .hb1,.fabbar.searching #menuBtn .hb1{transform:translateY(5px) rotate(45deg)}
+.fabbar.menu-open:not(.add-menu-open) #menuBtn .hb3,.fabbar.searching #menuBtn .hb3{transform:translateY(-5px) rotate(-45deg)}
+.fabbar.menu-open:not(.add-menu-open) #menuBtn .hb2,.fabbar.searching #menuBtn .hb2{opacity:0;transform:scaleX(0)}
 @media (prefers-reduced-motion:reduce){#menuBtn path{transition:none}}
 form.add{display:grid;grid-template-columns:1fr 1.4fr;gap:12px;margin-bottom:18px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -187,7 +187,12 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabbar .primary,.fabbar .outline{width:auto;padding:12px 22px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .fabbar .primary{border:1.5px solid transparent}
 .fabbar .iconbtn{display:grid;place-items:center;padding:12px}
-.fabbar .addbtn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px 12px 14px;font-weight:600}
+.fabbar .addbtn{display:inline-flex;align-items:center;gap:8px;padding:12px 20px 12px 14px;font-weight:600;transition:transform .45s cubic-bezier(.34,1.56,.64,1),background-color .15s ease,color .15s ease,padding .28s cubic-bezier(.34,1.4,.64,1),gap .28s cubic-bezier(.34,1.4,.64,1)}
+#openItem svg{transition:transform .28s cubic-bezier(.34,1.4,.64,1)}
+#openItemLabel{max-width:200px;overflow:hidden;white-space:nowrap;opacity:1;transition:max-width .28s cubic-bezier(.34,1.4,.64,1),opacity .15s ease}
+.fabbar.add-menu-open #openItem{gap:0;padding:12px;justify-content:center}
+.fabbar.add-menu-open #openItemLabel{max-width:0;opacity:0}
+.fabbar.add-menu-open #openItem svg{transform:rotate(45deg)}
 .actions>.iconbtn{flex:none}
 .fabbar .actions{width:100%;pointer-events:none;align-items:flex-end}
 .fabbar .actions>button{flex:none;pointer-events:auto}
@@ -196,7 +201,7 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .menuwrap{position:relative;pointer-events:auto}
 .fabmenu{position:absolute;z-index:3;right:0;left:auto;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom right;opacity:0;visibility:hidden;transform:scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
 #addRecipeMenu{left:18px;right:auto;transform-origin:bottom left}
-.fabbar.menu-open #menu{opacity:1;visibility:visible;transform:none}
+.fabbar.menu-open:not(.add-menu-open) #menu{opacity:1;visibility:visible;transform:none}
 .fabbar.menu-open.add-menu-open #addRecipeMenu{opacity:1;visibility:visible;transform:none}
 body::before{content:'';position:fixed;inset:0;z-index:4;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;background:rgba(244,246,238,.1),rgba(0,0,0,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 body:has(.fabbar.menu-open)::before{opacity:1;visibility:visible}
@@ -214,7 +219,7 @@ html.kb body:has(.fabbar.menu-open)::before{opacity:0;visibility:hidden}
 .lic{position:relative;z-index:1;flex:1;display:grid;place-items:center;transition:color .2s ease}
 .lic svg{width:24px;height:24px;display:block}
 .lswitch:not(.grid) .lic1,.lswitch.grid .lic2{color:var(--accent-ink)}
-@media (prefers-reduced-motion:reduce){.fabmenu,.lthumb,.lic{transition:none}}
+@media (prefers-reduced-motion:reduce){.fabmenu,.lthumb,.lic,#openItem svg,#openItemLabel,.fabbar .addbtn{transition:none}}
 .lswitch[hidden]{display:none}
 .lswitch-v{flex-direction:column;width:53px;height:103px;margin:0;padding:0}
 .lswitch-v .lthumb{top:2px;bottom:auto;left:2px;right:2px;width:auto;height:46px}
@@ -225,7 +230,7 @@ html.kb body:has(.fabbar.menu-open)::before{opacity:0;visibility:hidden}
 .fabbar #openItem{position:relative;z-index:2}
 html.kb{padding-bottom:0}
 html.kb .fabbar{padding-bottom:12px}
-.fabbar.menu-open #openItem,.fabbar.searching #openItem{display:none}
+.fabbar.menu-open:not(.add-menu-open) #openItem,.fabbar.searching #openItem{display:none}
 li[hidden],ul[hidden]{display:none}
 ul.f li:last-child{border-bottom:2px dotted var(--rule)}
 ul.f li.last{border-bottom:0}

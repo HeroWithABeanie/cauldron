@@ -31,6 +31,7 @@ function setup() {
     renderRecipes: () => log.push('renderRecipes'),
     recognize: (file, onStatus) => recognizeImpl(file, onStatus),
     showToast: (msg, action, ms, label) => { toasts.push({ msg, action, ms, label }); log.push('toast ' + msg + ' ' + label); },
+    closeMenu: () => log.push('closeMenu'),
   });
 }
 
@@ -49,6 +50,7 @@ describe('the Scan a recipe flow', () => {
     expect(log).toContain('scanFile.value=""');
     expect(log).toContain('scanFile.click');
     expect(log).not.toContain('dlgScan.showModal');
+    expect(log).not.toContain('closeMenu');
   });
   it('opens a reset standalone scan window for Try again', () => {
     const scan = setup();
@@ -67,6 +69,7 @@ describe('the Scan a recipe flow', () => {
     scan.pick();
     await choosePhoto();
     expect(log).toContain('dlgScan.showModal');
+    expect(log).toContain('closeMenu');
     expect(el('scanItems').value).toBe('2 cups flour\n1 tsp salt');
     expect(el('scanNameField').hidden).toBe(false);
     expect(el('scanPortionsField').hidden).toBe(false);

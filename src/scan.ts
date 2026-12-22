@@ -8,6 +8,7 @@ export interface ScanCtx {
   renderRecipes(): void;
   recognize(file: Blob, onStatus: (label: string) => void): Promise<string>;
   showToast(msg: string, action?: (() => void) | null, ms?: number, label?: string): void;
+  closeMenu(): void;
 }
 
 export interface Scan {
@@ -74,6 +75,7 @@ export function createScan(ctx: ScanCtx): Scan {
   fileEl.addEventListener('change', function () {
     const file = fileEl.files && fileEl.files[0];
     if (!file || busy) return;
+    ctx.closeMenu();
     busy = true; pickBtn.disabled = true;
     report('Preparing the scanner…');
     ctx.recognize(file, report).then(function (text) {
