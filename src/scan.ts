@@ -94,11 +94,21 @@ export function createScan(ctx: ScanCtx): Scan {
       previewList.appendChild(li);
     });
   }
+  function fitPreview(): void {
+    previewList.style.maxHeight = '';
+    const rows = previewList.querySelectorAll<HTMLElement>('li:not(.empty)');
+    if (rows.length > 6) {
+      const a = rows[0], g = rows[6];
+      previewList.style.maxHeight = (g.offsetTop + g.offsetHeight / 2 - a.offsetTop + 3) + 'px';
+    }
+  }
   function openPreview(r: Recipe): void {
     pending = r;
     renderPreview(r);
     dlg.close();
     showDialog(previewDlg);
+    fitPreview();
+    previewList.scrollTop = 0;
   }
   function editAgain(): void {
     if (!pending) return;
