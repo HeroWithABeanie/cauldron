@@ -7,16 +7,20 @@ export interface ScanCtx {
   withAnim(kind: string, fn: () => void, lock?: boolean): void;
   renderRecipes(): void;
   recognize(file: Blob, onStatus: (label: string) => void): Promise<string>;
+  showToast(msg: string, action?: (() => void) | null, ms?: number, label?: string): void;
 }
 
 export interface Scan {
   open(): void;
+  pick(): void;
 }
+
+const STATUS_MS = 300000;
+const ERROR_MS = 30000;
 
 export function createScan(ctx: ScanCtx): Scan {
   const el = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
   const dlg = el('dlgScan') as HTMLDialogElement;
-  const dlgRecipe = el('dlgRecipe') as HTMLDialogElement;
   const form = el('scanForm') as HTMLFormElement;
   const fileEl = el('scanFile') as HTMLInputElement;
   const pickBtn = el('scanPickBtn') as HTMLButtonElement;
@@ -36,30 +40,51 @@ export function createScan(ctx: ScanCtx): Scan {
     resultEls.forEach(function (f) { f.hidden = true; });
     showStatus(''); pickBtn.disabled = false; busy = false;
   }
-  function open(): void {
-    reset();
-    dlg.showModal();
+  function show(): void {
+    if (!dlg.open) dlg.showModal();
     dlg.setAttribute('tabindex', '-1');
     dlg.focus({ preventScroll: true });
   }
-  el('recipeScanBtn').addEventListener('click', open);
+  function open(): void {
+    reset();
+    show();
+  }
+  function pick(): void {
+    if (busy) return;
+    fileEl.value = '';
+    fileEl.click();
+  }
+  function report(label: string): void {
+    if (dlg.open) showStatus(label);
+    else ctx.showToast(label, null, STATUS_MS);
+  }
+  function fail(err: unknown): void {
+    const detail = err instanceof Error ? (err.message || err.name)
+      : typeof err === 'string' && err ? err : err ? String(err) : 'unknown error';
+    showStatus('');
+    const msg = detail === 'no text was found in the photo'
+      ? 'No text was found in this photo. Try a sharper, well-lit photo.'
+      : 'Sorry, this photo could not be read [' + detail + '].';
+    ctx.showToast(msg, open, ERROR_MS, 'Try again');
+  }
+
   el('scanClose').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
-  pickBtn.addEventListener('click', function () { fileEl.click(); });
+  pickBtn.addEventListener('click', pick);
   fileEl.addEventListener('change', function () {
     const file = fileEl.files && fileEl.files[0];
     if (!file || busy) return;
     busy = true; pickBtn.disabled = true;
-    showStatus('Preparing the scanner…');
-    ctx.recognize(file, showStatus).then(function (text) {
-      itemsEl.value = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+    report('Preparing the scanner…');
+    ctx.recognize(file, report).then(function (text) {
+      const cleaned = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      if (!cleaned) throw new Error('no text was found in the photo');
+      itemsEl.value = cleaned;
       resultEls.forEach(function (f) { f.hidden = false; });
       showStatus('');
+      show();
       nameEl.focus();
-    }).catch(function (err) {
-      const detail = err && err.message ? err.message : String(err);
-      showStatus('Sorry, this photo could not be read [' + detail + ']. Try a sharper, well-lit photo.');
-    }).finally(function () {
+    }).catch(fail).finally(function () {
       busy = false; pickBtn.disabled = false;
     });
   });
@@ -74,8 +99,7 @@ export function createScan(ctx: ScanCtx): Scan {
     ctx.recipes.unshift({ id: Date.now(), name: name, portions: portions, items: items });
     ctx.saveR();
     dlg.close();
-    dlgRecipe.close();
     setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
   });
-  return { open: open };
+  return { open: open, pick: pick };
 }

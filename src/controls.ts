@@ -30,6 +30,7 @@ export interface Controls {
   syncLayoutBtn(): void;
   /** Closes the menu and its nested search, clearing the filter. */
   closeMenu(animate?: boolean): void;
+  toggleAddMenu(): void;
 }
 
 export function createControls(ctx: ControlsCtx): Controls {
@@ -52,14 +53,29 @@ export function createControls(ctx: ControlsCtx): Controls {
     recipeLayoutBtn.setAttribute('aria-checked', ctx.state.recipeLayout === 'tile' ? 'true' : 'false');
   }
   syncLayoutBtn();
-  const menuBtn = el('menuBtn'), menu = el('menu');
+  const menuBtn = el('menuBtn'), menu = el('menu'), addBtn = el('openItem');
   function openMenu(): void {
     if (uiLocked) return;
+    fabbar.classList.remove('add-menu-open');
+    addBtn.setAttribute('aria-expanded', 'false');
     openMenuElement(fabbar, menuBtn);
     ctx.openSearch();   // the search bar lives inside the menu: it opens next to the hamburger
   }
+  function openAddMenu(): void {
+    if (uiLocked) return;
+    closeMenuElement(fabbar, menuBtn);
+    if (ctx.state.searchOpen) ctx.closeSearch(false);
+    fabbar.classList.add('menu-open');
+    fabbar.classList.add('add-menu-open');
+    addBtn.setAttribute('aria-expanded', 'true');
+  }
+  function toggleAddMenu(): void {
+    if (fabbar.classList.contains('add-menu-open')) closeMenu(); else openAddMenu();
+  }
   function closeMenu(animate = true): void {
     closeMenuElement(fabbar, menuBtn);
+    fabbar.classList.remove('add-menu-open');
+    addBtn.setAttribute('aria-expanded', 'false');
     if (ctx.state.searchOpen) ctx.closeSearch(animate);
   }
   menuBtn.addEventListener('click', function () {
@@ -68,7 +84,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   [wipeBtn, clearBtn, uncheckBtn].forEach(function (b) { b.addEventListener('click', function () { closeMenu(); }); });
   document.addEventListener('click', function (ev) {
     if (!fabbar.classList.contains('menu-open')) return;
-    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar')) return;
+    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar,#openItem,#addRecipeMenu')) return;
     ev.preventDefault();
     ev.stopPropagation();
     closeMenu();
@@ -85,8 +101,11 @@ export function createControls(ctx: ControlsCtx): Controls {
     recipeLayoutBtn.hidden = !recipes.length;
     layoutBtnRow.hidden = !items.length;
     if (!has) closeMenu(false);
+    if (ctx.state.currentView === 'recipes') addBtn.setAttribute('aria-haspopup', 'true');
+    else addBtn.removeAttribute('aria-haspopup');
+    addBtn.setAttribute('aria-expanded', String(fabbar.classList.contains('add-menu-open')));
     syncLayoutBtn();
   }
 
-  return { syncClear, syncLayoutBtn, closeMenu };
+  return { syncClear, syncLayoutBtn, closeMenu, toggleAddMenu };
 }
