@@ -41,13 +41,15 @@ describe('the hamburger menu with its nested search', () => {
 
   it('has a separate Add recipe menu with manual and photo entries', () => {
     expect(html).toContain('id="addRecipeMenu"');
+    expect(html.indexOf('id="addRecipeMenu"')).toBeGreaterThan(html.indexOf('class="menuwrap addmenuwrap"'));
+    expect(html.indexOf('id="addRecipeMenu"')).toBeLessThan(html.indexOf('id="searchbar"'));
     expect(html).toContain('id="addManualBtn"');
     expect(html).toContain('Enter manually');
     expect(html).toContain('id="addScanBtn"');
     expect(html).toContain('Scan from photo');
     expect(html).not.toContain('id="recipeScanBtn"');
     const closed = rule('#addRecipeMenu');
-    expect(closed).toContain('left:18px');
+    expect(closed).toContain('left:0');
     expect(closed).toContain('right:auto');
     expect(closed).toContain('transform-origin:bottom left');
     expect(rule('.fabbar.menu-open.add-menu-open #addRecipeMenu')).toContain('transform:none');
@@ -92,7 +94,7 @@ describe('the hamburger menu with its nested search', () => {
   });
 
   it('makes room for the nested search bar and keeps the hamburger as an X while searching', () => {
-    expect(css).toContain('.fabbar.menu-open:not(.add-menu-open) #openItem,.fabbar.searching #openItem{display:none}');
+    expect(css).toContain('.fabbar.menu-open:not(.add-menu-open) .addmenuwrap,.fabbar.searching .addmenuwrap{display:none}');
     expect(css).toContain('.fabbar.searching #menuBtn');
     const bar = rule('.searchbar');
     expect(bar).toContain('flex:1');
