@@ -31,12 +31,26 @@ describe('the hamburger menu with its nested search', () => {
 
   it('right-aligns the context menu on the hamburger instead of centering it', () => {
     const closed = rule('.fabmenu');
-    const open = rule('.fabbar.menu-open .fabmenu');
+    const open = rule('.fabbar.menu-open #menu');
     expect(closed).toContain('right:0');
     expect(closed).toContain('left:auto');
     expect(closed).toContain('transform-origin:bottom right');
     expect(closed).not.toContain('left:50%');
     expect(open).toContain('transform:none');
+  });
+
+  it('has a separate Add recipe menu with manual and photo entries', () => {
+    expect(html).toContain('id="addRecipeMenu"');
+    expect(html).toContain('id="addManualBtn"');
+    expect(html).toContain('Enter manually');
+    expect(html).toContain('id="addScanBtn"');
+    expect(html).toContain('Scan from photo');
+    expect(html).not.toContain('id="recipeScanBtn"');
+    const closed = rule('#addRecipeMenu');
+    expect(closed).toContain('left:18px');
+    expect(closed).toContain('right:auto');
+    expect(closed).toContain('transform-origin:bottom left');
+    expect(rule('.fabbar.menu-open.add-menu-open #addRecipeMenu')).toContain('transform:none');
   });
 
   it('has no dismissal layer element behind the menu', () => {

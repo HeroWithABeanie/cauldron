@@ -9,7 +9,7 @@ const g = globalThis as any;
 const real = { setTimeout: g.setTimeout, clearTimeout: g.clearTimeout };
 afterEach(() => { delete g.document; delete g.window; Object.assign(g, real); try { g.localStorage.clear(); } catch (e) { /* none */ } });
 
-const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbar', 'other'];
+const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbar', 'other', 'openItem', 'addRecipeMenu'];
 
 let idCounter = 1000;
 function clock() {
@@ -133,6 +133,27 @@ describe('the unified layout switch, the menu and syncClear', () => {
     m.els.fabbar.classes.add('menu-open');
     m.doc(m.els.menu); m.doc(m.els.menuBtn); m.doc(m.els.searchbar); expect(m.els.fabbar.classes.has('menu-open')).toBe(true);
     m.doc(m.els.other); expect(m.els.fabbar.classes.has('menu-open')).toBe(false);
+  });
+  it('opens and closes the Add recipe menu on the Recipes tab without opening search', () => {
+    const m = mini({ recipes: 1, view: 'recipes' });
+    m.api.syncClear();
+    expect(m.els.openItem.attrs['aria-haspopup']).toBe('true');
+    m.api.toggleAddMenu();
+    expect([m.els.fabbar.classes.has('menu-open'), m.els.fabbar.classes.has('add-menu-open'), m.els.openItem.attrs['aria-expanded'], m.calls]).toEqual([true, true, 'true', []]);
+    m.api.toggleAddMenu();
+    expect([m.els.fabbar.classes.has('menu-open'), m.els.fabbar.classes.has('add-menu-open'), m.els.openItem.attrs['aria-expanded']]).toEqual([false, false, 'false']);
+  });
+  it('keeps the Add recipe menu open for its own taps and dismisses it on an outside tap', () => {
+    const m = mini({ recipes: 1, view: 'recipes' });
+    (m.els.openItem as any).closest = () => true;
+    (m.els.addRecipeMenu as any).closest = () => true;
+    m.api.toggleAddMenu();
+    m.doc(m.els.addRecipeMenu);
+    expect(m.els.fabbar.classes.has('add-menu-open')).toBe(true);
+    const ev = m.doc(m.els.other);
+    expect(m.els.fabbar.classes.has('add-menu-open')).toBe(false);
+    expect(m.els.openItem.attrs['aria-expanded']).toBe('false');
+    expect([ev.prevented, ev.stopped]).toEqual([true, true]);
   });
   it('the module only shows and hides: it never changes the lists', () => {
     const m = mini({ n: 3, done: 2, recipes: 2 }); m.api.syncClear(); m.api.closeMenu(); expect([m.items.length, m.recipes.length, m.items.filter((x) => x.done).length]).toEqual([3, 2, 2]);

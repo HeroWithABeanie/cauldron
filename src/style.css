@@ -195,7 +195,9 @@ li.dragging{position:relative;z-index:3;background:#f4f9ff;box-shadow:0 6px 18px
 .fabcol>*{pointer-events:auto}
 .menuwrap{position:relative;pointer-events:auto}
 .fabmenu{position:absolute;z-index:3;right:0;left:auto;bottom:calc(100% + 10px);width:min(252px,calc(100vw - 36px));padding:6px;background:var(--paper);border:1.5px solid var(--line);border-radius:18px;box-shadow:0 8px 28px rgba(0,0,0,.28);transform-origin:bottom right;opacity:0;visibility:hidden;transform:scale(.9) translateY(10px);transition:transform .28s cubic-bezier(.34,1.4,.64,1),opacity .2s ease,visibility .2s}
-.fabbar.menu-open .fabmenu{opacity:1;visibility:visible;transform:none}
+#addRecipeMenu{left:18px;right:auto;transform-origin:bottom left}
+.fabbar.menu-open #menu{opacity:1;visibility:visible;transform:none}
+.fabbar.menu-open.add-menu-open #addRecipeMenu{opacity:1;visibility:visible;transform:none}
 body::before{content:'';position:fixed;inset:0;z-index:4;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;background:rgba(244,246,238,.1),rgba(0,0,0,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 body:has(.fabbar.menu-open)::before{opacity:1;visibility:visible}
 html.kb body:has(.fabbar.menu-open)::before{opacity:0;visibility:hidden}
