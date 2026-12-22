@@ -20,7 +20,16 @@ const flush = () => new Promise((r) => realSetTimeout(r, 0));
 
 function setup() {
   log = []; els = new Map(); recipes = []; toasts = [];
-  g.document = { getElementById: (id: string) => el(id) };
+  let created = 0;
+  g.document = {
+    getElementById: (id: string) => el(id),
+    createElement: (tag: string) => new El(log, tag + '#' + (++created)),
+    createTextNode: (text: string) => {
+      const node = new El(log, 'text#' + (++created));
+      node.textContent = text;
+      return node;
+    },
+  };
   Date.now = () => 1000;
   recognizeImpl = () => Promise.resolve('2 cups flour\n1 tsp salt');
   (el('scanFile') as any).click = () => log.push('scanFile.click');
@@ -109,20 +118,33 @@ describe('the Scan a recipe flow', () => {
     expect(log).toContain('dlgScan.showModal');
     expect(el('scanPickBtn').disabled).toBe(false);
   });
-  it('saves the recipe with parsed ingredients and closes the scan window', async () => {
+  it('previews the recipe with parsed ingredients before saving it', async () => {
     const scan = setup();
     scan.pick();
     await choosePhoto();
     el('scanName').value = ' Pancakes ';
     el('scanPortions').value = '4';
     el('scanForm').fire('submit');
+    expect(recipes).toEqual([]);
+    expect(log).not.toContain('saveR');
+    expect(log).toContain('dlgScan.close');
+    expect(log).toContain('dlgScanPreview.showModal');
+    expect(el('scanPreviewTitle').textContent).toBe('Pancakes');
+    expect(el('scanPreviewPortions').textContent).toBe('up to 4 portions · 2 ingredients');
+    expect(el('scanPreviewList').children.length).toBe(2);
+    const firstName = el('scanPreviewList').children[0].children[0];
+    expect(firstName.className).toBe('name');
+    expect(firstName.children[0].className).toBe('qty');
+    expect(firstName.children[0].textContent).toBe('2' + String.fromCharCode(160) + 'cups ');
+    expect(firstName.children[1].textContent).toBe('flour');
+    el('scanConfirm').fire('click');
     expect(recipes.length).toBe(1);
     expect(recipes[0]).toEqual({
       id: 1000, name: 'Pancakes', portions: 4,
       items: [{ text: 'flour', qty: 2, unit: 'cup' }, { text: 'salt', qty: 1, unit: 'tsp' }],
     });
     expect(log.filter((l) => l === 'saveR').length).toBe(1);
-    expect(log).toContain('dlgScan.close');
+    expect(log).toContain('dlgScanPreview.close');
     await new Promise((r) => realSetTimeout(r, 400));
     expect(log).toContain('withAnim recipes');
     expect(log).toContain('renderRecipes');
@@ -143,15 +165,34 @@ describe('the Scan a recipe flow', () => {
     expect(el('scanPortions').value).toBe('');
     expect(el('scanItems').value).toBe('2 cups flour\n1 tsp salt');
   });
-  it('shows a confirmation banner after saving the recipe', async () => {
+  it('shows a confirmation banner only after Confirm', () => {
     const scan = setup();
-    scan.pick();
-    await choosePhoto();
+    scan.open();
     el('scanName').value = 'Pancakes';
     el('scanPortions').value = '4';
+    el('scanItems').value = '2 cups flour';
     el('scanForm').fire('submit');
+    expect(recipes).toEqual([]);
+    expect(toasts.some((t) => t.msg === 'Recipe successfully added.')).toBe(false);
+    el('scanConfirm').fire('click');
     expect(recipes.length).toBe(1);
     expect(toasts.some((t) => t.msg === 'Recipe successfully added.')).toBe(true);
+  });
+  it('returns to the editable scan window without saving when Edit again is chosen', () => {
+    const scan = setup();
+    scan.open();
+    el('scanName').value = 'Pancakes';
+    el('scanPortions').value = '4';
+    el('scanItems').value = '2 cups flour';
+    el('scanForm').fire('submit');
+    el('scanEditAgain').fire('click');
+    expect(recipes).toEqual([]);
+    expect(log).not.toContain('saveR');
+    expect(log).toContain('dlgScanPreview.close');
+    expect(log).toContain('dlgScan.showModal');
+    expect(el('scanName').value).toBe('Pancakes');
+    expect(el('scanPortions').value).toBe('4');
+    expect(el('scanItems').value).toBe('2 cups flour');
   });
   it('does not save without a name, portions or ingredient lines', async () => {
     const scan = setup();
