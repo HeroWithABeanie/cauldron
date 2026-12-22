@@ -33,7 +33,7 @@ export function createScan(ctx: ScanCtx): Scan {
   const itemsEl = el('scanItems') as HTMLTextAreaElement;
   const resultEls = ['scanNameField', 'scanPortionsField', 'scanItemsField', 'scanSave'].map(el);
   const previewDlg = el('dlgScanPreview') as HTMLDialogElement;
-  const previewTitle = el('scanPreviewTitle');
+  const previewName = el('scanPreviewName');
   const previewPortions = el('scanPreviewPortions');
   const previewList = el('scanPreviewList') as HTMLUListElement;
   let pending: Recipe | null = null;
@@ -80,7 +80,7 @@ export function createScan(ctx: ScanCtx): Scan {
   }
 
   function renderPreview(r: Recipe): void {
-    previewTitle.textContent = r.name;
+    previewName.textContent = r.name;
     previewPortions.textContent = infoLine(r, 'az');
     previewList.innerHTML = '';
     r.items.forEach(function (it) {
