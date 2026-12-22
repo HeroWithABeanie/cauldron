@@ -39,10 +39,24 @@ describe('the hamburger menu with its nested search', () => {
     expect(open).toContain('transform:none');
   });
 
-  it('has no dismissal layer behind the menu', () => {
+  it('has no dismissal layer element behind the menu', () => {
     expect(html).not.toContain('menuBackdrop');
     expect(css).not.toContain('.menu-backdrop');
     expect(rule('.fabbar.menu-open')).toBe('');
+  });
+
+  it('dims and blurs the app behind the open menu, below the menu bar and hidden once searching starts', () => {
+    const base = rule('body::before');
+    const open = rule('body:has(.fabbar.menu-open)::before');
+    expect(base).toContain('position:fixed');
+    expect(base).toContain('inset:0');
+    expect(base).toContain('visibility:hidden');
+    expect(base).toContain('rgba(0,0,0,.35)');
+    expect(base).toContain('backdrop-filter:blur(4px)');
+    expect(open).toContain('opacity:1');
+    expect(open).toContain('visibility:visible');
+    expect(zIndex('body::before')).toBeLessThan(zIndex('.fabbar'));
+    expect(css).not.toContain('body:has(.fabbar.searching)');
   });
 
   it('paints the context menu above the slider and add button', () => {
