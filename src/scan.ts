@@ -57,8 +57,8 @@ export function createScan(ctx: ScanCtx): Scan {
       showStatus('');
       nameEl.focus();
     }).catch(function (err) {
-      const detail = err && err.message ? ' [' + err.message + ']' : '';
-      showStatus('Sorry, this photo could not be read' + detail + '. Try a sharper, well-lit photo.');
+      const detail = err && err.message ? err.message : String(err);
+      showStatus('Sorry, this photo could not be read [' + detail + ']. Try a sharper, well-lit photo.');
     }).finally(function () {
       busy = false; pickBtn.disabled = false;
     });
