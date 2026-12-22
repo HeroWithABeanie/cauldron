@@ -775,5 +775,6 @@ button#srcRemoveConfirm.locked:active:not(:disabled){transform:none}
 #dlgScanPreview[open]{display:flex;flex-direction:column}
 #dlgScanPreview .dhead,#dlgScanPreview .shophead{flex:none}
 #scanPreviewList{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-#scanPreviewList .name{flex:1;align-self:stretch;margin:-12px 0;padding:12px 0 12px 12px;border-left:2px solid #eab0ae}
+#scanPreviewList li{padding-left:28px}
+#scanPreviewList .name{flex:1;align-self:stretch;margin:-12px 0;padding:12px 0 12px 24px;border-left:2px solid #eab0ae}
 #scanPreviewActions{margin-top:14px;flex:none}
