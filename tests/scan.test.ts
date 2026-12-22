@@ -33,7 +33,7 @@ function setup() {
   Date.now = () => 1000;
   recognizeImpl = () => Promise.resolve('2 cups flour\n1 tsp salt');
   (el('scanFile') as any).click = () => log.push('scanFile.click');
-  return createScan({
+  const scan = createScan({
     recipes,
     saveR: () => log.push('saveR'),
     withAnim: (kind: string, fn: () => void) => { log.push('withAnim ' + kind); fn(); },
@@ -42,6 +42,12 @@ function setup() {
     showToast: (msg, action, ms, label) => { toasts.push({ msg, action, ms, label }); log.push('toast ' + msg + ' ' + label); },
     closeMenu: () => log.push('closeMenu'),
   });
+  const previewList = el('scanPreviewList') as any;
+  previewList.querySelectorAll = () => previewList.children.map((row: El, index: number) => {
+    (row as any).offsetTop = index * 60;
+    return row;
+  });
+  return scan;
 }
 
 afterEach(() => { delete g.document; g.setTimeout = realSetTimeout; Date.now = realNow; });
@@ -148,6 +154,19 @@ describe('the Scan a recipe flow', () => {
     await new Promise((r) => realSetTimeout(r, 400));
     expect(log).toContain('withAnim recipes');
     expect(log).toContain('renderRecipes');
+  });
+  it('caps a long preview list at six and a half rows', () => {
+    const scan = setup();
+    scan.open();
+    el('scanName').value = 'Long recipe';
+    el('scanPortions').value = '4';
+    el('scanItems').value = Array.from({ length: 8 }, (_, i) => '1 pcs item ' + (i + 1)).join(String.fromCharCode(10));
+    el('scanForm').fire('submit');
+    expect(el('scanPreviewList').style.maxHeight).toBe('393px');
+    el('scanEditAgain').fire('click');
+    el('scanItems').value = '1 pcs one' + String.fromCharCode(10) + '2 cups two';
+    el('scanForm').fire('submit');
+    expect(el('scanPreviewList').style.maxHeight).toBe('');
   });
   it('clears the previous recipe values when picking a new photo', async () => {
     const scan = setup();
