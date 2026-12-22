@@ -28,8 +28,9 @@ export default defineConfig({
         // Everything from node_modules (today: Firebase and its helpers) goes into its own file. It only changes when a dependency is
         // updated, so the browser keeps it cached across app releases. One file for all of it, because splitting Firebase from its
         // helpers (idb, tslib) would make the chunks import each other in a circle.
+        // tesseract.js is excluded on purpose: it is only needed for scanning a recipe photo and is imported lazily then.
         manualChunks(id: string) {
-          if (/[\\/]node_modules[\\/]/.test(id)) return 'vendor';
+          if (/[\\/]node_modules[\\/]/.test(id) && !/[\\/]node_modules[\\/]tesseract/.test(id)) return 'vendor';
         },
       },
     },
@@ -61,6 +62,8 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,webmanifest,woff2}'],
+        // The OCR core script is fetched only when scanning and cached at runtime instead of bloating the precache.
+        globIgnores: ['ocr/tesseract-core-simd-lstm.wasm.js'],
         // Workbox silently skips files above this limit, which would bring the blank-app bug back.
         // The default is 2 MiB; the biggest JS file (the vendor chunk, today Firebase) is below that. check-pwa.mjs also verifies the result.
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
@@ -69,6 +72,15 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         navigateFallback: 'index.html',
         runtimeCaching: [
+          {
+            urlPattern: /\/ocr\//i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'ocr-assets',
+              expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',

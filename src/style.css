@@ -761,3 +761,6 @@ button#srcRemoveConfirm.locked:active:not(:disabled){transform:none}
 .tile.done .ddot,li.done .ddot{opacity:.4}
 .tile.done .ddot::after,li.done .ddot::after{animation:none;display:none}
 @media (prefers-reduced-motion:reduce){.ddot::after{animation:none;display:none}}
+#dlgScan [hidden]{display:none}
+#scanStatus{grid-column:1/-1}
+#scanItems{min-height:120px;resize:vertical}

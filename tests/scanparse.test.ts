@@ -1,0 +1,41 @@
+import { describe, it, expect } from 'vitest';
+import { parseIngredients } from '../src/scanparse';
+
+describe('parseIngredients', () => {
+  it('parses quantities with units', () => {
+    expect(parseIngredients('2 cups flour\n1 tsp salt\n500 g sugar')).toEqual([
+      { text: 'flour', qty: 2, unit: 'cup' },
+      { text: 'salt', qty: 1, unit: 'tsp' },
+      { text: 'sugar', qty: 500, unit: 'g' },
+    ]);
+  });
+  it('handles fractions, mixed numbers and decimal commas', () => {
+    expect(parseIngredients('1/2 cup sugar')).toEqual([{ text: 'sugar', qty: 0.5, unit: 'cup' }]);
+    expect(parseIngredients('1 1/2 cups flour')).toEqual([{ text: 'flour', qty: 1.5, unit: 'cup' }]);
+    expect(parseIngredients('2,5 dl milk')).toEqual([{ text: 'milk', qty: 2.5, unit: 'dl' }]);
+    expect(parseIngredients('½ tsp salt')).toEqual([{ text: 'salt', qty: 0.5, unit: 'tsp' }]);
+  });
+  it('defaults to pieces when there is no quantity or no known unit', () => {
+    expect(parseIngredients('Salt to taste')).toEqual([{ text: 'Salt to taste', qty: 1, unit: 'pcs' }]);
+    expect(parseIngredients('2 large eggs')).toEqual([{ text: 'large eggs', qty: 2, unit: 'pcs' }]);
+  });
+  it('skips empty lines and strips list bullets', () => {
+    expect(parseIngredients('\n- 2 cans tomatoes\n• 1 onion\n\n')).toEqual([
+      { text: 'tomatoes', qty: 2, unit: 'can' },
+      { text: 'onion', qty: 1, unit: 'pcs' },
+    ]);
+  });
+  it('keeps the whole line when nothing usable remains after the quantity', () => {
+    expect(parseIngredients('2 cups')).toEqual([{ text: '2 cups', qty: 1, unit: 'pcs' }]);
+  });
+  it('maps English unit names to the app units', () => {
+    expect(parseIngredients('1 can coconut milk\n2 tablespoons oil')).toEqual([
+      { text: 'coconut milk', qty: 1, unit: 'can' },
+      { text: 'oil', qty: 2, unit: 'tbsp' },
+    ]);
+  });
+  it('returns no items for empty text', () => {
+    expect(parseIngredients('')).toEqual([]);
+    expect(parseIngredients('  \n \n')).toEqual([]);
+  });
+});
