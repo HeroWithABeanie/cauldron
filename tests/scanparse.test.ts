@@ -34,6 +34,14 @@ describe('parseIngredients', () => {
       { text: 'oil', qty: 2, unit: 'tbsp' },
     ]);
   });
+  it('maps Swedish units to the app units', () => {
+    expect(parseIngredients('1 tsk salt\n2 st lökar\n0,5 dl vatten\n1 msk olja')).toEqual([
+      { text: 'salt', qty: 1, unit: 'tsp' },
+      { text: 'lökar', qty: 2, unit: 'pcs' },
+      { text: 'vatten', qty: 0.5, unit: 'dl' },
+      { text: 'olja', qty: 1, unit: 'tbsp' },
+    ]);
+  });
   it('returns no items for empty text', () => {
     expect(parseIngredients('')).toEqual([]);
     expect(parseIngredients('  \n \n')).toEqual([]);
