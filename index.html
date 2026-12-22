@@ -268,8 +268,21 @@
             <label for="scanItems">Ingredients (one per line)</label>
             <textarea id="scanItems" rows="6" placeholder="2 cups flour&#10;1 tsp salt"></textarea>
           </div>
-          <button class="primary" type="submit" id="scanSave" hidden>Add recipe</button>
+          <button class="primary" type="submit" id="scanSave" hidden>Preview recipe</button>
         </form>
+      </div>
+    </dialog>
+    <dialog id="dlgScanPreview" aria-labelledby="scanPreviewTitle">
+      <div class="dbody vbody">
+        <div class="vhead">
+          <div><h2 id="scanPreviewTitle"></h2><p class="portions" id="scanPreviewPortions"></p></div>
+          <button type="button" class="closebtn" id="scanPreviewClose" aria-label="Close">&times;</button>
+        </div>
+        <ul id="scanPreviewList"></ul>
+        <div class="actions" id="scanPreviewActions">
+          <button type="button" class="outline" id="scanEditAgain">Edit again</button>
+          <button type="button" class="primary" id="scanConfirm">Confirm</button>
+        </div>
       </div>
     </dialog>
     <dialog id="dlgChange" aria-labelledby="dlgChangeTitle">

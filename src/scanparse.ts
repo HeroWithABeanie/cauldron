@@ -34,18 +34,34 @@ function splitQty(line: string): { qty: number; rest: string } | null {
   return null;
 }
 
+function splitImplicitUnit(line: string): { unit: string; rest: string } | null {
+  const m = line.match(/^(?:(a|an)\s+)?([A-Za-z]+)\.?\s*/i);
+  if (!m) return null;
+  const unit = UNITS[m[2].toLowerCase()];
+  if (!unit) return null;
+  const restWithOf = line.slice(m[0].length).replace(/^[\s,]+/, '');
+  if (!m[1] && !/^of\s+/i.test(restWithOf)) return null;
+  const rest = restWithOf.replace(/^of\s+/i, '').replace(/^[\s,]+/, '');
+  return rest ? { unit, rest } : null;
+}
+
 export function parseIngredients(text: string): RecipeItem[] {
   const items: RecipeItem[] = [];
   for (const raw of text.split('\n')) {
     const line = raw.trim().replace(/^[-*•]\s+/, '');
     if (!line) continue;
     const parsed = splitQty(line);
-    if (!parsed) { items.push({ text: line, qty: 1, unit: 'pcs' }); continue; }
+    if (!parsed) {
+      const implicit = splitImplicitUnit(line);
+      if (implicit) items.push({ text: implicit.rest, qty: 1, unit: implicit.unit });
+      else items.push({ text: line, qty: 1, unit: 'pcs' });
+      continue;
+    }
     const qty = parsed.qty;
     let rest = parsed.rest.replace(/^[\s,]+/, '');
     const u = rest.match(/^([A-Za-z]+)\.?\s*/);
     const unit = u ? UNITS[u[1].toLowerCase()] : undefined;
-    if (unit && u) rest = rest.slice(u[0].length).replace(/^[\s,]+/, '');
+    if (unit && u) rest = rest.slice(u[0].length).replace(/^[\s,]+/, '').replace(/^of\s+/i, '').replace(/^[\s,]+/, '');
     if (!rest) { items.push({ text: line, qty: 1, unit: 'pcs' }); continue; }
     items.push({ text: rest, qty, unit: unit || 'pcs' });
   }

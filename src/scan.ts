@@ -1,5 +1,7 @@
 import type { Recipe } from './types';
 import { parseIngredients } from './scanparse';
+import { unitLabel } from './units';
+import { infoLine } from './viewtext';
 
 export interface ScanCtx {
   readonly recipes: Recipe[];
@@ -30,6 +32,11 @@ export function createScan(ctx: ScanCtx): Scan {
   const portionsEl = el('scanPortions') as HTMLSelectElement;
   const itemsEl = el('scanItems') as HTMLTextAreaElement;
   const resultEls = ['scanNameField', 'scanPortionsField', 'scanItemsField', 'scanSave'].map(el);
+  const previewDlg = el('dlgScanPreview') as HTMLDialogElement;
+  const previewTitle = el('scanPreviewTitle');
+  const previewPortions = el('scanPreviewPortions');
+  const previewList = el('scanPreviewList') as HTMLUListElement;
+  let pending: Recipe | null = null;
   let busy = false;
 
   function showStatus(label: string): void {
@@ -39,12 +46,15 @@ export function createScan(ctx: ScanCtx): Scan {
   function reset(): void {
     fileEl.value = ''; nameEl.value = ''; portionsEl.value = ''; itemsEl.value = '';
     resultEls.forEach(function (f) { f.hidden = true; });
-    showStatus(''); pickBtn.disabled = false; busy = false;
+    showStatus(''); pickBtn.disabled = false; busy = false; pending = null;
+  }
+  function showDialog(dialog: HTMLDialogElement): void {
+    if (!dialog.open) dialog.showModal();
+    dialog.setAttribute('tabindex', '-1');
+    dialog.focus({ preventScroll: true });
   }
   function show(): void {
-    if (!dlg.open) dlg.showModal();
-    dlg.setAttribute('tabindex', '-1');
-    dlg.focus({ preventScroll: true });
+    showDialog(dlg);
   }
   function open(): void {
     reset();
@@ -69,8 +79,52 @@ export function createScan(ctx: ScanCtx): Scan {
     ctx.showToast(msg, open, ERROR_MS, 'Try again');
   }
 
+  function renderPreview(r: Recipe): void {
+    previewTitle.textContent = r.name;
+    previewPortions.textContent = infoLine(r, 'az');
+    previewList.innerHTML = '';
+    r.items.forEach(function (it) {
+      const li = document.createElement('li');
+      const span = document.createElement('span'); span.className = 'name';
+      const qty = document.createElement('strong'); qty.className = 'qty';
+      qty.textContent = it.qty + '\u00a0' + unitLabel(it.qty, it.unit) + ' ';
+      span.appendChild(qty);
+      span.appendChild(document.createTextNode(it.text));
+      li.appendChild(span);
+      previewList.appendChild(li);
+    });
+  }
+  function openPreview(r: Recipe): void {
+    pending = r;
+    renderPreview(r);
+    dlg.close();
+    showDialog(previewDlg);
+  }
+  function editAgain(): void {
+    if (!pending) return;
+    pending = null;
+    previewDlg.close();
+    show();
+    nameEl.focus();
+  }
+  function confirmRecipe(): void {
+    const r = pending;
+    if (!r) return;
+    pending = null;
+    ctx.recipes.unshift(r);
+    ctx.saveR();
+    previewDlg.close();
+    ctx.showToast('Recipe successfully added.');
+    setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
+  }
+
   el('scanClose').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+  el('scanPreviewClose').addEventListener('click', editAgain);
+  el('scanEditAgain').addEventListener('click', editAgain);
+  el('scanConfirm').addEventListener('click', confirmRecipe);
+  previewDlg.addEventListener('click', function (ev) { if (ev.target === previewDlg) editAgain(); });
+  previewDlg.addEventListener('cancel', function (ev) { ev.preventDefault(); editAgain(); });
   pickBtn.addEventListener('click', pick);
   fileEl.addEventListener('change', function () {
     const file = fileEl.files && fileEl.files[0];
@@ -98,11 +152,7 @@ export function createScan(ctx: ScanCtx): Scan {
     const items = parseIngredients(itemsEl.value);
     if (!name || !(portions > 0)) { showStatus('Please fill in the recipe name and portions.'); return; }
     if (!items.length) { showStatus('No ingredients yet. Add at least one line.'); return; }
-    ctx.recipes.unshift({ id: Date.now(), name: name, portions: portions, items: items });
-    ctx.saveR();
-    ctx.showToast('Recipe successfully added.');
-    dlg.close();
-    setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
+    openPreview({ id: Date.now(), name: name, portions: portions, items: items });
   });
   return { open: open, pick: pick };
 }

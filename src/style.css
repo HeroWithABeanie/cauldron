@@ -263,7 +263,7 @@ dialog{border:1.5px solid #b9c6b5;border-radius:18px;padding:0;background:var(--
 dialog::backdrop{background:rgba(244,246,238,calc(.1*var(--bd,1))),rgba(0,0,0,calc(.35*var(--bd,1)));-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) dialog::backdrop{background:rgba(20,26,22,calc(.1*var(--bd,1))),rgba(0,0,0,calc(.35*var(--bd,1)))}}
 :root[data-theme="dark"] dialog::backdrop{background:rgba(20,26,22,calc(.1*var(--bd,1))),rgba(0,0,0,calc(.35*var(--bd,1)))}
-@media (hover:none) and (pointer:coarse){dialog:not([data-alert]) .dhead>.closebtn,#dlgView .vhead>.closebtn,#deleteClose{display:none}}
+@media (hover:none) and (pointer:coarse){dialog:not([data-alert]) .dhead>.closebtn,#dlgView .vhead>.closebtn,#dlgScanPreview .vhead>.closebtn,#deleteClose{display:none}}
 #dlgShowcase,#dlgHistory,#dlgDelete,#dlgUnlink,#dlgRelink,#dlgDiscard,#dlgAddList,#dlgRemove,#dlgWipe,#dlgShop,#dlgConflict,#dlgRenUnl,#dlgRemoveSrc{margin:auto;max-height:calc(100dvh - 32px)}
 .dbody{padding:20px}
 .dhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -771,3 +771,8 @@ button#srcRemoveConfirm.locked:active:not(:disabled){transform:none}
 #dlgScan [hidden]{display:none}
 #scanStatus{grid-column:1/-1}
 #scanItems{min-height:120px;resize:vertical}
+#dlgScanPreview{overflow:hidden}
+#dlgScanPreview[open]{display:flex;flex-direction:column}
+#scanPreviewList{margin-top:14px;flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#scanPreviewList .name{flex:1}
+#scanPreviewActions{margin-top:14px;flex:none}
