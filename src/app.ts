@@ -33,6 +33,8 @@ import { createItemHistory, type ItemHistoryCtx } from './history';
 import { createListSort, type ListSortCtx } from './listsort';
 import { linkedToRecipe as linkedTo, listedPortions as portionsListed, recipeCardEl as recipeCardFor, ensureOpt, pressFlash } from './recipelinks';
 import { createRecipeForm, type RecipeFormCtx } from './recipeform';
+import { createScan, type ScanCtx } from './scan';
+import { recognizeRecipePhoto } from './scanocr';
 import { watchFonts, type FontFitCtx } from './fontfit';
 import { loadState, LKEY, RLKEY } from './state';
 import { byId } from './dom';
@@ -121,6 +123,8 @@ import type { Item, Recipe } from './types';
   // The Add recipe window (form, Close button, tap on the backdrop, clearing the fields on close) lives in recipeform.ts.
   const recipeFormCtx:RecipeFormCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes};
   const recipeForm=createRecipeForm(recipeFormCtx);
+  const scanCtx:ScanCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes,recognize:recognizeRecipePhoto};
+  createScan(scanCtx);
 
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
