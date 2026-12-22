@@ -52,7 +52,7 @@ export function createScan(ctx: ScanCtx): Scan {
   }
   function pick(): void {
     if (busy) return;
-    fileEl.value = '';
+    reset();
     fileEl.click();
   }
   function report(label: string): void {
@@ -100,6 +100,7 @@ export function createScan(ctx: ScanCtx): Scan {
     if (!items.length) { showStatus('No ingredients yet. Add at least one line.'); return; }
     ctx.recipes.unshift({ id: Date.now(), name: name, portions: portions, items: items });
     ctx.saveR();
+    ctx.showToast('Recipe successfully added.');
     dlg.close();
     setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
   });

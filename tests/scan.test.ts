@@ -127,6 +127,32 @@ describe('the Scan a recipe flow', () => {
     expect(log).toContain('withAnim recipes');
     expect(log).toContain('renderRecipes');
   });
+  it('clears the previous recipe values when picking a new photo', async () => {
+    const scan = setup();
+    el('scanName').value = 'Pisang goreng';
+    el('scanPortions').value = '4';
+    el('scanItems').value = 'old ingredients';
+    el('scanNameField').hidden = false;
+    scan.pick();
+    expect(el('scanName').value).toBe('');
+    expect(el('scanPortions').value).toBe('');
+    expect(el('scanItems').value).toBe('');
+    expect(el('scanNameField').hidden).toBe(true);
+    await choosePhoto();
+    expect(el('scanName').value).toBe('');
+    expect(el('scanPortions').value).toBe('');
+    expect(el('scanItems').value).toBe('2 cups flour\n1 tsp salt');
+  });
+  it('shows a confirmation banner after saving the recipe', async () => {
+    const scan = setup();
+    scan.pick();
+    await choosePhoto();
+    el('scanName').value = 'Pancakes';
+    el('scanPortions').value = '4';
+    el('scanForm').fire('submit');
+    expect(recipes.length).toBe(1);
+    expect(toasts.some((t) => t.msg === 'Recipe successfully added.')).toBe(true);
+  });
   it('does not save without a name, portions or ingredient lines', async () => {
     const scan = setup();
     scan.open();
