@@ -31,7 +31,7 @@ describe('the hamburger menu with its nested search', () => {
 
   it('right-aligns the context menu on the hamburger instead of centering it', () => {
     const closed = rule('.fabmenu');
-    const open = rule('.fabbar.menu-open #menu');
+    const open = rule('.fabbar.menu-open:not(.add-menu-open) #menu');
     expect(closed).toContain('right:0');
     expect(closed).toContain('left:auto');
     expect(closed).toContain('transform-origin:bottom right');
@@ -51,6 +51,16 @@ describe('the hamburger menu with its nested search', () => {
     expect(closed).toContain('right:auto');
     expect(closed).toContain('transform-origin:bottom left');
     expect(rule('.fabbar.menu-open.add-menu-open #addRecipeMenu')).toContain('transform:none');
+  });
+
+  it('turns the Add recipe button into its own animated close button', () => {
+    expect(rule('#openItemLabel')).toContain('max-width:200px');
+    expect(rule('.fabbar.add-menu-open #openItem')).toContain('padding:12px');
+    expect(rule('.fabbar.add-menu-open #openItem')).toContain('gap:0');
+    expect(rule('.fabbar.add-menu-open #openItemLabel')).toContain('max-width:0');
+    expect(rule('.fabbar.add-menu-open #openItemLabel')).toContain('opacity:0');
+    expect(rule('.fabbar.add-menu-open #openItem svg')).toContain('transform:rotate(45deg)');
+    expect(css).toContain('.fabbar.menu-open:not(.add-menu-open) #menuBtn,.fabbar.searching #menuBtn{background:var(--accent);color:var(--accent-ink)}');
   });
 
   it('has no dismissal layer element behind the menu', () => {
@@ -82,7 +92,7 @@ describe('the hamburger menu with its nested search', () => {
   });
 
   it('makes room for the nested search bar and keeps the hamburger as an X while searching', () => {
-    expect(css).toContain('.fabbar.menu-open #openItem,.fabbar.searching #openItem{display:none}');
+    expect(css).toContain('.fabbar.menu-open:not(.add-menu-open) #openItem,.fabbar.searching #openItem{display:none}');
     expect(css).toContain('.fabbar.searching #menuBtn');
     const bar = rule('.searchbar');
     expect(bar).toContain('flex:1');
