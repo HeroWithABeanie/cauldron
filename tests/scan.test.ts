@@ -135,7 +135,7 @@ describe('the Scan a recipe flow', () => {
     expect(log).not.toContain('saveR');
     expect(log).toContain('dlgScan.close');
     expect(log).toContain('dlgScanPreview.showModal');
-    expect(el('scanPreviewTitle').textContent).toBe('Pancakes');
+    expect(el('scanPreviewName').textContent).toBe('Pancakes');
     expect(el('scanPreviewPortions').textContent).toBe('up to 4 portions · 2 ingredients');
     expect(el('scanPreviewList').children.length).toBe(2);
     const firstName = el('scanPreviewList').children[0].children[0];

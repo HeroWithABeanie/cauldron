@@ -274,9 +274,13 @@
     </dialog>
     <dialog id="dlgScanPreview" aria-labelledby="scanPreviewTitle">
       <div class="dbody vbody">
-        <div class="vhead">
-          <div><h2 id="scanPreviewTitle"></h2><p class="portions" id="scanPreviewPortions"></p></div>
+        <div class="dhead">
+          <h2 id="scanPreviewTitle">Preview recipe</h2>
           <button type="button" class="closebtn" id="scanPreviewClose" aria-label="Close">&times;</button>
+        </div>
+        <div class="shophead">
+          <p class="shopname" id="scanPreviewName"></p>
+          <p class="portions" id="scanPreviewPortions"></p>
         </div>
         <ul id="scanPreviewList"></ul>
         <div class="actions" id="scanPreviewActions">
