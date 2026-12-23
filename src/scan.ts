@@ -132,7 +132,6 @@ export function createScan(ctx: ScanCtx): Scan {
     pending = null;
     previewDlg.close();
     show();
-    nameEl.focus();
   }
   function confirmRecipe(): void {
     const r = pending;
@@ -165,7 +164,6 @@ export function createScan(ctx: ScanCtx): Scan {
       resultEls.forEach(function (f) { f.hidden = false; });
       showStatus('');
       show();
-      nameEl.focus();
     }).catch(fail).finally(function () {
       busy = false; pickBtn.disabled = false;
     });
