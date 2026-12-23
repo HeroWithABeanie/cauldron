@@ -60,7 +60,7 @@ async function choosePhoto() {
   await flush();
 }
 
-describe('the Scan a recipe flow', () => {
+describe('the Edit scanned recipe flow', () => {
   it('opens the OS photo picker immediately without opening the scan window', () => {
     const scan = setup();
     scan.pick();
@@ -220,12 +220,14 @@ describe('the Scan a recipe flow', () => {
     scan.open();
     el('scanForm').fire('submit');
     expect(recipes).toEqual([]);
-    expect(el('scanStatus').textContent).toBe('Please fill in the recipe name and portions.');
+    expect(toasts.some((t) => t.msg === 'Please fill in the recipe name and portions.')).toBe(true);
+    expect(el('scanStatus').hidden).toBe(true);
     el('scanName').value = 'Soup'; el('scanPortions').value = '2';
     el('scanItems').value = '   ';
     el('scanForm').fire('submit');
     expect(recipes).toEqual([]);
-    expect(el('scanStatus').textContent).toBe('No ingredients yet. Add at least one line.');
+    expect(toasts.some((t) => t.msg === 'No ingredients yet. Add at least one line.')).toBe(true);
+    expect(el('scanStatus').hidden).toBe(true);
     expect(log).not.toContain('saveR');
     expect(log).not.toContain('dlgScan.close');
   });

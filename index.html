@@ -247,14 +247,10 @@
     <dialog id="dlgScan" aria-labelledby="dlgScanTitle">
       <div class="dbody">
         <div class="dhead">
-          <h2 id="dlgScanTitle">Scan a recipe</h2>
+          <h2 id="dlgScanTitle">Edit scanned recipe</h2>
           <button type="button" class="closebtn" id="scanClose" aria-label="Close">&times;</button>
         </div>
         <form class="add" id="scanForm">
-          <div class="field wide">
-            <button class="primary" type="button" id="scanPickBtn">Choose a photo</button>
-            <input type="file" id="scanFile" accept="image/*" hidden>
-          </div>
           <p class="unlinkmsg" id="scanStatus" hidden></p>
           <div class="field wide" id="scanNameField" hidden>
             <label for="scanName">Recipe name</label>
@@ -268,7 +264,11 @@
             <label for="scanItems">Ingredients (one per line)</label>
             <textarea id="scanItems" rows="6" placeholder="2 cups flour&#10;1 tsp salt"></textarea>
           </div>
-          <button class="primary" type="submit" id="scanSave" hidden>Preview recipe</button>
+          <div class="actions" id="scanActions">
+            <button class="primary" type="button" id="scanPickBtn">Choose a <br>photo</button>
+            <input type="file" id="scanFile" accept="image/*" hidden>
+            <button class="primary" type="submit" id="scanSave" hidden>Preview <br>recipe</button>
+          </div>
         </form>
       </div>
     </dialog>
