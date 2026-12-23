@@ -66,6 +66,7 @@ b.brand{font-weight:700}
 @media (prefers-reduced-motion:reduce){.azchip .ltr{transition:none}}
 .chip{transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;isolation:isolate}
 .chip svg{shape-rendering:geometricPrecision;will-change:transform}
+.count{margin:0 0 12px;font-weight:600;font-size:.9rem;color:var(--muted);letter-spacing:1.2px}
 .azchip .ltr{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pchip .arr{width:16px;height:16px;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
 .pchip.desc .arr{transform:rotate(180deg)}
