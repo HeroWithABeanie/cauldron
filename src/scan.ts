@@ -18,7 +18,7 @@ export interface ScanCtx {
 export interface Scan {
   open(): void;
   pick(): void;
-  /** What Esc / a swipe down runs for the Scan a recipe window: ask first when something was typed. */
+  /** What Esc / a swipe down runs for the Edit scanned recipe window: ask first when something was typed. */
   requestCloseScan(): void;
   /** What Esc / a swipe down runs for the Preview recipe window: always ask before discarding the scan. */
   requestClosePreview(): void;
@@ -176,8 +176,8 @@ export function createScan(ctx: ScanCtx): Scan {
     const name = nameEl.value.trim();
     const portions = parseInt(portionsEl.value, 10);
     const items = parseIngredients(itemsEl.value);
-    if (!name || !(portions > 0)) { showStatus('Please fill in the recipe name and portions.'); return; }
-    if (!items.length) { showStatus('No ingredients yet. Add at least one line.'); return; }
+    if (!name || !(portions > 0)) { ctx.showToast('Please fill in the recipe name and portions.'); return; }
+    if (!items.length) { ctx.showToast('No ingredients yet. Add at least one line.'); return; }
     openPreview({ id: Date.now(), name: name, portions: portions, items: items });
   });
   return { open: open, pick: pick, requestCloseScan: requestCloseScan, requestClosePreview: requestClosePreview };
