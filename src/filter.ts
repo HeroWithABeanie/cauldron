@@ -39,7 +39,7 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
     };
     if (animate) fx.flipTiles(grid, '.grid>li:not(.tgone)', apply); else apply();
     const listCount = document.getElementById('listCount');
-    if (listCount) listCount.textContent = visibleCount + (visibleCount === 1 ? ' result' : ' results');
+    if (listCount) listCount.textContent = visibleCount + (q ? (visibleCount === 1 ? ' result' : ' results') : (visibleCount === 1 ? ' item' : ' items'));
     fx.toggleEl(document.getElementById('noItems') as HTMLElement, !!q && !any && s.items.length > 0, false);
     return;
   }
@@ -66,7 +66,7 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
     fx.markLast(ul);
   });
   const listCount = document.getElementById('listCount');
-  if (listCount) listCount.textContent = totalVisible + (totalVisible === 1 ? ' result' : ' results');
+  if (listCount) listCount.textContent = totalVisible + (q ? (totalVisible === 1 ? ' result' : ' results') : (totalVisible === 1 ? ' item' : ' items'));
   fx.toggleEl(document.getElementById('noItems') as HTMLElement, !!q && !any && s.items.length > 0, animate);
 }
 
@@ -113,6 +113,6 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
   if (rgrid) fx.flipTiles(rgrid, '.rtile:not(.tgone)', apply); else apply();
   if (s.state.recipeLayout === 'tile') fx.fitRTiles();
   const recipeCount = document.getElementById('recipeCount');
-  if (recipeCount) recipeCount.textContent = visibleCount + (visibleCount === 1 ? ' result' : ' results');
+  if (recipeCount) recipeCount.textContent = visibleCount + (q ? (visibleCount === 1 ? ' result' : ' results') : (visibleCount === 1 ? ' recipe' : ' recipes'));
   fx.toggleEl(document.getElementById('noRecipes') as HTMLElement, !!q && !any && s.recipes.length > 0, animate);
 }
