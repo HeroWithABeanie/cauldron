@@ -28,18 +28,22 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
   const list = s.list;
   const grid = list.querySelector<HTMLElement>('ul.grid');
   if (grid) {
+    let visibleCount = 0;
     const apply = function (): void {
       list.querySelectorAll<HTMLElement>('.grid>li').forEach(function (li) {
         const show = !q || (re as RegExp).test(li.dataset.name as string);
-        li.hidden = !show; if (show) any = true;
+        li.hidden = !show; if (show) { any = true; visibleCount++; }
         const nm = li.querySelector<HTMLElement>('.tname');
         if (nm) { fx.clearMarks(nm); if (q) fx.markText(nm, hre as RegExp); }
       });
     };
     if (animate) fx.flipTiles(grid, '.grid>li:not(.tgone)', apply); else apply();
+    const listCount = document.getElementById('listCount');
+    if (listCount) listCount.textContent = visibleCount + (q ? (visibleCount === 1 ? ' result' : ' results') : (visibleCount === 1 ? ' item' : ' items'));
     fx.toggleEl(document.getElementById('noItems') as HTMLElement, !!q && !any && s.items.length > 0, false);
     return;
   }
+  let totalVisible = 0;
   list.querySelectorAll<HTMLElement>('ul').forEach(function (ul) {
     if (ul.querySelector('li.empty')) { fx.markLast(ul); return; }
     const lis = ul.querySelectorAll<HTMLElement>('li'), shows: boolean[] = [];
@@ -49,6 +53,7 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
       const nm = li.querySelector<HTMLElement>('.name');
       if (nm) { fx.clearMarks(nm); if (q) fx.markText(nm, hre as RegExp); }
     });
+    totalVisible += n;
     if (ul.classList.contains('donegrp')) ul.dataset.count = String(n);
     const wasShown = ul.dataset.shown !== '0';
     if (n > 0) {
@@ -60,6 +65,8 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
     } else if (wasShown) { ul.dataset.shown = '0'; fx.toggleEl(ul, false, animate); }
     fx.markLast(ul);
   });
+  const listCount = document.getElementById('listCount');
+  if (listCount) listCount.textContent = totalVisible + (q ? (totalVisible === 1 ? ' result' : ' results') : (totalVisible === 1 ? ' item' : ' items'));
   fx.toggleEl(document.getElementById('noItems') as HTMLElement, !!q && !any && s.items.length > 0, animate);
 }
 
@@ -67,6 +74,7 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
 export function applyRecipeFilter(s: FilterState, animate: boolean): void {
   const q = s.state.currentView === 'recipes' ? s.state.query.trim().toLowerCase() : '';
   let any = false;
+  let visibleCount = 0;
   const re = q ? searchRe(q, 'iu') : null, hre = q ? searchRe(q, 'giu') : null;
   const apply = function (): void { s.recipesEl.querySelectorAll<HTMLElement>('.recipe,.rtile').forEach(function (card) {
     const r = s.recipes.find(function (x) { return String(x.id) === card.dataset.rid; });
@@ -75,7 +83,7 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
     const hits = q ? r.items.filter(function (it) { return (re as RegExp).test(fullName(it)); }) : [];
     const visible = nameHit || hits.length > 0, shown = card.dataset.shown !== '0';
     if (card.classList.contains('rtile')) {
-      card.hidden = !visible; card.dataset.shown = visible ? '1' : '0'; if (visible) any = true;
+      card.hidden = !visible; card.dataset.shown = visible ? '1' : '0'; if (visible) { any = true; visibleCount++; }
       const tnm = card.querySelector<HTMLElement>('.rname');
       if (tnm) { fx.clearMarks(tnm); if (q && visible) fx.markText(tnm, hre as RegExp); }
       return;
@@ -97,12 +105,14 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
     hb.classList.toggle('open', hits.length > 0);
     hb.setAttribute('aria-hidden', hits.length ? 'false' : 'true');
     if (visible) {
-      any = true;
+      any = true; visibleCount++;
       if (!shown) { card.dataset.shown = '1'; fx.toggleEl(card, true, animate); }
     } else if (shown) { card.dataset.shown = '0'; fx.toggleEl(card, false, animate); }
   }); };
   const rgrid = animate && s.state.recipeLayout === 'tile' ? s.recipesEl.querySelector<HTMLElement>('.rgrid') : null;
   if (rgrid) fx.flipTiles(rgrid, '.rtile:not(.tgone)', apply); else apply();
   if (s.state.recipeLayout === 'tile') fx.fitRTiles();
+  const recipeCount = document.getElementById('recipeCount');
+  if (recipeCount) recipeCount.textContent = visibleCount + (q ? (visibleCount === 1 ? ' result' : ' results') : (visibleCount === 1 ? ' recipe' : ' recipes'));
   fx.toggleEl(document.getElementById('noRecipes') as HTMLElement, !!q && !any && s.recipes.length > 0, animate);
 }
