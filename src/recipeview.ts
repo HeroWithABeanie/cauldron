@@ -95,7 +95,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
     recipesEl.innerHTML = '';
     const recipes = ctx.recipes, recipeLayout = ctx.state.recipeLayout, rsort = ctx.state.rsort;
     const recipeCount = document.getElementById('recipeCount');
-    if (recipeCount) { const n = recipes.length; recipeCount.textContent = n + (n === 1 ? ' recipe' : ' recipes'); }
+    if (recipeCount) { const n = recipes.length; recipeCount.textContent = n + (n === 1 ? ' result' : ' results'); }
     if (!recipes.length) {
       const p = document.createElement('p'); p.className = 'empty';
       p.textContent = 'No recipes yet. Add your first recipe below.';

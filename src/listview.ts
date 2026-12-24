@@ -237,7 +237,7 @@ export function createListView(ctx: ListViewCtx): ListView {
     const list = ctx.list, items = ctx.items, sortMode = ctx.state.sortMode;
     list.innerHTML = '';
     const listCount = document.getElementById('listCount');
-    if (listCount) { const n = items.length; listCount.textContent = n + (n === 1 ? ' item' : ' items'); }
+    if (listCount) { const n = items.length; listCount.textContent = n + (n === 1 ? ' result' : ' results'); }
     if (ctx.state.layoutMode === 'grid' && items.length) { renderGrid(); ctx.syncClear(); ctx.applyListFilter(false); return; }
     const groups: Record<string, HTMLUListElement> = {};
     function groupUl(it: Item): HTMLUListElement {
