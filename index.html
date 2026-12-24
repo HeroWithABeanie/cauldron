@@ -266,6 +266,10 @@
             <label for="scanItems">Ingredients (one per line)</label>
             <textarea id="scanItems" rows="6" placeholder="2 cups flour&#10;1 tsp salt"></textarea>
           </div>
+          <div class="field wide" id="scanDebugField" hidden>
+            <button type="button" class="outline small" id="scanDebugToggle">Show raw OCR text</button>
+            <textarea id="scanDebug" rows="8" readonly hidden placeholder="Raw OCR output will appear here"></textarea>
+          </div>
           <div class="actions" id="scanActions">
             <button class="outline" type="button" id="scanPickBtn">Choose a <br>photo</button>
             <input type="file" id="scanFile" accept="image/*" hidden>
