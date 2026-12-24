@@ -16,6 +16,8 @@ const UNITS: Record<string, string> = {
   tub: 'tub', tubs: 'tub', tube: 'tube', tubes: 'tube',
   pc: 'pcs', pcs: 'pcs', piece: 'pcs', pieces: 'pcs',
   st: 'pcs', tsk: 'tsp', msk: 'tbsp', krm: 'pinch',
+  paket: 'pack', påse: 'bag', påsar: 'bag',
+  burk: 'jar', burkar: 'jar', flaska: 'bottle', flaskor: 'bottle',
 };
 
 const FRACTIONS: Record<string, number> = { '½': 0.5, '¼': 0.25, '¾': 0.75, '⅓': 1 / 3, '⅔': 2 / 3 };
