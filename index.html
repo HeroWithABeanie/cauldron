@@ -510,6 +510,17 @@
     </div>
   </div>
 </main>
+<div class="camera-overlay" id="cameraOverlay" hidden>
+  <video id="cameraVideo" autoplay playsinline muted></video>
+  <div class="camera-guide">
+    <div class="camera-guide-rect"></div>
+    <p class="camera-guide-text">Position the ingredients section within the frame</p>
+  </div>
+  <div class="camera-controls">
+    <button type="button" class="camera-btn camera-cancel" id="cameraCancel" aria-label="Cancel">Cancel</button>
+    <button type="button" class="camera-btn camera-capture" id="cameraCapture" aria-label="Capture photo"></button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden>
   <div class="tclip" id="toastClip">
     <div class="trow" id="toastRow">
