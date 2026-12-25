@@ -3,7 +3,6 @@ import { parseIngredients } from './scanparse';
 import { parseHelloFreshRecipe } from './scanhellofresh';
 import { unitLabel } from './units';
 import { infoLine } from './viewtext';
-import { createCamera } from './camera';
 
 export interface ScanCtx {
   readonly recipes: Recipe[];
@@ -53,41 +52,6 @@ export function createScan(ctx: ScanCtx): Scan {
   let busy = false;
   let scanMode: 'generic' | 'hellofresh' = 'generic';
 
-  // Process an image Blob through OCR and populate the scan dialog
-  function processImage(file: Blob): void {
-    if (busy) return;
-    ctx.closeMenu();
-    busy = true; pickBtn.disabled = true;
-    report('Preparing the scanner…');
-    ctx.recognize(file, report).then(function (text) {
-      rawOcrText = text;
-      debugEl.value = text;
-      debugField.hidden = false;
-      let cleaned: string;
-      if (scanMode === 'hellofresh') {
-        cleaned = parseHelloFreshRecipe(text);
-        if (cleaned) {
-          ctx.showToast('Pantry items added with 1 pcs — please adjust amounts before saving.', null, 8000);
-        }
-      } else {
-        cleaned = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
-      }
-      if (!cleaned) throw new Error('no text was found in the photo');
-      itemsEl.value = cleaned;
-      resultEls.forEach(function (f) { f.hidden = false; });
-      showStatus('');
-      show();
-    }).catch(fail).finally(function () {
-      busy = false; pickBtn.disabled = false; scanMode = 'generic';
-    });
-  }
-
-  // Camera for guided HelloFresh capture
-  const camera = createCamera({
-    onCapture: function (blob) { processImage(blob); },
-    onCancel: function () { scanMode = 'generic'; }
-  });
-
   function showStatus(label: string): void {
     statusEl.textContent = label;
     statusEl.hidden = !label;
@@ -115,11 +79,7 @@ export function createScan(ctx: ScanCtx): Scan {
     if (busy) return;
     scanMode = mode;
     reset();
-    if (mode === 'hellofresh') {
-      camera.open();
-    } else {
-      fileEl.click();
-    }
+    fileEl.click();
   }
   function pickHelloFresh(): void {
     pick('hellofresh');
@@ -211,7 +171,30 @@ export function createScan(ctx: ScanCtx): Scan {
   fileEl.addEventListener('change', function () {
     const file = fileEl.files && fileEl.files[0];
     if (!file || busy) return;
-    processImage(file);
+    ctx.closeMenu();
+    busy = true; pickBtn.disabled = true;
+    report('Preparing the scanner…');
+    ctx.recognize(file, report).then(function (text) {
+      rawOcrText = text;
+      debugEl.value = text;
+      debugField.hidden = false;
+      let cleaned: string;
+      if (scanMode === 'hellofresh') {
+        cleaned = parseHelloFreshRecipe(text);
+        if (cleaned) {
+          ctx.showToast('Pantry items added with 1 pcs — please adjust amounts before saving.', null, 8000);
+        }
+      } else {
+        cleaned = text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).join('\n');
+      }
+      if (!cleaned) throw new Error('no text was found in the photo');
+      itemsEl.value = cleaned;
+      resultEls.forEach(function (f) { f.hidden = false; });
+      showStatus('');
+      show();
+    }).catch(fail).finally(function () {
+      busy = false; pickBtn.disabled = false; scanMode = 'generic';
+    });
   });
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();

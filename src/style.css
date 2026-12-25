@@ -780,16 +780,3 @@ button#srcRemoveConfirm.locked:active:not(:disabled){transform:none}
 #scanPreviewList li{padding-left:28px}
 #scanPreviewList .name{flex:1;align-self:stretch;margin:-12px 0;padding:12px 0 12px 24px;border-left:2px solid #eab0ae}
 #scanPreviewActions{margin-top:14px;flex:none}
-
-/* Camera overlay for guided photo capture */
-.camera-overlay{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column}
-.camera-overlay[hidden]{display:none}
-#cameraVideo{flex:1;width:100%;object-fit:cover;background:#000}
-.camera-guide{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.camera-guide-rect{width:85%;height:50%;border:3px solid rgba(255,255,255,.8);border-radius:16px;box-shadow:0 0 0 9999px rgba(0,0,0,.4)}
-.camera-guide-text{color:#fff;font-size:1rem;font-weight:600;margin-top:16px;text-shadow:0 2px 4px rgba(0,0,0,.5);text-align:center;padding:0 24px}
-.camera-controls{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:24px 32px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.7))}
-.camera-btn{border:0;border-radius:999px;font-weight:600;font-size:1rem;cursor:pointer}
-.camera-cancel{background:rgba(255,255,255,.2);color:#fff;padding:12px 24px}
-.camera-capture{width:72px;height:72px;border-radius:50%;background:#fff;border:4px solid rgba(255,255,255,.5);position:relative}
-.camera-capture::after{content:'';position:absolute;inset:6px;border-radius:50%;background:var(--accent,#2f7d4f)}
