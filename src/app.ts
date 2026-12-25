@@ -127,7 +127,6 @@ import type { Item, Recipe } from './types';
   const scan=createScan(scanCtx);
   byId('addManualBtn').addEventListener('click',function(){controls.closeMenu();recipeForm.open();});
   byId('addScanBtn').addEventListener('click',function(){scan.pick();});
-  byId('addHelloFreshBtn').addEventListener('click',function(){scan.pickHelloFresh();});
 
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
