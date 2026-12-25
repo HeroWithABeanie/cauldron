@@ -39,10 +39,6 @@ export function createScan(ctx: ScanCtx): Scan {
   const nameEl = el('scanName') as HTMLInputElement;
   const portionsEl = el('scanPortions') as HTMLSelectElement;
   const itemsEl = el('scanItems') as HTMLTextAreaElement;
-  const debugField = el('scanDebugField');
-  const debugToggle = el('scanDebugToggle') as HTMLButtonElement;
-  const debugEl = el('scanDebug') as HTMLTextAreaElement;
-  let rawOcrText = '';
   const resultEls = ['scanNameField', 'scanPortionsField', 'scanItemsField', 'scanSave'].map(el);
   const previewDlg = el('dlgScanPreview') as HTMLDialogElement;
   const previewName = el('scanPreviewName');
@@ -58,8 +54,6 @@ export function createScan(ctx: ScanCtx): Scan {
   }
   function reset(): void {
     fileEl.value = ''; nameEl.value = ''; portionsEl.value = ''; itemsEl.value = '';
-    rawOcrText = ''; debugEl.value = ''; debugEl.hidden = true; debugToggle.textContent = 'Show raw OCR text';
-    debugField.hidden = true;
     resultEls.forEach(function (f) { f.hidden = true; });
     showStatus(''); pickBtn.disabled = false; busy = false; pending = null;
   }
@@ -164,10 +158,6 @@ export function createScan(ctx: ScanCtx): Scan {
   el('scanConfirm').addEventListener('click', confirmRecipe);
   previewDlg.addEventListener('click', function (ev) { if (ev.target === previewDlg) requestClosePreview(); });
   pickBtn.addEventListener('click', function () { pick(); });
-  debugToggle.addEventListener('click', function () {
-    debugEl.hidden = !debugEl.hidden;
-    debugToggle.textContent = debugEl.hidden ? 'Show raw OCR text' : 'Hide raw OCR text';
-  });
   fileEl.addEventListener('change', function () {
     const file = fileEl.files && fileEl.files[0];
     if (!file || busy) return;
@@ -175,9 +165,6 @@ export function createScan(ctx: ScanCtx): Scan {
     busy = true; pickBtn.disabled = true;
     report('Preparing the scanner…');
     ctx.recognize(file, report).then(function (text) {
-      rawOcrText = text;
-      debugEl.value = text;
-      debugField.hidden = false;
       let cleaned: string;
       if (scanMode === 'hellofresh') {
         cleaned = parseHelloFreshRecipe(text);
