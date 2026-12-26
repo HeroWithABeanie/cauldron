@@ -55,6 +55,17 @@ describe('the hamburger menu with its nested search', () => {
     expect(rule('.fabbar.menu-open.add-menu-open #addRecipeMenu')).toContain('transform:none');
   });
 
+  it('has a sun and moon theme slider below a divider in the Shopping list menu', () => {
+    expect(html).toContain('id="themeDivider"');
+    expect(html).toContain('id="themeSwitch"');
+    expect(html).toContain('theme-sun');
+    expect(html).toContain('theme-moon');
+    expect(html.indexOf('id="themeDivider"')).toBeGreaterThan(html.indexOf('id="wipe"'));
+    expect(html.indexOf('id="themeSwitch"')).toBeGreaterThan(html.indexOf('id="themeDivider"'));
+    expect(rule('.menu-divider')).toContain('height:1px');
+    expect(rule('.theme-switch.dark .lthumb')).toContain('translateX(100%)');
+  });
+
   it('turns the Add recipe button into its own animated close button', () => {
     expect(rule('#openItemLabel')).toContain('max-width:200px');
     expect(rule('.fabbar.add-menu-open #openItem')).toContain('padding:12px');

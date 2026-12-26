@@ -25,6 +25,7 @@ import { createItemDialogs, type ItemDialogs, type ItemDialogsCtx } from './item
 import { createRecipeDialogs, type RecipeDialogsCtx } from './recipedialogs';
 import { createRecipeEdit, type RecipeEdit, type RecipeEditCtx } from './recipeedit';
 import { createControls, type Controls, type ControlsCtx } from './controls';
+import { createThemeSwitch } from './theme';
 import { createTabs, type TabsCtx } from './tabs';
 import { createViewport, trackVisualViewport, type ViewportCtx } from './viewport';
 import { createItemActions, type ItemActionsCtx } from './itemactions';
@@ -69,6 +70,7 @@ import type { Item, Recipe } from './types';
   let controls:Controls;
 
   const state=loadState();
+  createThemeSwitch({root:document.documentElement,switchEl:byId('themeSwitch')});
   function sortedItems(){return sortItems(items,state.sortMode);}
 
   // ---- Grid layout (alternative to the list layout, chosen with the button next to the search button) ----
