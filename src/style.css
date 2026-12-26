@@ -220,7 +220,12 @@ html.kb body:has(.fabbar.menu-open)::before{opacity:0;visibility:hidden}
 .lic{position:relative;z-index:1;flex:1;display:grid;place-items:center;transition:color .2s ease}
 .lic svg{width:24px;height:24px;display:block}
 .lswitch:not(.grid) .lic1,.lswitch.grid .lic2{color:var(--accent-ink)}
-@media (prefers-reduced-motion:reduce){.fabmenu,.lthumb,.lic,#openItem svg,#openItemLabel,.fabbar .addbtn{transition:none}}
+.menu-divider{height:1px;margin:6px 12px;background:var(--line)}
+.theme-switch .theme-option{position:relative;z-index:1;flex:1;display:grid;place-items:center;transition:color .2s ease}
+.theme-switch .theme-option svg{width:24px;height:24px;display:block}
+.theme-switch.dark .lthumb{transform:translateX(100%)}
+.theme-switch:not(.dark) .theme-sun,.theme-switch.dark .theme-moon{color:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){.fabmenu,.lthumb,.lic,.theme-option,#openItem svg,#openItemLabel,.fabbar .addbtn{transition:none}}
 .lswitch[hidden]{display:none}
 .lswitch-v{flex-direction:column;width:53px;height:103px;margin:0;padding:0}
 .lswitch-v .lthumb{top:2px;bottom:auto;left:2px;right:2px;width:auto;height:46px}

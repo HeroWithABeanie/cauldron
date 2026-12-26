@@ -1,5 +1,5 @@
 // The buttons around the lists: the unified vertical layout switch (Shopping list rows/tiles, Recipes cards/tiles), the hamburger
-// menu with its nested search bar and Clear / Uncheck / Wipe entries, and syncClear, which shows or hides all of them for the
+// menu with its nested search bar, Shopping list actions and theme slider, and syncClear, which shows or hides them for the
 // current tab. Opening the menu opens the search bar next to the hamburger; closing it (the X, a menu entry, an outside tap or a
 // tab change) closes the bar and clears the filter too. The code is the code that used to be in app.js (step 1c-6b); only the
 // typing is new.
@@ -54,6 +54,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   }
   syncLayoutBtn();
   const menuBtn = el('menuBtn'), menu = el('menu'), addBtn = el('openItem');
+  const themeDivider = document.getElementById('themeDivider');
   function openMenu(): void {
     if (uiLocked) return;
     fabbar.classList.remove('add-menu-open');
@@ -96,7 +97,8 @@ export function createControls(ctx: ControlsCtx): Controls {
     clearBtn.hidden = !onList || n < 1;
     uncheckBtn.hidden = !onList || n < 2;
     menuBtn.hidden = !has;
-    menu.hidden = !onList;   // the entries are Shopping list only: on Recipes the hamburger opens just the nested search bar
+    menu.hidden = !onList && !has;   // both views keep the theme slider; the other entries are Shopping list only
+    if (themeDivider) themeDivider.hidden = !onList;
     layoutSwitch.hidden = !has;
     recipeLayoutBtn.hidden = !recipes.length;
     layoutBtnRow.hidden = !items.length;

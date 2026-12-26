@@ -9,7 +9,7 @@ const g = globalThis as any;
 const real = { setTimeout: g.setTimeout, clearTimeout: g.clearTimeout };
 afterEach(() => { delete g.document; delete g.window; Object.assign(g, real); try { g.localStorage.clear(); } catch (e) { /* none */ } });
 
-const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbar', 'other', 'openItem', 'addRecipeMenu', 'scanFile'];
+const IDS = ['layoutSwitch', 'layoutBtnRow', 'recipeLayoutBtn', 'menuBtn', 'menu', 'fabbar', 'wipe', 'clear', 'uncheck', 'searchbar', 'other', 'openItem', 'addRecipeMenu', 'scanFile', 'themeDivider'];
 
 let idCounter = 1000;
 function clock() {
@@ -57,14 +57,20 @@ describe('the unified layout switch, the menu and syncClear', () => {
     const done1 = mini({ n: 3, done: 1 }); done1.api.syncClear(); expect([done1.els.clear.hidden, done1.els.uncheck.hidden]).toEqual([false, true]);
     const done2 = mini({ n: 3, done: 2 }); done2.api.syncClear(); expect([done2.els.clear.hidden, done2.els.uncheck.hidden]).toEqual([false, false]);
   });
-  it('on the Recipes tab the hamburger stays for the nested search and only the context menu hides', () => {
+  it('on the Recipes tab the hamburger opens the theme slider with the nested search', () => {
     const m = mini({ n: 3, done: 2, recipes: 1, view: 'recipes' }); m.els.fabbar.classes.add('menu-open'); m.api.syncClear();
-    expect([m.els.menuBtn.hidden, m.els.menu.hidden, m.els.layoutSwitch.hidden, m.els.recipeLayoutBtn.hidden]).toEqual([false, true, false, false]);
+    expect([m.els.menuBtn.hidden, m.els.menu.hidden, m.els.layoutSwitch.hidden, m.els.recipeLayoutBtn.hidden]).toEqual([false, false, false, false]);
     expect(m.els.fabbar.classes.has('menu-open')).toBe(true);   // the menu may stay open on Recipes
     const e = mini({ n: 3, recipes: 0, view: 'recipes', search: true }); e.els.fabbar.classes.add('menu-open'); e.api.syncClear();
     expect([e.els.menuBtn.hidden, e.els.layoutSwitch.hidden, e.els.recipeLayoutBtn.hidden]).toEqual([true, true, true]);
     expect(e.els.fabbar.classes.has('menu-open')).toBe(false);
     expect(e.calls).toEqual(['closeSearch false']);
+  });
+  it('keeps the theme slider in both menus and divides it from Shopping list actions only', () => {
+    const list = mini({ n: 1, recipes: 1 }); list.api.syncClear();
+    expect([list.els.menu.hidden, list.els.themeDivider.hidden]).toEqual([false, false]);
+    const recipes = mini({ n: 1, recipes: 1, view: 'recipes' }); recipes.api.syncClear();
+    expect([recipes.els.menu.hidden, recipes.els.themeDivider.hidden, recipes.els.wipe.hidden]).toEqual([false, true, true]);
   });
   it('an empty Shopping list hides the hamburger, closes the menu and an open search', () => {
     const m = mini({ n: 0, recipes: 3, search: true }); m.els.fabbar.classes.add('menu-open'); m.api.syncClear();
