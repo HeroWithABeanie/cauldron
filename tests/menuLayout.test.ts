@@ -83,9 +83,9 @@ describe('the hamburger menu with its nested search', () => {
   });
 
   it('dims and blurs the app behind the open menu, below the menu bar, and hides it once searching starts or the keyboard opens', () => {
-    const base = rule('body::before');
-    const open = rule('body:has(.fabbar.menu-open)::before');
-    const kb = rule('html.kb body:has(.fabbar.menu-open)::before');
+    const base = rule('.fabbar::before');
+    const open = rule('.fabbar.menu-open::before');
+    const kb = rule('html.kb .fabbar.menu-open::before');
     expect(base).toContain('position:fixed');
     expect(base).toContain('inset:0');
     expect(base).toContain('visibility:hidden');
@@ -95,13 +95,27 @@ describe('the hamburger menu with its nested search', () => {
     expect(open).toContain('visibility:visible');
     expect(kb).toContain('opacity:0');
     expect(kb).toContain('visibility:hidden');
-    expect(zIndex('body::before')).toBeLessThan(zIndex('.fabbar'));
+    expect(zIndex('.fabbar::before')).toBe(4);
+    expect(zIndex('.fabbar')).toBe(5);
     expect(css).not.toContain('body:has(.fabbar.searching)');
   });
 
   it('paints the context menu above the slider and add button', () => {
     expect(zIndex('.fabmenu')).toBeGreaterThan(zIndex('.lic'));
     expect(zIndex('.fabmenu')).toBeGreaterThan(zIndex('.fabbar #openItem'));
+  });
+
+  it('keeps the active menu above the frost and inactive controls below it', () => {
+    const frost = zIndex('.fabbar::before');
+    expect(zIndex('.fabbar.menu-open:not(.add-menu-open) .fabcol .menuwrap')).toBeGreaterThan(frost);
+    expect(zIndex('.fabbar.add-menu-open .addmenuwrap')).toBeGreaterThan(frost);
+    expect(zIndex('.searchbar')).toBeGreaterThan(frost);
+    expect(zIndex('.fabbar #openItem')).toBeLessThan(frost);
+    expect(zIndex('.lswitch')).toBeLessThan(frost);
+    expect(rule('.fabbar')).toContain('left:0');
+    expect(rule('.fabbar')).toContain('right:0');
+    expect(rule('.fabbar')).toContain('margin:0 auto');
+    expect(rule('.fabbar')).not.toContain('transform:');
   });
 
   it('makes room for the nested search bar and keeps the hamburger as an X while searching', () => {
