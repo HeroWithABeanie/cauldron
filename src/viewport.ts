@@ -7,6 +7,7 @@ export interface ViewportCtx {
   readonly list: HTMLElement;
   readonly recipesEl: HTMLElement;
   readonly searchInput: HTMLInputElement;
+  readonly onKeyboardOpen?: () => void;
 }
 
 export function createViewport(ctx: ViewportCtx): void {
@@ -37,6 +38,7 @@ export function createViewport(ctx: ViewportCtx): void {
     rootEl.classList.toggle('kb', open);
     rootEl.style.height = open ? Math.round(v.height) + 'px' : '';
     mainEl.style.transform = open ? 'translateY(' + Math.round(v.offsetTop) + 'px)' : '';
+    if (open && ctx.onKeyboardOpen) ctx.onKeyboardOpen();
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', placeBar);

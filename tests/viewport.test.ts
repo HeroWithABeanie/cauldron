@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { createViewport } from '../src/viewport';
+import { openMenu, suspendMenu } from '../src/menu';
 import { makeOldViewport } from './reference/oldViewport';
 import { rng, clock, El } from './helpers/fakepage';
 
@@ -146,6 +147,18 @@ describe('the scroll fade, the keyboard handling and the scroll lock, behaviour'
     set(0); expect(log).toEqual(['root.toggle kb false', 'root.style.height=', 'main.style.transform=']);
     expect([p.vvL.resize.length, p.vvL.scroll.length]).toEqual([1, 1]);
     const no = mini({ hasVV: false }); expect(no.log.filter((l) => /^vv\./.test(l))).toEqual([]);
+  });
+  it('suspends the context menu as soon as the keyboard opens, while leaving the search bar active', () => {
+    const log: string[] = [], p = build(log, { hasRO: false, hasVV: true, innerHeight: 580, ops: [] });
+    const fabbar = new El(log, 'fabbar'), menuBtn = new El(log, 'menuBtn');
+    openMenu(fabbar as any, menuBtn as any);
+    fabbar.classList.add('searching');
+    createViewport({ list: p.list, recipesEl: p.recipesEl, searchInput: p.search as any, onKeyboardOpen: () => suspendMenu(fabbar as any, menuBtn as any) });
+    p.vvL.resize.forEach((f) => f());
+    expect(fabbar.classes.has('menu-open')).toBe(true);
+    p.win.innerHeight = 800;
+    p.vvL.resize.forEach((f) => f());
+    expect([fabbar.classes.has('menu-open'), fabbar.classes.has('searching'), menuBtn.attrs['aria-expanded']]).toEqual([false, true, 'false']);
   });
   it('sends the page back to the top when it scrolls on its own, and leaves it alone when it is already there', () => {
     const { p, log } = mini(); const scroll = (y: number, r: number, b: number) => { p.win.scrollY = y; p.root.scrollTop = r; p.body.scrollTop = b; log.length = 0; p.winL.scroll.forEach((f) => f()); };

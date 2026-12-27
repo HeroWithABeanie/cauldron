@@ -26,6 +26,7 @@ import { createRecipeDialogs, type RecipeDialogsCtx } from './recipedialogs';
 import { createRecipeEdit, type RecipeEdit, type RecipeEditCtx } from './recipeedit';
 import { createControls, type Controls, type ControlsCtx } from './controls';
 import { createThemeSwitch } from './theme';
+import { suspendMenu } from './menu';
 import { createTabs, type TabsCtx } from './tabs';
 import { createViewport, trackVisualViewport, type ViewportCtx } from './viewport';
 import { createItemActions, type ItemActionsCtx } from './itemactions';
@@ -246,7 +247,7 @@ import type { Item, Recipe } from './types';
   store.onSaveError(function(){showToast('Could not save. Storage is full or blocked on this device.');});
 
 
-  const viewportCtx:ViewportCtx={list:list,recipesEl:recipesEl,searchInput:searchInput};
+  const viewportCtx:ViewportCtx={list:list,recipesEl:recipesEl,searchInput:searchInput,onKeyboardOpen:function(){suspendMenu(fabbar,byId('menuBtn'));}};
   createViewport(viewportCtx);
 
   const recipeEditCtx:RecipeEditCtx={items:items,dismissSearch:dismissSearch,recordHistory:historyService.recordHistory,save:save,saveR:saveR,showToast:showToast,openDiscard:function(then){confirms.openDiscard(then);},ensureOpt:ensureOpt,makeSuggest:makeSuggest,recipeCardEl:recipeCardEl,unitHTML:unitHTML,COOK_HTML:COOK_HTML};
