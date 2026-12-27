@@ -1,5 +1,5 @@
 // The search bar nested in the hamburger menu: opening the menu opens the bar to the left of the hamburger button (the field is not
-// focused, so the keyboard waits for a tap), the first keystroke hides the menu's context menu so the filtered list can be tapped,
+// focused, so the keyboard waits for a tap), the first keystroke or the keyboard opening hides the menu's context menu so the filtered list can be tapped,
 // and closing the menu closes the bar and clears the filter. The bar's own x clears the text so you can start over; Escape only
 // dismisses the keyboard. `query` and `searchOpen` live in the shared state object (state.ts; the filters, the menu and the tabs
 // read them too); they come in through ctx.state, which is also where this module writes them.
