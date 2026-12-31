@@ -58,12 +58,16 @@ describe('the hamburger menu with its nested search', () => {
   it('has a sun and moon theme slider below a divider in the Shopping list menu', () => {
     expect(html).toContain('id="themeDivider"');
     expect(html).toContain('id="themeSwitch"');
+    expect(html).toContain('id="themeAuto"');
     expect(html).toContain('theme-sun');
     expect(html).toContain('theme-moon');
     expect(html.indexOf('id="themeDivider"')).toBeGreaterThan(html.indexOf('id="wipe"'));
     expect(html.indexOf('id="themeSwitch"')).toBeGreaterThan(html.indexOf('id="themeDivider"'));
+    expect(html.indexOf('id="themeAuto"')).toBeGreaterThan(html.indexOf('id="themeSwitch"'));
+    expect(html.indexOf('<span>Auto</span>')).toBeLessThan(html.indexOf('id="themeAuto"'));
     expect(rule('.menu-divider')).toContain('height:1px');
     expect(rule('.theme-switch.dark .lthumb')).toContain('translateX(100%)');
+    expect(rule('.theme-auto')).toContain('justify-content:space-between');
   });
 
   it('turns the Add recipe button into its own animated close button', () => {

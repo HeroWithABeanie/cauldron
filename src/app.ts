@@ -71,7 +71,7 @@ import type { Item, Recipe } from './types';
   let controls:Controls;
 
   const state=loadState();
-  createThemeSwitch({root:document.documentElement,switchEl:byId('themeSwitch')});
+  createThemeSwitch({root:document.documentElement,switchEl:byId('themeSwitch'),autoEl:byId<HTMLInputElement>('themeAuto')});
   function sortedItems(){return sortItems(items,state.sortMode);}
 
   // ---- Grid layout (alternative to the list layout, chosen with the button next to the search button) ----
