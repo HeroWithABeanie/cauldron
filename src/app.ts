@@ -124,7 +124,7 @@ import type { Item, Recipe } from './types';
   trackVisualViewport();
 
   // The Add recipe window (form, Close button, tap on the backdrop, clearing the fields on close) lives in recipeform.ts.
-  const recipeFormCtx:RecipeFormCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes};
+  const recipeFormCtx:RecipeFormCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes,identifierEl:byId<HTMLInputElement>('recipeIdentifier')};
   const recipeForm=createRecipeForm(recipeFormCtx);
   const scanCtx:ScanCtx={recipes:recipes,saveR:saveR,withAnim:withAnim,renderRecipes:recipeView.renderRecipes,recognize:recognizeRecipePhoto,showToast:showToast,closeMenu:function(){controls.closeMenu();},openDiscard:function(then){confirms.openDiscard(then);}};
   const scan=createScan(scanCtx);
@@ -133,7 +133,7 @@ import type { Item, Recipe } from './types';
 
   // The Add ingredient, Add to Shopping list and Change name / portions windows (and addToShopping, which puts ingredients on the list)
   // live in recipedialogs.ts. items is the one shared list array; showToast comes in through here because toast.ts touches the page when imported.
-  const recipeDialogsCtx:RecipeDialogsCtx={items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:function(then){confirms.openDiscard(then);},ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML};
+  const recipeDialogsCtx:RecipeDialogsCtx={items:items,save:save,saveR:saveR,render:listView.render,renderRecipes:recipeView.renderRecipes,recordHistory:historyService.recordHistory,dismissSearch:dismissSearch,openDiscard:function(then){confirms.openDiscard(then);},ensureOpt:ensureOpt,linkedToRecipe:linkedToRecipe,listedPortions:listedPortions,makeSuggest:makeSuggest,showToast:showToast,viewList:viewList,unitHTML:unitHTML,COOK_HTML:COOK_HTML,changeIdentifierEl:byId<HTMLInputElement>('changeIdentifier')};
   const recipeDialogs=createRecipeDialogs(recipeDialogsCtx);
   recipesEl.addEventListener('recipeshop',function(ev){recipeDialogs.openShop((ev as CustomEvent<Recipe>).detail);});
 

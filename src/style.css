@@ -577,6 +577,10 @@ li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 .cbtn .portions{display:block}
 .cbhits{padding:0 16px;border-radius:0 0 18px 18px}
 .ctitle{display:block;font-family:'Playpen Sans','Segoe Print','Bradley Hand',cursive;font-size:1.4rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.recipe-identifier{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;height:30px;padding:0 7px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-family:'Figtree',system-ui,sans-serif;font-size:.85rem;font-weight:700;line-height:1;white-space:nowrap}
+.rtile .topen>.recipe-identifier{align-self:flex-start;margin:0 0 2px}
+.ctitle-row{display:flex;align-items:center;gap:8px}
+.ctitle-row .ctitle{flex:1;min-width:0}
 .hits{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1)}
 .hits.open{grid-template-rows:1fr}
 .hits>span{display:block;overflow:hidden;min-height:0}

@@ -9,6 +9,7 @@ export interface RecipeFormCtx {
   saveR(): void;
   withAnim(kind: string, fn: () => void, lock?: boolean): void;
   renderRecipes(): void;
+  readonly identifierEl?: HTMLInputElement;
 }
 
 export interface RecipeForm {
@@ -24,8 +25,12 @@ export function createRecipeForm(ctx: RecipeFormCtx): RecipeForm {
     if (!t) return;
     const pEl = document.getElementById('recipePortions') as HTMLSelectElement, portions = parseInt(pEl.value, 10);
     if (!(portions > 0)) return;
-    recipes.unshift({ id: Date.now(), name: t, portions: portions, items: [] });
+    const identifier = ctx.identifierEl ? ctx.identifierEl.value.trim() : '';
+    const recipe: Recipe = { id: Date.now(), name: t, portions: portions, items: [] };
+    if (identifier) recipe.identifier = identifier;
+    recipes.unshift(recipe);
     inp.value = ''; pEl.value = '';
+    if (ctx.identifierEl) ctx.identifierEl.value = '';
     ctx.saveR();
     (document.getElementById('dlgRecipe') as HTMLDialogElement).close();
     setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
@@ -36,6 +41,7 @@ export function createRecipeForm(ctx: RecipeFormCtx): RecipeForm {
   dlgRecipe.addEventListener('click', function (ev) { if (ev.target === dlgRecipe) dlgRecipe.close(); });
   dlgRecipe.addEventListener('close', function () {
     (document.getElementById('recipeName') as HTMLInputElement).value = ''; (document.getElementById('recipePortions') as HTMLSelectElement).value = '';
+    if (ctx.identifierEl) ctx.identifierEl.value = '';
   });
   return {
     open(): void {

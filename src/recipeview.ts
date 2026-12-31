@@ -59,6 +59,15 @@ export function flipRecipeLayout(ctx: RecipeLayoutCtx): void {
   ctx.syncLayoutBtn(); ctx.renderRecipes();
 }
 
+function identifierBadge(r: Recipe): HTMLElement | null {
+  const value = (r.identifier || '').trim();
+  if (!value) return null;
+  const badge = document.createElement('span');
+  badge.className = 'recipe-identifier';
+  badge.textContent = value;
+  return badge;
+}
+
 export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
   const recipesEl = ctx.recipesEl, dlgView = ctx.dlgView, viewList = ctx.viewList;
   let viewTarget: Recipe | null = null;
@@ -107,7 +116,11 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       if (recipeLayout === 'tile') {
         const tile = document.createElement('div'); tile.className = 'rtile'; tile.dataset.rid = String(r.id);
         const top = document.createElement('button'); top.type = 'button'; top.className = 'topen';
-        top.setAttribute('aria-label', r.name + ', ' + ((rsort === 'iu' || rsort === 'id') ? ingText(r) + ', ' + portionsText(r.portions) : portionsText(r.portions) + ', ' + ingText(r)));
+        const identifierText = (r.identifier || '').trim();
+        const identifierLabel = identifierText ? ', identifier ' + identifierText : '';
+        top.setAttribute('aria-label', r.name + identifierLabel + ', ' + ((rsort === 'iu' || rsort === 'id') ? ingText(r) + ', ' + portionsText(r.portions) : portionsText(r.portions) + ', ' + ingText(r)));
+        const tileIdentifier = identifierBadge(r);
+        if (tileIdentifier) top.appendChild(tileIdentifier);
         const nw = document.createElement('span'); nw.className = 'rnw';
         const nm = document.createElement('span'); nm.className = 'rname';
         setTileName(nm, r.name);
@@ -129,7 +142,12 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       const open = document.createElement('button'); open.type = 'button'; open.className = 'cbtn';
       const t = document.createElement('span'); t.className = 'ctitle'; t.textContent = r.name;
       const pt = document.createElement('span'); pt.className = 'portions'; pt.textContent = infoLine(r, rsort);
-      open.appendChild(t); open.appendChild(pt);
+      const cardIdentifier = identifierBadge(r);
+      if (cardIdentifier) {
+        const titleRow = document.createElement('span'); titleRow.className = 'ctitle-row';
+        titleRow.appendChild(t); titleRow.appendChild(cardIdentifier); open.appendChild(titleRow);
+      } else open.appendChild(t);
+      open.appendChild(pt);
       head.appendChild(open);
       const more = document.createElement('button'); more.type = 'button'; more.className = 'cbtn cbhits'; more.tabIndex = -1;
       more.innerHTML = '<span class="hits"><span><span class="hrows"></span></span></span>';

@@ -99,7 +99,7 @@ const NAMES = ['Stew', 'Pancakes', 'Caf\u00e9 au lait cake', 'Tomato soup', '\u0
 const WORDS = ['Milk', 'Oat milk', 'Whole wheat flour', 'Eggs', 'Tomato', 'Ground beef', 'Brown sugar', 'Butter'];
 const RSORTS = ['az', 'za', 'pu', 'pd', 'iu', 'id'];
 interface IngSpec { text: string; brand?: string; qty: number; unit: string; cat?: string }
-interface RecSpec { id: number; name: string; portions: number; items: IngSpec[] }
+interface RecSpec { id: number; name: string; portions: number; items: IngSpec[]; identifier?: string }
 interface ShopSpec { id: string; text: string; brand?: string; qty: number; unit: string; done: boolean; from?: { id: number; name: string }[]; unlinked?: boolean }
 type Act = { kind: 'open' | 'render' | 'delIng' | 'delSwipe' | 'undo' | 'close' | 'addBtn' | 'addSwipe' | 'editIng' | 'drop' | 'rename' | 'swap' | 'wait' | 'fit'; which: number; via: number; ms: number };
 interface Spec {
@@ -245,6 +245,15 @@ describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () 
     const r = run('new', { ...base, layout: 'tile' });
     expect(r.snaps[0]).toContain('div.rgrid');
     expect(r.snaps[0].split('div.rtile').length - 1).toBe(2);
+  });
+  it('shows identifiers in tile and card layouts', () => {
+    const identified = { ...rec(1, 'Stew', 2), identifier: ' 51 ' };
+    const tile = run('new', { ...base, recipes: [identified], layout: 'tile' });
+    expect(tile.snaps[0]).toContain('recipe-identifier');
+    expect(tile.snaps[0]).toContain('51');
+    const card = run('new', { ...base, recipes: [identified], layout: 'card' });
+    expect(card.snaps[0]).toContain('ctitle-row');
+    expect(card.snaps[0]).toContain('recipe-identifier');
   });
   it('no recipes: shows the hint and no grid', () => {
     const r = run('new', { ...base, recipes: [], layout: 'tile' });
