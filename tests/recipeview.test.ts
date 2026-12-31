@@ -203,7 +203,8 @@ function run(impl: 'old' | 'new', sp: Spec) {
   vi.advanceTimersByTime(3000); flush(); snap('end');
   closeOpenSwipe(); flush();
   vi.useRealTimers();
-  return { log: w.log, snaps, viewIdentifier: hasIdentifier ? viewIdentifier : null };
+  const identifierParent = recipesEl.querySelector('.recipe-identifier')?.parentNode;
+  return { log: w.log, snaps, viewIdentifier: hasIdentifier ? viewIdentifier : null, identifierParent: identifierParent ? identifierParent.className : null };
 }
 
 describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () => {
@@ -253,6 +254,7 @@ describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () 
     const tile = run('new', { ...base, recipes: [identified], layout: 'tile' });
     expect(tile.snaps[0]).toContain('recipe-identifier');
     expect(tile.snaps[0]).toContain('51');
+    expect(tile.identifierParent).toBe('rin');
     const card = run('new', { ...base, recipes: [identified], layout: 'card' });
     expect(card.snaps[0]).toContain('ctitle-row');
     expect(card.snaps[0]).toContain('recipe-identifier');
