@@ -129,7 +129,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
         top.appendChild(nw); top.appendChild(sub);
         const rin = document.createElement('div'); rin.className = 'rin'; rin.appendChild(top); tile.appendChild(rin);
         const tileIdentifier = identifierBadge(r);
-        if (tileIdentifier) tile.appendChild(tileIdentifier);
+        if (tileIdentifier) rin.appendChild(tileIdentifier);
         const sw = addSwipe(tile, rin, r, tile, true);
         top.addEventListener('click', function (e) { if (sw && sw.open) { sw.close(); return; } if (e.detail > 0 && isDesk()) return; openView(r); });
         tile.addEventListener('contextmenu', function (e) { if (isDesk()) { e.preventDefault(); openView(r); } });

@@ -20,10 +20,10 @@ describe('recipe identifier placement', () => {
     expect(rule('.vhead>.recipe-identifier')).toContain('align-self:center');
   });
 
-  it('anchors tile badges to the top-right corner', () => {
-    const badge = rule('.rtile>.recipe-identifier');
+  it('keeps tile badges in the swipeable text container at the top-right corner', () => {
+    const badge = rule('.rtile .rin>.recipe-identifier');
     expect(badge).toContain('position:absolute');
-    expect(badge).toContain('top:0');
-    expect(badge).toContain('right:0');
+    expect(badge).toContain('top:-12px');
+    expect(badge).toContain('right:-14px');
   });
 });
