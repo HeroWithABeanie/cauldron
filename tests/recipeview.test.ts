@@ -257,7 +257,7 @@ describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () 
     expect(card.snaps[0]).toContain('ctitle-row');
     expect(card.snaps[0]).toContain('recipe-identifier');
   });
-  it('shows the identifier at the top of the recipe window', () => {
+  it('shows the identifier in the recipe window', () => {
     const identified = { ...rec(1, 'Stew', 2), identifier: '51' };
     const r = run('new', { ...base, recipes: [identified], actions: [act('open', 0)] });
     expect(r.viewIdentifier?.textContent).toBe('51');

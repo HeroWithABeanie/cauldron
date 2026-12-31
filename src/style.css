@@ -579,14 +579,14 @@ li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 .ctitle{display:block;font-family:'Playpen Sans','Segoe Print','Bradley Hand',cursive;font-size:1.4rem;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .recipe-identifier{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:30px;height:30px;padding:0 7px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-family:'Figtree',system-ui,sans-serif;font-size:.85rem;font-weight:700;line-height:1;white-space:nowrap}
 .recipe-identifier[hidden]{display:none}
-.rtile>.recipe-identifier{position:absolute;top:8px;right:8px;z-index:1;pointer-events:none}
+.rtile>.recipe-identifier{position:absolute;top:0;right:0;z-index:1;pointer-events:none}
 .recipe.has-identifier .chead{position:static}
 .recipe.has-identifier .ctitle-row{padding-right:38px}
 .recipe.has-identifier .radd{top:14px;bottom:auto;margin:0}
 .recipe .recipe-identifier{position:absolute;right:16px;top:50%;transform:translateY(-50%);z-index:2;pointer-events:none}
 .ctitle-row{display:flex;align-items:center;gap:8px}
 .ctitle-row .ctitle{flex:1;min-width:0}
-.vhead>.recipe-identifier{flex:none;margin-top:2px}
+.vhead>.recipe-identifier{flex:none;align-self:center}
 .vhead>div{min-width:0;flex:1}
 .hits{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1)}
 .hits.open{grid-template-rows:1fr}
