@@ -134,7 +134,9 @@ function run(impl: 'old' | 'new', sp: Spec) {
   g.window = { matchMedia: (q: string) => ({ matches: q.includes('reduce') ? sp.reduced : q.includes('hover') ? sp.desk : false }) };
   const recipesEl = new N(w, 'div', 'RECIPES'); recipesEl.canAnimate = sp.canAnimate;
   const viewList = new N(w, 'ul', 'VIEWLIST'); viewList.id = 'viewList'; viewList.canAnimate = sp.canAnimate;
-  const viewTitle = new N(w, 'h2', 'TITLE'), viewPortions = new N(w, 'p', 'PORTIONS');
+  const viewTitle = new N(w, 'h2', 'TITLE'), viewPortions = new N(w, 'p', 'PORTIONS'), viewIdentifier = new N(w, 'span', 'VIEWIDENTIFIER');
+  viewIdentifier.hidden = true;
+  const hasIdentifier = sp.recipes.some((r) => !!r.identifier);
   const dlgView: any = new N(w, 'dialog', 'DLG');
   dlgView.showModal = () => { dlgView.open = true; w.log.push('showModal'); };
   dlgView.close = () => { if (!dlgView.open) return; dlgView.open = false; w.log.push('dlg.close'); dlgView.fire('close'); };
@@ -142,7 +144,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
     createElement: (t: string) => { const n = new N(w, t); n.canAnimate = sp.canAnimate; return n; },
     createDocumentFragment: () => new N(w, '#frag', '<frag>'),
     createTextNode: (t: string) => { const n = new N(w, '#text', '<text>'); n.textContent = t; return n; },
-    getElementById: (id: string) => (id === 'viewTitle' ? viewTitle : id === 'viewPortions' ? viewPortions : null),
+    getElementById: (id: string) => (id === 'viewTitle' ? viewTitle : id === 'viewPortions' ? viewPortions : id === 'viewIdentifier' && hasIdentifier ? viewIdentifier : null),
     querySelectorAll: (sel: string) => { if (sel !== '.rtile .rname') throw new Error('fake page: ' + sel); return recipesEl.descendants().filter((d) => d.classes.has('rname') && d.closest('.rtile')); },
   };
   const recipes: any[] = JSON.parse(JSON.stringify(sp.recipes)), items: any[] = JSON.parse(JSON.stringify(sp.items));
@@ -201,7 +203,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
   vi.advanceTimersByTime(3000); flush(); snap('end');
   closeOpenSwipe(); flush();
   vi.useRealTimers();
-  return { log: w.log, snaps };
+  return { log: w.log, snaps, viewIdentifier: hasIdentifier ? viewIdentifier : null };
 }
 
 describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () => {
@@ -254,6 +256,12 @@ describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () 
     const card = run('new', { ...base, recipes: [identified], layout: 'card' });
     expect(card.snaps[0]).toContain('ctitle-row');
     expect(card.snaps[0]).toContain('recipe-identifier');
+  });
+  it('shows the identifier at the top of the recipe window', () => {
+    const identified = { ...rec(1, 'Stew', 2), identifier: '51' };
+    const r = run('new', { ...base, recipes: [identified], actions: [act('open', 0)] });
+    expect(r.viewIdentifier?.textContent).toBe('51');
+    expect(r.viewIdentifier?.hidden).toBe(false);
   });
   it('no recipes: shows the hint and no grid', () => {
     const r = run('new', { ...base, recipes: [], layout: 'tile' });

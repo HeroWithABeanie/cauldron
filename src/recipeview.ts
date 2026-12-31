@@ -119,8 +119,6 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
         const identifierText = (r.identifier || '').trim();
         const identifierLabel = identifierText ? ', identifier ' + identifierText : '';
         top.setAttribute('aria-label', r.name + identifierLabel + ', ' + ((rsort === 'iu' || rsort === 'id') ? ingText(r) + ', ' + portionsText(r.portions) : portionsText(r.portions) + ', ' + ingText(r)));
-        const tileIdentifier = identifierBadge(r);
-        if (tileIdentifier) top.appendChild(tileIdentifier);
         const nw = document.createElement('span'); nw.className = 'rnw';
         const nm = document.createElement('span'); nm.className = 'rname';
         setTileName(nm, r.name);
@@ -130,6 +128,8 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
         const sub = document.createElement('span'); sub.className = 'rsub'; const ingFirst = (rsort === 'iu' || rsort === 'id'); sub.appendChild(ingFirst ? ti : tp); sub.appendChild(ingFirst ? tp : ti);
         top.appendChild(nw); top.appendChild(sub);
         const rin = document.createElement('div'); rin.className = 'rin'; rin.appendChild(top); tile.appendChild(rin);
+        const tileIdentifier = identifierBadge(r);
+        if (tileIdentifier) tile.appendChild(tileIdentifier);
         const sw = addSwipe(tile, rin, r, tile, true);
         top.addEventListener('click', function (e) { if (sw && sw.open) { sw.close(); return; } if (e.detail > 0 && isDesk()) return; openView(r); });
         tile.addEventListener('contextmenu', function (e) { if (isDesk()) { e.preventDefault(); openView(r); } });
@@ -144,6 +144,7 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       const pt = document.createElement('span'); pt.className = 'portions'; pt.textContent = infoLine(r, rsort);
       const cardIdentifier = identifierBadge(r);
       if (cardIdentifier) {
+        card.classList.add('has-identifier');
         const titleRow = document.createElement('span'); titleRow.className = 'ctitle-row';
         titleRow.appendChild(t); titleRow.appendChild(cardIdentifier); open.appendChild(titleRow);
       } else open.appendChild(t);
@@ -185,6 +186,12 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
     const r = viewTarget; if (!r) return;
     (document.getElementById('viewTitle') as HTMLElement).textContent = r.name;
     (document.getElementById('viewPortions') as HTMLElement).textContent = infoLine(r, ctx.state.rsort);
+    const viewIdentifier = document.getElementById('viewIdentifier');
+    if (viewIdentifier) {
+      const identifier = (r.identifier || '').trim();
+      viewIdentifier.textContent = identifier;
+      viewIdentifier.hidden = !identifier;
+    }
     const st = viewList.scrollTop;
     viewList.innerHTML = '';
     if (!r.items.length) {
