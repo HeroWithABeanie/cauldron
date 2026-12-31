@@ -16,7 +16,7 @@ afterEach(() => { delete g.document; delete g.window; delete g.getComputedStyle;
 
 const IDS = ['dlg', 'ingRecipeName', 'ingQty', 'ingUnit', 'ingName', 'ingCat', 'ingBrand', 'ingPortionsInfo', 'dlgClose', 'ingForm', 'suggestR',
   'dlgShop', 'shopPortions', 'shopRecipe', 'shopPortionsInfo', 'shopPreview', 'shopWarn', 'shopWarnText', 'shopSubmit', 'dlgShopClose', 'shopForm',
-  'dlgChange', 'changeName', 'changePortions', 'dlgChangeClose', 'changeForm',
+  'dlgChange', 'changeName', 'changeIdentifier', 'changePortions', 'dlgChangeClose', 'changeForm',
   'dlgAddList', 'addListNo', 'addListFill', 'addListLbl', 'addListName', 'addListPortions', 'addListYes'];
 const NAMES = ['milk', 'eggs', 'flour', 'tea', 'rice'], UNITS = ['pcs', 'g', 'kg', 'ml', 'l', 'tbsp', 'tsp'], CATS = ['Dairy', 'Bakery', 'Spices'];
 
@@ -167,7 +167,7 @@ function mini(itemsIn: any[], recipesIn: any[]) {
   let n = 0; Date.now = () => 1700000000000 + (++n);
   let saves = 0, renders = 0;
   const api = createRecipeDialogs({
-    items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg,
+    items, unitHTML: 'U', COOK_HTML: 'C', viewList: els.dlg, changeIdentifierEl: els.changeIdentifier,
     save: () => { saves++; }, saveR: () => { }, render: () => { renders++; }, renderRecipes: () => { }, recordHistory: (e: any) => { hist.push(e); }, dismissSearch: () => { },
     openDiscard: (then: () => void) => { discard = then; }, ensureOpt: () => { },
     linkedToRecipe: (r: any) => items.some((x: any) => (x.from || []).some((f: any) => f.id === r.id)),
@@ -296,6 +296,16 @@ describe('the recipe windows, behaviour', () => {
     const m = mini([], [rcp()]);
     m.api.openIngredient(m.recipes[0]); m.els.ingName.value = 'abc'; m.els.ingQty.value = '3'; m.els.ingBrand.value = 'x'; m.els.dlg.close();
     expect([m.els.ingName.value, m.els.ingQty.value, m.els.ingBrand.value, m.els.ingUnit.value]).toEqual(['', '', '', 'pcs']);
+  });
+  it('edits and undoes a recipe identifier', () => {
+    const m = mini([], [rcp({ identifier: '51' })]);
+    m.api.openChange(m.recipes[0]);
+    expect(m.els.changeIdentifier.value).toBe('51');
+    m.els.changeIdentifier.value = ' 1 ';
+    m.els.changeForm.fire('submit');
+    expect(m.recipes[0].identifier).toBe('1');
+    m.undo();
+    expect(m.recipes[0].identifier).toBe('51');
   });
   it('renaming a recipe renames it on the list items too, and undo puts both back', () => {
     const it: any = { id: 'a', text: 'flour', qty: 1, unit: 'g', done: false, from: [{ id: 1, name: 'Pasta' }, { id: 2, name: 'Cake' }] }, m = mini([it], [rcp()]);

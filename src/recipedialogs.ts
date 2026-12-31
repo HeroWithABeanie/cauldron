@@ -33,6 +33,7 @@ export interface RecipeDialogsCtx {
   /** The unit list of the Add item window, and the cooking units that follow it. */
   readonly unitHTML: string;
   readonly COOK_HTML: string;
+  readonly changeIdentifierEl?: HTMLInputElement;
 }
 
 export interface RecipeDialogs {
@@ -222,11 +223,13 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
   // ---- Change recipe name / portions ----
   const dlgChange = el('dlgChange') as Dlg,
     changeName = el('changeName') as HTMLInputElement,
-    changePortions = el('changePortions') as HTMLSelectElement;
+    changePortions = el('changePortions') as HTMLSelectElement,
+    changeIdentifier = ctx.changeIdentifierEl;
   let changeTarget: Recipe | null = null;
   function openChange(r: Recipe): void {
     changeTarget = r;
     changeName.value = r.name;
+    if (changeIdentifier) changeIdentifier.value = r.identifier || '';
     ctx.ensureOpt(changePortions, r.portions || 4);
     changePortions.value = String(r.portions || 4);
     dlgChange.showModal();
@@ -236,7 +239,7 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
   // Closing the window without saving asks first when the name or the portions were changed (same as the Edit item window).
   function changeDirty(): boolean {
     const r = changeTarget;
-    return !!r && (changeName.value.trim() !== r.name || parseInt(changePortions.value, 10) !== (r.portions || 4));
+    return !!r && (changeName.value.trim() !== r.name || parseInt(changePortions.value, 10) !== (r.portions || 4) || (!!changeIdentifier && changeIdentifier.value.trim() !== (r.identifier || '')));
   }
   function requestCloseChange(): void {
     if (dlgChange._closing) return;
@@ -249,16 +252,21 @@ export function createRecipeDialogs(ctx: RecipeDialogsCtx): RecipeDialogs {
     ev.preventDefault();
     const r = changeTarget, t = changeName.value.trim(), p = parseInt(changePortions.value, 10);
     if (!r || !t || !(p > 0)) return;
-    if (t === r.name && p === r.portions) { dlgChange.close(); return; }
+    const identifier = changeIdentifier ? changeIdentifier.value.trim() : (r.identifier || '');
+    if (t === r.name && p === r.portions && identifier === (r.identifier || '')) { dlgChange.close(); return; }
     ctx.dismissSearch();
-    const prev = { name: r.name, portions: r.portions };
+    const prev = { name: r.name, portions: r.portions, identifier: r.identifier };
     const rec: Recipe = r;   // (a copy that is known not to be null inside the function below)
     function rename(n: string): void { items.forEach(function (it) { (it.from || []).forEach(function (f) { if (f.id === rec.id) f.name = n; }); }); }
-    r.name = t; r.portions = p; rename(t);
+    r.name = t; r.portions = p;
+    if (identifier) r.identifier = identifier; else delete r.identifier;
+    rename(t);
     ctx.saveR(); ctx.save(); ctx.renderRecipes(); ctx.render();
     dlgChange.close();
     ctx.showToast('Recipe updated.', function () {
-      r.name = prev.name; r.portions = prev.portions; rename(prev.name);
+      r.name = prev.name; r.portions = prev.portions;
+      if (prev.identifier === undefined) delete r.identifier; else r.identifier = prev.identifier;
+      rename(prev.name);
       ctx.saveR(); ctx.save(); ctx.renderRecipes(); ctx.render();
     });
   });

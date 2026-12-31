@@ -128,6 +128,20 @@ describe('the Add recipe window (new createRecipeForm vs the old code from app.j
     const c = sess([{ k: 'open' }, { k: 'closeBtn' }]);
     expect(c.log.filter((l) => l === 'dlgRecipe.close').length).toBe(1);
   });
+  it('saves a trimmed identifier and omits it when blank', () => {
+    const log: string[] = [], els = new Map<string, El>();
+    g.document = { getElementById: (id: string) => { if (!els.has(id)) els.set(id, new El(log, id)); return els.get(id)!; } };
+    const el = (id: string) => { if (!els.has(id)) els.set(id, new El(log, id)); return els.get(id)!; };
+    const identifier = new El(log, 'recipeIdentifier'), recipes: any[] = [];
+    createRecipeForm({ recipes, saveR() { }, withAnim(_kind, fn) { fn(); }, renderRecipes() { }, identifierEl: identifier as any });
+    el('recipeName').value = ' Soup '; el('recipePortions').value = '4'; identifier.value = ' 51 ';
+    el('recipeForm').fire('submit');
+    expect(recipes[0]).toMatchObject({ name: 'Soup', portions: 4, identifier: '51' });
+    expect(identifier.value).toBe('');
+    el('recipeName').value = 'Pasta'; el('recipePortions').value = '2'; identifier.value = ' ';
+    el('recipeForm').fire('submit');
+    expect('identifier' in recipes[0]).toBe(false);
+  });
   it('open() shows the window, makes it focusable and focuses it without scrolling', () => {
     const log: string[] = []; const els = new Map<string, El>();
     g.document = { getElementById: (id: string) => { if (!els.has(id)) els.set(id, new El(log, id)); return els.get(id)!; } };
