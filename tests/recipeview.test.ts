@@ -270,8 +270,12 @@ describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () 
     const r = run('new', { ...base, recipes: [labelled], actions: [act('open', 0)] });
     expect(r.viewLabels?.hidden).toBe(false);
     expect(r.viewLabels?.children.length).toBe(1);
-    expect(r.viewLabels?.children[0].textContent).toBe('MEXICAN');
-    expect(r.viewLabels?.children[0].style.backgroundColor).toBe('#F5C518');
+    const pill = r.viewLabels?.children[0];
+    expect(pill?.style.backgroundColor).toBe('#F5C518');
+    expect(pill?.children.length).toBe(2);
+    expect(pill?.children[0].className).toBe('cuisine-label-icon');
+    expect(pill?.children[0].children[0].tag).toBe('svg');
+    expect(pill?.children[1].textContent).toBe('MEXICAN');
     const tile = run('new', { ...base, recipes: [labelled], layout: 'tile' });
     expect(tile.snaps[0]).not.toContain('cuisine-label');
     const card = run('new', { ...base, recipes: [labelled], layout: 'card' });

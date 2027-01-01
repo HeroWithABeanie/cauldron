@@ -200,9 +200,15 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       labels.forEach(function (label) {
         const pill = document.createElement('span');
         pill.className = 'cuisine-label';
-        pill.textContent = label.name.toUpperCase();
         pill.style.backgroundColor = label.color;
         pill.style.color = label.ink;
+        const icon = document.createElement('span');
+        icon.className = 'cuisine-label-icon';
+        icon.innerHTML = label.icon;
+        const text = document.createElement('span');
+        text.textContent = label.name.toUpperCase();
+        pill.appendChild(icon);
+        pill.appendChild(text);
         viewLabels.appendChild(pill);
       });
       viewLabels.hidden = labels.length === 0;
