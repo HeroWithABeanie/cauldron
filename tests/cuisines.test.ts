@@ -8,6 +8,14 @@ describe('cuisine labels', () => {
     ]);
   });
 
+  it('gives every cuisine an icon that inherits the label text color', () => {
+    CUISINE_LABELS.forEach((label) => {
+      expect(label.icon).toContain('<svg viewBox="0 0 48 48"');
+      expect(label.icon).toContain('stroke="currentColor"');
+      expect(label.icon).toContain('<path ');
+    });
+  });
+
   it('keeps one selection and supports None', () => {
     const select = { value: 'Mexican' } as HTMLSelectElement;
     expect(selectedCuisineLabels(select)).toEqual(['Mexican']);
