@@ -142,6 +142,20 @@ describe('the Add recipe window (new createRecipeForm vs the old code from app.j
     el('recipeForm').fire('submit');
     expect('identifier' in recipes[0]).toBe(false);
   });
+  it('saves one cuisine label, clears it after adding, and omits None', () => {
+    const log: string[] = [], els = new Map<string, El>();
+    g.document = { getElementById: (id: string) => { if (!els.has(id)) els.set(id, new El(log, id)); return els.get(id)!; } };
+    const el = (id: string) => { if (!els.has(id)) els.set(id, new El(log, id)); return els.get(id)!; };
+    const labels = new El(log, 'recipeLabels'), recipes: any[] = [];
+    createRecipeForm({ recipes, saveR() { }, withAnim(_kind, fn) { fn(); }, renderRecipes() { }, labelsEl: labels as any });
+    el('recipeName').value = 'Tacos'; el('recipePortions').value = '4'; labels.value = 'Mexican';
+    el('recipeForm').fire('submit');
+    expect(recipes[0].labels).toEqual(['Mexican']);
+    expect(labels.value).toBe('');
+    el('recipeName').value = 'Pasta'; el('recipePortions').value = '2'; labels.value = '';
+    el('recipeForm').fire('submit');
+    expect('labels' in recipes[0]).toBe(false);
+  });
   it('open() shows the window, makes it focusable and focuses it without scrolling', () => {
     const log: string[] = []; const els = new Map<string, El>();
     g.document = { getElementById: (id: string) => { if (!els.has(id)) els.set(id, new El(log, id)); return els.get(id)!; } };

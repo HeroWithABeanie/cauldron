@@ -1,6 +1,7 @@
 // The Add recipe window: the form that puts a new recipe at the top of the Recipes tab, and the window's close behaviour (Close button, tap on
 // the backdrop, and clearing the fields whenever it closes). The code is the code that used to be in app.js (step 1c-8c); only the typing is new.
 import type { Recipe } from './types';
+import { clearCuisineLabels, selectedCuisineLabels } from './cuisines';
 
 /** What it needs from the app. */
 export interface RecipeFormCtx {
@@ -10,6 +11,7 @@ export interface RecipeFormCtx {
   withAnim(kind: string, fn: () => void, lock?: boolean): void;
   renderRecipes(): void;
   readonly identifierEl?: HTMLInputElement;
+  readonly labelsEl?: HTMLSelectElement;
 }
 
 export interface RecipeForm {
@@ -26,11 +28,14 @@ export function createRecipeForm(ctx: RecipeFormCtx): RecipeForm {
     const pEl = document.getElementById('recipePortions') as HTMLSelectElement, portions = parseInt(pEl.value, 10);
     if (!(portions > 0)) return;
     const identifier = ctx.identifierEl ? ctx.identifierEl.value.trim() : '';
+    const labels = selectedCuisineLabels(ctx.labelsEl);
     const recipe: Recipe = { id: Date.now(), name: t, portions: portions, items: [] };
     if (identifier) recipe.identifier = identifier;
+    if (labels.length) recipe.labels = labels;
     recipes.unshift(recipe);
     inp.value = ''; pEl.value = '';
     if (ctx.identifierEl) ctx.identifierEl.value = '';
+    clearCuisineLabels(ctx.labelsEl);
     ctx.saveR();
     (document.getElementById('dlgRecipe') as HTMLDialogElement).close();
     setTimeout(function () { ctx.withAnim('recipes', ctx.renderRecipes); }, 340);
@@ -42,6 +47,7 @@ export function createRecipeForm(ctx: RecipeFormCtx): RecipeForm {
   dlgRecipe.addEventListener('close', function () {
     (document.getElementById('recipeName') as HTMLInputElement).value = ''; (document.getElementById('recipePortions') as HTMLSelectElement).value = '';
     if (ctx.identifierEl) ctx.identifierEl.value = '';
+    clearCuisineLabels(ctx.labelsEl);
   });
   return {
     open(): void {

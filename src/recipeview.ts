@@ -12,6 +12,7 @@ import { ingText, portionsText, infoLine } from './viewtext';
 import type { Item, Recipe, RecipeItem } from './types';
 import { storageSet } from './storage';
 import type { AppState } from './state';
+import { recipeCuisineLabels } from './cuisines';
 
 /**
  * What the recipe view needs from the app. The DOM elements are handed in once; the state comes through getters (so it is
@@ -191,6 +192,20 @@ export function createRecipeView(ctx: RecipeViewCtx): RecipeView {
       const identifier = (r.identifier || '').trim();
       viewIdentifier.textContent = identifier;
       viewIdentifier.hidden = !identifier;
+    }
+    const viewLabels = document.getElementById('viewLabels');
+    if (viewLabels) {
+      const labels = recipeCuisineLabels(r.labels);
+      viewLabels.innerHTML = '';
+      labels.forEach(function (label) {
+        const pill = document.createElement('span');
+        pill.className = 'cuisine-label';
+        pill.textContent = label.name.toUpperCase();
+        pill.style.backgroundColor = label.color;
+        pill.style.color = label.ink;
+        viewLabels.appendChild(pill);
+      });
+      viewLabels.hidden = labels.length === 0;
     }
     const st = viewList.scrollTop;
     viewList.innerHTML = '';
