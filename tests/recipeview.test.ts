@@ -99,7 +99,7 @@ const NAMES = ['Stew', 'Pancakes', 'Caf\u00e9 au lait cake', 'Tomato soup', '\u0
 const WORDS = ['Milk', 'Oat milk', 'Whole wheat flour', 'Eggs', 'Tomato', 'Ground beef', 'Brown sugar', 'Butter'];
 const RSORTS = ['az', 'za', 'pu', 'pd', 'iu', 'id'];
 interface IngSpec { text: string; brand?: string; qty: number; unit: string; cat?: string }
-interface RecSpec { id: number; name: string; portions: number; items: IngSpec[]; identifier?: string }
+interface RecSpec { id: number; name: string; portions: number; items: IngSpec[]; identifier?: string; labels?: string[] }
 interface ShopSpec { id: string; text: string; brand?: string; qty: number; unit: string; done: boolean; from?: { id: number; name: string }[]; unlinked?: boolean }
 type Act = { kind: 'open' | 'render' | 'delIng' | 'delSwipe' | 'undo' | 'close' | 'addBtn' | 'addSwipe' | 'editIng' | 'drop' | 'rename' | 'swap' | 'wait' | 'fit'; which: number; via: number; ms: number };
 interface Spec {
@@ -134,9 +134,9 @@ function run(impl: 'old' | 'new', sp: Spec) {
   g.window = { matchMedia: (q: string) => ({ matches: q.includes('reduce') ? sp.reduced : q.includes('hover') ? sp.desk : false }) };
   const recipesEl = new N(w, 'div', 'RECIPES'); recipesEl.canAnimate = sp.canAnimate;
   const viewList = new N(w, 'ul', 'VIEWLIST'); viewList.id = 'viewList'; viewList.canAnimate = sp.canAnimate;
-  const viewTitle = new N(w, 'h2', 'TITLE'), viewPortions = new N(w, 'p', 'PORTIONS'), viewIdentifier = new N(w, 'span', 'VIEWIDENTIFIER');
-  viewIdentifier.hidden = true;
-  const hasIdentifier = sp.recipes.some((r) => !!r.identifier);
+  const viewTitle = new N(w, 'h2', 'TITLE'), viewPortions = new N(w, 'p', 'PORTIONS'), viewIdentifier = new N(w, 'span', 'VIEWIDENTIFIER'), viewLabels = new N(w, 'div', 'VIEWLABELS');
+  viewIdentifier.hidden = true; viewLabels.hidden = true;
+  const hasIdentifier = sp.recipes.some((r) => !!r.identifier), hasLabels = sp.recipes.some((r) => !!r.labels);
   const dlgView: any = new N(w, 'dialog', 'DLG');
   dlgView.showModal = () => { dlgView.open = true; w.log.push('showModal'); };
   dlgView.close = () => { if (!dlgView.open) return; dlgView.open = false; w.log.push('dlg.close'); dlgView.fire('close'); };
@@ -144,7 +144,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
     createElement: (t: string) => { const n = new N(w, t); n.canAnimate = sp.canAnimate; return n; },
     createDocumentFragment: () => new N(w, '#frag', '<frag>'),
     createTextNode: (t: string) => { const n = new N(w, '#text', '<text>'); n.textContent = t; return n; },
-    getElementById: (id: string) => (id === 'viewTitle' ? viewTitle : id === 'viewPortions' ? viewPortions : id === 'viewIdentifier' && hasIdentifier ? viewIdentifier : null),
+    getElementById: (id: string) => (id === 'viewTitle' ? viewTitle : id === 'viewPortions' ? viewPortions : id === 'viewIdentifier' && hasIdentifier ? viewIdentifier : id === 'viewLabels' && hasLabels ? viewLabels : null),
     querySelectorAll: (sel: string) => { if (sel !== '.rtile .rname') throw new Error('fake page: ' + sel); return recipesEl.descendants().filter((d) => d.classes.has('rname') && d.closest('.rtile')); },
   };
   const recipes: any[] = JSON.parse(JSON.stringify(sp.recipes)), items: any[] = JSON.parse(JSON.stringify(sp.items));
@@ -204,7 +204,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
   closeOpenSwipe(); flush();
   vi.useRealTimers();
   const identifierParent = recipesEl.querySelector('.recipe-identifier')?.parentNode;
-  return { log: w.log, snaps, viewIdentifier: hasIdentifier ? viewIdentifier : null, identifierParent: identifierParent ? identifierParent.className : null };
+  return { log: w.log, snaps, viewIdentifier: hasIdentifier ? viewIdentifier : null, viewLabels: hasLabels ? viewLabels : null, identifierParent: identifierParent ? identifierParent.className : null };
 }
 
 describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () => {
@@ -264,6 +264,21 @@ describe('the Recipes view (new recipeview.ts vs the old code from app.js)', () 
     const r = run('new', { ...base, recipes: [identified], actions: [act('open', 0)] });
     expect(r.viewIdentifier?.textContent).toBe('51');
     expect(r.viewIdentifier?.hidden).toBe(false);
+  });
+  it('shows one uppercase cuisine pill in the recipe window and none on tiles or rows', () => {
+    const labelled = { ...rec(1, 'Stew', 2), labels: ['Mexican'] };
+    const r = run('new', { ...base, recipes: [labelled], actions: [act('open', 0)] });
+    expect(r.viewLabels?.hidden).toBe(false);
+    expect(r.viewLabels?.children.length).toBe(1);
+    expect(r.viewLabels?.children[0].textContent).toBe('MEXICAN');
+    expect(r.viewLabels?.children[0].style.backgroundColor).toBe('#F5C518');
+    const tile = run('new', { ...base, recipes: [labelled], layout: 'tile' });
+    expect(tile.snaps[0]).not.toContain('cuisine-label');
+    const card = run('new', { ...base, recipes: [labelled], layout: 'card' });
+    expect(card.snaps[0]).not.toContain('cuisine-label');
+    const plain = run('new', { ...base, recipes: [{ ...rec(1, 'Stew', 2), labels: [] }], actions: [act('open', 0)] });
+    expect(plain.viewLabels?.hidden).toBe(true);
+    expect(plain.viewLabels?.children.length).toBe(0);
   });
   it('no recipes: shows the hint and no grid', () => {
     const r = run('new', { ...base, recipes: [], layout: 'tile' });

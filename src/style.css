@@ -588,6 +588,9 @@ li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 .ctitle-row .ctitle{flex:1;min-width:0}
 .vhead>.recipe-identifier{flex:none;align-self:center}
 .vhead>div{min-width:0;flex:1}
+.view-labels{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.view-labels[hidden]{display:none}
+.cuisine-label{display:inline-flex;align-items:center;margin:0;padding:2px 8px;border-radius:999px;font-family:'Figtree',system-ui,sans-serif;font-size:.95rem;line-height:1.4;letter-spacing:normal;white-space:nowrap;text-transform:uppercase}
 .hits{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1)}
 .hits.open{grid-template-rows:1fr}
 .hits>span{display:block;overflow:hidden;min-height:0}
