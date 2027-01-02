@@ -71,6 +71,16 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
     expect(mexican.style['--ci']).toBe('#1F2A22');
   });
 
+  it('provides brighter dark-mode colors without changing the selected colors', () => {
+    const { pills } = setup();
+    const colored = pills().slice(1, 5);
+    expect(colored.map((p) => p.style['--c-dark'])).toEqual(['#FF5252', '#64B5F6', '#66BB6A', '#C77DFF']);
+    expect(colored.map((p) => p.style['--c'])).toEqual(['#C62828', '#1F66A8', '#2F7A45', '#6B3FA0']);
+    expect(pills()[0].style['--c-dark']).toBeUndefined();
+    expect(pills()[5].style['--c-dark']).toBe('#AAB4AC');
+    expect(pills()[5].style['--c']).toBe('#79827B');
+  });
+
   it('Confirm applies the selection, closes the window, animates and shows the badge', () => {
     const { els, state, calls, pills } = setup();
     els.filterBtn.fire('click');

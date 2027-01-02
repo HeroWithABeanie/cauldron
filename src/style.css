@@ -606,6 +606,8 @@ li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 .filterpill[aria-pressed="true"]{background:var(--c);color:var(--ci)}
 @media (prefers-color-scheme: light){:root:not([data-theme="dark"]) .filterpill:not([aria-pressed="true"]){border-color:var(--c-light,var(--c));color:var(--c-light,var(--c))}}
 :root[data-theme="light"] .filterpill:not([aria-pressed="true"]){border-color:var(--c-light,var(--c));color:var(--c-light,var(--c))}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .filterpill:not([aria-pressed="true"]){border-color:var(--c-dark,var(--c));color:var(--c-dark,var(--c))}}
+:root[data-theme="dark"] .filterpill:not([aria-pressed="true"]){border-color:var(--c-dark,var(--c));color:var(--c-dark,var(--c))}
 @media (prefers-reduced-motion:reduce){.filterpill{transition:none}}
 .hits{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1)}
 .hits.open{grid-template-rows:1fr}
