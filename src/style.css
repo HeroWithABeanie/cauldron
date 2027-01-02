@@ -600,6 +600,7 @@ li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 .cuisine-label{display:inline-flex;align-items:center;gap:5px;margin:0;padding:2px 8px;border-radius:999px;font-family:'Figtree',system-ui,sans-serif;font-size:.95rem;font-weight:700;line-height:1.4;letter-spacing:normal;white-space:nowrap;text-transform:uppercase}
 .cuisine-label-icon{display:inline-flex;flex:none;width:1.15em;height:1.15em}
 .cuisine-label-icon svg{display:block;width:100%;height:100%}
+.filtersubhead{font-size:.85rem;font-weight:600;color:var(--muted);margin:0 0 10px}
 .filteroptions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
 .filterpill{cursor:pointer;padding:5px 12px;background:transparent;border:1.5px solid var(--c);color:var(--c);transition:background-color .2s ease,color .2s ease,border-color .2s ease}
 .filterpill[aria-pressed="true"]{background:var(--c);color:var(--ci)}
