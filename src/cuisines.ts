@@ -21,7 +21,7 @@ export const CUISINE_LABELS: CuisineLabel[] = [
 
 /** The filter window's extra option: recipes that have no cuisine label at all. */
 export const CUISINE_NONE = '(none)';
-export const CUISINE_NONE_LABEL: CuisineLabel = { name: CUISINE_NONE, color: '#79827B', ink: '#FFFFFF', icon: cuisineIcon('<circle cx="24" cy="24" r="16"/><path d="M12.8 35.2 35.2 12.8"/>') };
+export const CUISINE_NONE_LABEL: CuisineLabel = { name: CUISINE_NONE, color: '#79827B', darkColor: '#AAB4AC', ink: '#FFFFFF', icon: cuisineIcon('<circle cx="24" cy="24" r="16"/><path d="M12.8 35.2 35.2 12.8"/>') };
 
 /** Whether a recipe passes a cuisine filter: no selection lets everything through; otherwise a matching label, or the
  *  '(none)' option for a recipe without any label, keeps it visible. Selections within the attribute combine as OR. */

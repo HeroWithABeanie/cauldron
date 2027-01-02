@@ -77,6 +77,8 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
     expect(colored.map((p) => p.style['--c-dark'])).toEqual(['#FF5252', '#64B5F6', '#66BB6A', '#C77DFF']);
     expect(colored.map((p) => p.style['--c'])).toEqual(['#C62828', '#1F66A8', '#2F7A45', '#6B3FA0']);
     expect(pills()[0].style['--c-dark']).toBeUndefined();
+    expect(pills()[5].style['--c-dark']).toBe('#AAB4AC');
+    expect(pills()[5].style['--c']).toBe('#79827B');
   });
 
   it('Confirm applies the selection, closes the window, animates and shows the badge', () => {
