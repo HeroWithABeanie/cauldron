@@ -53,6 +53,24 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
     expect(els.filterClear.disabled).toBe(false);
   });
 
+  it('focuses the window itself instead of a cuisine pill', () => {
+    const { els, log } = setup();
+    els.filterBtn.fire('click');
+    expect(log.slice(-3)).toEqual([
+      'dlgFilter.showModal',
+      'dlgFilter.attr tabindex=-1',
+      'dlgFilter.focus {"preventScroll":true}',
+    ]);
+  });
+
+  it('keeps the original Mexican colors and provides a darker light-mode color', () => {
+    const { pills } = setup();
+    const mexican = pills()[0];
+    expect(mexican.style['--c']).toBe('#F5C518');
+    expect(mexican.style['--c-light']).toBe('#8A6500');
+    expect(mexican.style['--ci']).toBe('#1F2A22');
+  });
+
   it('Confirm applies the selection, closes the window, animates and shows the badge', () => {
     const { els, state, calls, pills } = setup();
     els.filterBtn.fire('click');
