@@ -132,3 +132,30 @@ describe('the hamburger menu with its nested search', () => {
     expect(bar).not.toContain('position:absolute');
   });
 });
+
+describe('the filter context window', () => {
+  it('anchors a title-less menu below the filter button on the left', () => {
+    expect(html).toContain('class="menuwrap filterwrap"');
+    expect(html).toContain('id="filterMenu"');
+    expect(html).not.toContain('id="dlgFilter"');
+    expect(html).not.toContain('Filter by...');
+    const menu = rule('#filterMenu');
+    expect(menu).toContain('top:calc(100% + 10px)');
+    expect(menu).toContain('left:0');
+    expect(menu).toContain('right:auto');
+    expect(menu).toContain('transform-origin:top left');
+    expect(rule('#filterBtn[aria-expanded="true"] + #filterMenu')).toContain('visibility:visible');
+  });
+
+  it('turns the filter button into a circular close button with sliding content', () => {
+    const open = rule('#filterBtn[aria-expanded="true"]');
+    expect(open).toContain('max-width:36px');
+    expect(open).toContain('border-radius:50%');
+    expect(open).toContain('background:var(--accent)');
+    expect(css).toContain('translateX(-150%)');
+    expect(rule('#filterBtn[aria-expanded="true"] .filterclose')).toContain('translate(-50%,-50%) rotate(0)');
+    expect(css).toContain('transform:translate(150%,-50%) rotate(90deg)');
+    expect(rule('#filterMenu .filteractions>button')).toContain('padding:8px 10px');
+    expect(rule('#filterMenu .filteractions>button')).toContain('border-radius:999px');
+  });
+});

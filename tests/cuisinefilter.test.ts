@@ -8,26 +8,43 @@ afterEach(() => { delete g.document; });
 function setup(cuisineFilter: string[] = []) {
   const log: string[] = [];
   const els: Record<string, El> = {};
-  ['filterBtn', 'filterBadge', 'dlgFilter', 'dlgFilterClose', 'filterOptions', 'filterConfirm', 'filterClear'].forEach((id) => { els[id] = new El(log, id); });
+  ['filterBtn', 'filterBadge', 'filterMenu', 'filterOptions', 'filterConfirm', 'filterClear'].forEach((id) => { els[id] = new El(log, id); });
+  const listeners: Record<string, ((e: any) => void)[]> = {};
   let n = 0;
   g.document = {
     getElementById: (id: string) => els[id] || null,
     createElement: (t: string) => new El(log, '<' + t + '>' + (++n)),
+    addEventListener: (t: string, f: (e: any) => void) => { (listeners[t] = listeners[t] || []).push(f); },
   };
+  (els.filterBtn as any).closest = () => els.filterBtn;
+  (els.filterMenu as any).closest = () => els.filterMenu;
+  const outside = new El(log, 'outside');
+  (outside as any).closest = () => null;
   const state = { cuisineFilter: cuisineFilter.slice() };
   const calls: boolean[] = [];
-  createCuisineFilter({ state, applyRecipeFilter: (a: boolean) => { calls.push(a); } });
+  const api = createCuisineFilter({ state, applyRecipeFilter: (a: boolean) => { calls.push(a); } });
   const pills = () => els.filterOptions.children;
   const pressed = (p: El) => p.getAttribute('aria-pressed') === 'true';
-  return { log, els, state, calls, pills, pressed };
+  const doc = (target: El, type = 'click', key?: string) => {
+    const ev = {
+      target, key, prevented: false, stopped: false,
+      preventDefault() { this.prevented = true; }, stopPropagation() { this.stopped = true; },
+    };
+    (listeners[type] || []).forEach((f) => f(ev));
+    return ev;
+  };
+  return { log, els, state, calls, pills, pressed, outside, doc, api };
 }
 
-describe('createCuisineFilter (the Filter pill and its window)', () => {
+describe('createCuisineFilter (the Filter pill and its context window)', () => {
   it('starts with Confirm and Clear filters inactive and no badge', () => {
     const { els } = setup();
     expect(els.filterConfirm.disabled).toBe(true);
     expect(els.filterClear.disabled).toBe(true);
     expect(els.filterBadge.hidden).toBe(true);
+    expect(els.filterBtn.attrs['aria-expanded']).toBe('false');
+    expect(els.filterMenu.attrs['aria-hidden']).toBe('true');
+    expect((els.filterMenu as any).inert).toBe(true);
   });
 
   it('offers one toggle pill per cuisine label, plus (none)', () => {
@@ -44,23 +61,51 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
     expect(pressed(pills()[0])).toBe(false);
   });
 
-  it('opens the window with the applied filter pressed', () => {
+  it('opens the context window with the applied filter pressed', () => {
     const { els, pills, pressed } = setup(['Greek']);
     els.filterBtn.fire('click');
-    expect(els.dlgFilter.open).toBe(true);
+    expect(els.filterBtn.attrs['aria-expanded']).toBe('true');
+    expect(els.filterMenu.attrs['aria-hidden']).toBe('false');
+    expect((els.filterMenu as any).inert).toBe(false);
     expect(pills().filter(pressed).map((p) => p.value)).toEqual(['Greek']);
     expect(els.filterConfirm.disabled).toBe(false);
     expect(els.filterClear.disabled).toBe(false);
   });
 
-  it('focuses the window itself instead of a cuisine pill', () => {
+  it('focuses the context window itself instead of a cuisine pill', () => {
     const { els, log } = setup();
     els.filterBtn.fire('click');
-    expect(log.slice(-3)).toEqual([
-      'dlgFilter.showModal',
-      'dlgFilter.attr tabindex=-1',
-      'dlgFilter.focus {"preventScroll":true}',
+    expect(log.slice(-2)).toEqual([
+      'filterMenu.attr tabindex=-1',
+      'filterMenu.focus {"preventScroll":true}',
     ]);
+  });
+
+  it('toggles the window closed from the same button and restores its focus', () => {
+    const { els, log } = setup();
+    els.filterBtn.fire('click');
+    els.filterBtn.fire('click');
+    expect(els.filterBtn.attrs['aria-expanded']).toBe('false');
+    expect(els.filterMenu.attrs['aria-hidden']).toBe('true');
+    expect((els.filterMenu as any).inert).toBe(true);
+    expect(log).toContain('filterBtn.focus {"preventScroll":true}');
+  });
+
+  it('dismisses on an outside tap but keeps inside taps open', () => {
+    const { els, outside, doc } = setup();
+    els.filterBtn.fire('click');
+    doc(els.filterMenu);
+    expect(els.filterBtn.attrs['aria-expanded']).toBe('true');
+    const ev = doc(outside);
+    expect(els.filterBtn.attrs['aria-expanded']).toBe('false');
+    expect([ev.prevented, ev.stopped]).toEqual([true, true]);
+  });
+
+  it('closes on Escape', () => {
+    const { els, doc } = setup();
+    els.filterBtn.fire('click');
+    doc(els.filterMenu, 'keydown', 'Escape');
+    expect(els.filterBtn.attrs['aria-expanded']).toBe('false');
   });
 
   it('keeps the original Mexican colors and provides a darker light-mode color', () => {
@@ -84,13 +129,13 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
   it('Confirm applies the selection, closes the window, animates and shows the badge', () => {
     const { els, state, calls, pills } = setup();
     els.filterBtn.fire('click');
-    pills()[0].fire('click');   // Mexican
-    pills()[5].fire('click');   // (none)
+    pills()[0].fire('click');
+    pills()[5].fire('click');
     expect(els.filterConfirm.disabled).toBe(false);
     els.filterConfirm.fire('click');
     expect(state.cuisineFilter).toEqual(['Mexican', '(none)']);
-    expect(calls).toEqual([true]);   // the recipe filter runs with the search animation
-    expect(els.dlgFilter.open).toBe(false);
+    expect(calls).toEqual([true]);
+    expect(els.filterMenu.attrs['aria-hidden']).toBe('true');
     expect(els.filterBadge.hidden).toBe(false);
     expect(els.filterBadge.textContent).toBe('1');
     expect(els.filterBtn.classes.has('on')).toBe(true);
@@ -110,9 +155,9 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
   it('keeps Clear filters available while a filter is applied, even with nothing pressed', () => {
     const { els, pills } = setup(['Mexican']);
     els.filterBtn.fire('click');
-    pills()[0].fire('click');   // untick Mexican
-    expect(els.filterConfirm.disabled).toBe(true);   // nothing selected: nothing to confirm
-    expect(els.filterClear.disabled).toBe(false);    // but a filter is still applied
+    pills()[0].fire('click');
+    expect(els.filterConfirm.disabled).toBe(true);
+    expect(els.filterClear.disabled).toBe(false);
   });
 
   it('the badge counts attributes, not selected values', () => {
