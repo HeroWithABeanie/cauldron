@@ -3,12 +3,12 @@ import { createCuisineFilter } from '../src/cuisinefilter';
 import { El } from './helpers/fakepage';
 
 const g = globalThis as any;
-afterEach(() => { delete g.document; });
+afterEach(() => { delete g.document; delete g.window; });
 
 function setup(cuisineFilter: string[] = []) {
   const log: string[] = [];
   const els: Record<string, El> = {};
-  ['filterBtn', 'filterBadge', 'filterMenu', 'filterOptions', 'filterConfirm', 'filterClear'].forEach((id) => { els[id] = new El(log, id); });
+  ['filterBtn', 'filterBadge', 'filterMenu', 'filterBackdrop', 'recipeCountrow', 'filterOptions', 'filterConfirm', 'filterClear'].forEach((id) => { els[id] = new El(log, id); });
   const listeners: Record<string, ((e: any) => void)[]> = {};
   let n = 0;
   g.document = {
@@ -16,6 +16,8 @@ function setup(cuisineFilter: string[] = []) {
     createElement: (t: string) => new El(log, '<' + t + '>' + (++n)),
     addEventListener: (t: string, f: (e: any) => void) => { (listeners[t] = listeners[t] || []).push(f); },
   };
+  (els.recipeCountrow as any).getBoundingClientRect = () => ({ bottom: 120 });
+  g.window = { addEventListener: () => {} };
   (els.filterBtn as any).closest = () => els.filterBtn;
   (els.filterMenu as any).closest = () => els.filterMenu;
   const outside = new El(log, 'outside');
@@ -45,6 +47,7 @@ describe('createCuisineFilter (the Filter pill and its context window)', () => {
     expect(els.filterBtn.attrs['aria-expanded']).toBe('false');
     expect(els.filterMenu.attrs['aria-hidden']).toBe('true');
     expect((els.filterMenu as any).inert).toBe(true);
+    expect(els.filterBackdrop.classes.has('open')).toBe(false);
   });
 
   it('offers one toggle pill per cuisine label, plus (none)', () => {
@@ -67,6 +70,8 @@ describe('createCuisineFilter (the Filter pill and its context window)', () => {
     expect(els.filterBtn.attrs['aria-expanded']).toBe('true');
     expect(els.filterMenu.attrs['aria-hidden']).toBe('false');
     expect((els.filterMenu as any).inert).toBe(false);
+    expect(els.filterBackdrop.classes.has('open')).toBe(true);
+    expect((els.filterBackdrop.style as any).top).toBe('120px');
     expect(pills().filter(pressed).map((p) => p.value)).toEqual(['Greek']);
     expect(els.filterConfirm.disabled).toBe(false);
     expect(els.filterClear.disabled).toBe(false);
@@ -88,6 +93,7 @@ describe('createCuisineFilter (the Filter pill and its context window)', () => {
     expect(els.filterBtn.attrs['aria-expanded']).toBe('false');
     expect(els.filterMenu.attrs['aria-hidden']).toBe('true');
     expect((els.filterMenu as any).inert).toBe(true);
+    expect(els.filterBackdrop.classes.has('open')).toBe(false);
     expect(log).toContain('filterBtn.focus {"preventScroll":true}');
   });
 

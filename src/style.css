@@ -88,6 +88,11 @@ b.brand{font-weight:700}
 #filterBtn[aria-expanded="true"] .filterbadge{display:none}
 #filterMenu .filteractions>button{padding:8px 10px;border-radius:12px;font-size:.85rem}
 .filteractions>button:disabled{opacity:.45;cursor:default}
+.filterbackdrop{position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;background:rgba(244,246,238,.1),rgba(0,0,0,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.filterbackdrop.open{opacity:1;visibility:visible}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .filterbackdrop{background:rgba(20,26,22,.1),rgba(0,0,0,.35)}}
+:root[data-theme="dark"] .filterbackdrop{background:rgba(20,26,22,.1),rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.filterbackdrop{transition:none}}
 .azchip .ltr{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pchip .arr{width:16px;height:16px;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
 .pchip.desc .arr{transform:rotate(180deg)}
