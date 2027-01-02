@@ -69,7 +69,7 @@ b.brand{font-weight:700}
 .count{margin:0 6px 6px 0;font-weight:600;font-size:.9rem;color:var(--muted);letter-spacing:1.2px;text-transform:uppercase;text-align:right}
 .countrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
 .countrow .count{margin:0}
-.filterwrap{position:relative;z-index:5;flex:none}
+.filterwrap{position:relative;z-index:7;flex:none}
 .filterbtn{display:inline-flex;align-items:center;gap:6px;position:relative;flex:none;height:36px;max-width:200px;transition:max-width .28s cubic-bezier(.34,1.4,.64,1),padding .28s cubic-bezier(.34,1.4,.64,1),gap .28s cubic-bezier(.34,1.4,.64,1),border-radius .28s ease,background-color .15s ease,color .15s ease}
 .filterbtnContent{position:relative;display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;overflow:hidden;white-space:nowrap}
 .filterbtn .filtericon,.filterbtn .filterclose{flex:none;width:16px;height:16px}
@@ -88,7 +88,7 @@ b.brand{font-weight:700}
 #filterBtn[aria-expanded="true"] .filterbadge{display:none}
 #filterMenu .filteractions>button{padding:8px 10px;border-radius:12px;font-size:.85rem}
 .filteractions>button:disabled{opacity:.45;cursor:default}
-.filterbackdrop{position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;background:rgba(244,246,238,.1),rgba(0,0,0,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.filterbackdrop{position:fixed;top:0;right:0;bottom:0;left:0;z-index:6;pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s;background:rgba(244,246,238,.1),rgba(0,0,0,.35);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .filterbackdrop.open{opacity:1;visibility:visible}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .filterbackdrop{background:rgba(20,26,22,.1),rgba(0,0,0,.35)}}
 :root[data-theme="dark"] .filterbackdrop{background:rgba(20,26,22,.1),rgba(0,0,0,.35)}
