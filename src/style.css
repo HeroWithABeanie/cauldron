@@ -85,7 +85,8 @@ b.brand{font-weight:700}
 #filterBtn[aria-expanded="true"] + #filterMenu{opacity:1;visibility:visible;transform:none}
 .filterbadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:.7rem;font-weight:700;line-height:18px;text-align:center;letter-spacing:normal}
 .filterbadge[hidden]{display:none}
-#filterMenu .filteractions>button{padding:8px 10px;border-radius:999px;font-size:.85rem}
+#filterBtn[aria-expanded="true"] .filterbadge{display:none}
+#filterMenu .filteractions>button{padding:8px 10px;border-radius:12px;font-size:.85rem}
 .filteractions>button:disabled{opacity:.45;cursor:default}
 .azchip .ltr{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pchip .arr{width:16px;height:16px;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}

@@ -156,6 +156,7 @@ describe('the filter context window', () => {
     expect(rule('#filterBtn[aria-expanded="true"] .filterclose')).toContain('translate(-50%,-50%) rotate(0)');
     expect(css).toContain('transform:translate(150%,-50%) rotate(90deg)');
     expect(rule('#filterMenu .filteractions>button')).toContain('padding:8px 10px');
-    expect(rule('#filterMenu .filteractions>button')).toContain('border-radius:999px');
+    expect(rule('#filterMenu .filteractions>button')).toContain('border-radius:12px');
+    expect(rule('#filterBtn[aria-expanded="true"] .filterbadge')).toContain('display:none');
   });
 });
