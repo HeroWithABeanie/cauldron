@@ -160,7 +160,7 @@ describe('the filter context window', () => {
     expect(rule('#filterBtn[aria-expanded="true"] .filterbadge')).toContain('display:none');
   });
 
-  it('adds a filter-owned blur below the count row without covering the controls', () => {
+  it('adds a filter-owned blur below the count row over the bottom controls', () => {
     expect(html).toContain('id="recipeCountrow"');
     expect(html).toContain('id="filterBackdrop"');
     expect(html.indexOf('id="filterBackdrop"')).toBeGreaterThan(html.indexOf('id="recipeCountrow"'));
@@ -170,6 +170,7 @@ describe('the filter context window', () => {
     expect(backdrop).toContain('backdrop-filter:blur(4px)');
     expect(rule('.filterbackdrop.open')).toContain('visibility:visible');
     expect(zIndex('.filterwrap')).toBeGreaterThan(zIndex('.filterbackdrop'));
-    expect(zIndex('.fabbar')).toBeGreaterThan(zIndex('.filterbackdrop'));
+    expect(zIndex('.filterwrap')).toBeGreaterThan(zIndex('.fabbar'));
+    expect(zIndex('.fabbar')).toBeLessThan(zIndex('.filterbackdrop'));
   });
 });
