@@ -28,6 +28,7 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): void {
     const pill = document.createElement('button'); pill.type = 'button';
     pill.className = 'cuisine-label filterpill'; pill.value = cuisine.name;
     pill.style.setProperty('--c', cuisine.color); pill.style.setProperty('--ci', cuisine.ink);
+    if (cuisine.lightColor) pill.style.setProperty('--c-light', cuisine.lightColor);
     pill.setAttribute('aria-pressed', 'false');
     const icon = document.createElement('span'); icon.className = 'cuisine-label-icon'; icon.innerHTML = cuisine.icon;
     const text = document.createElement('span'); text.textContent = cuisine.name.toUpperCase();
@@ -60,6 +61,8 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): void {
     syncButtons();
     filterBtn.setAttribute('aria-expanded', 'true');
     dlgFilter.showModal();
+    dlgFilter.setAttribute('tabindex', '-1');
+    dlgFilter.focus({ preventScroll: true });
   }
   filterBtn.addEventListener('click', open);
   el('dlgFilterClose').addEventListener('click', function () { dlgFilter.close(); });
