@@ -34,6 +34,8 @@ export interface AppState {
   query: string;
   /** True while the search bar is open. */
   searchOpen: boolean;
+  /** Cuisine labels the Recipes tab is filtered by (cuisinefilter.ts); empty means no filter. Not saved. */
+  cuisineFilter: string[];
 }
 
 /** A fresh state: the saved sort and layouts from localStorage, the Shopping list tab on screen, no search. */
@@ -45,5 +47,5 @@ export function loadState(): AppState {
   if (storageGet(RLKEY) === 'tile') recipeLayout = 'tile';
   let rsort: RecipeSort = 'az';
   const rs = storageGet(RSORT_KEY); if (rs !== null && RORDER.indexOf(rs) > -1) rsort = rs as RecipeSort;
-  return { layoutMode, recipeLayout, sortMode, rsort, currentView: 'list', sliding: false, query: '', searchOpen: false };
+  return { layoutMode, recipeLayout, sortMode, rsort, currentView: 'list', sliding: false, query: '', searchOpen: false, cuisineFilter: [] };
 }

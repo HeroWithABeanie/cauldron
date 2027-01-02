@@ -20,6 +20,7 @@ import { createListView, flipListLayout, type ListViewCtx, type ListLayoutCtx } 
 import { createRecipeView, flipRecipeLayout, type RecipeViewCtx, type RecipeLayoutCtx } from './recipeview';
 import { animateTabIcon, setSwapAll } from './tabicon';
 import { createSearch, type SearchCtx } from './search';
+import { createCuisineFilter, type CuisineFilterCtx } from './cuisinefilter';
 import { createConfirms, type Confirms, type ConfirmsCtx } from './confirms';
 import { createItemDialogs, type ItemDialogs, type ItemDialogsCtx } from './itemdialogs';
 import { createRecipeDialogs, type RecipeDialogsCtx } from './recipedialogs';
@@ -172,6 +173,10 @@ import type { Item, Recipe } from './types';
   // The search bar (open, close, typing, the hint animation) lives in search.ts. query and searchOpen stay here: the filters, the menu and the tabs read them too.
   const searchCtx:SearchCtx={state:state,searchInput:searchInput,fabbar:fabbar,applyListFilter:applyListFilter,applyRecipeFilter:applyRecipeFilter};
   const search=createSearch(searchCtx);
+
+  // The cuisine filter of the Recipes tab (filter pill next to the recipe counter and its window) lives in cuisinefilter.ts.
+  const cuisineFilterCtx:CuisineFilterCtx={state:state,applyRecipeFilter:applyRecipeFilter};
+  createCuisineFilter(cuisineFilterCtx);
 
   // A quantity field that is empty or invalid shakes (instead of the browser's own bubble).
   ['qty','editQty','reQty','ingQty'].forEach(function(id){shakeOnInvalid(byId<HTMLInputElement>(id));});

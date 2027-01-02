@@ -27,9 +27,9 @@ describe('state: what is saved is read the way app.js read it', () => {
     expect(SORT_KEY).toBe('shopping-list-sort');
   });
 
-  it('starts with nothing saved: rows, cards, recipe sort A to Z, list sort by recipe, Shopping list tab, no search', () => {
+  it('starts with nothing saved: rows, cards, recipe sort A to Z, list sort by recipe, Shopping list tab, no search, no filter', () => {
     storage({}, [], false, []);
-    expect(loadState()).toEqual({ layoutMode: 'list', recipeLayout: 'card', sortMode: 'recipe', rsort: 'az', currentView: 'list', sliding: false, query: '', searchOpen: false });
+    expect(loadState()).toEqual({ layoutMode: 'list', recipeLayout: 'card', sortMode: 'recipe', rsort: 'az', currentView: 'list', sliding: false, query: '', searchOpen: false, cuisineFilter: [] });
   });
 
   it('takes the saved layouts and sorts', () => {
@@ -56,7 +56,7 @@ describe('state: what is saved is read the way app.js read it', () => {
 
   it('a blocked or missing storage keeps every default, and each choice is read on its own', () => {
     storage({}, [], true, []);
-    expect(loadState()).toEqual({ layoutMode: 'list', recipeLayout: 'card', sortMode: 'recipe', rsort: 'az', currentView: 'list', sliding: false, query: '', searchOpen: false });
+    expect(loadState()).toEqual({ layoutMode: 'list', recipeLayout: 'card', sortMode: 'recipe', rsort: 'az', currentView: 'list', sliding: false, query: '', searchOpen: false, cuisineFilter: [] });
     storage({ [LKEY]: 'grid', [RLKEY]: 'tile', [RSORT_KEY]: 'pd' }, [RLKEY], false, []);
     const s = loadState();
     expect([s.layoutMode, s.recipeLayout, s.rsort]).toEqual(['grid', 'card', 'pd']);
@@ -103,7 +103,7 @@ describe('state: random comparison with the old app.js code', () => {
       const logOld: string[] = [], logNew: string[] = [];
       storage(stored, blocked, gone, logOld); const o = makeOldState();
       storage(stored, blocked, gone, logNew); const n = loadState();
-      expect(n).toEqual({ layoutMode: o.layoutMode, recipeLayout: o.recipeLayout, sortMode: o.sortMode, rsort: o.rsort, currentView: o.currentView, sliding: o.sliding, query: o.query, searchOpen: o.searchOpen });
+      expect(n).toEqual({ layoutMode: o.layoutMode, recipeLayout: o.recipeLayout, sortMode: o.sortMode, rsort: o.rsort, currentView: o.currentView, sliding: o.sliding, query: o.query, searchOpen: o.searchOpen, cuisineFilter: [] });
       expect(logNew).toEqual(logOld);
       expect([LKEY, RLKEY]).toEqual([o.LKEY, o.RLKEY]);
       // coverage: what happened to each saved choice

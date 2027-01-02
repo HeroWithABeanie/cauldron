@@ -5,6 +5,7 @@ import { unitLabel } from './units';
 import { nameFrag } from './ui';
 import { clearMarks, markText, toggleEl, markLast, setLi, flipTiles } from './rowfx';
 import { fitRTiles } from './tiles';
+import { recipeCuisineLabels } from './cuisines';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
@@ -14,7 +15,7 @@ export interface FilterState {
   readonly recipesEl: HTMLElement;
   readonly items: readonly Item[];
   readonly recipes: readonly Recipe[];
-  readonly state: Pick<AppState, 'query' | 'currentView' | 'recipeLayout'>;
+  readonly state: Pick<AppState, 'query' | 'currentView' | 'recipeLayout' | 'cuisineFilter'>;
 }
 
 /** The row effects the filter uses. Exposed only so tests can record the calls instead of running them in a browser. */
@@ -70,9 +71,12 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
   fx.toggleEl(document.getElementById('noItems') as HTMLElement, !!q && !any && s.items.length > 0, animate);
 }
 
-/** Recipes: the same for the recipe cards and tiles. A match in the name or in any ingredient keeps a recipe visible. */
+/** Recipes: the same for the recipe cards and tiles. A match in the name or in any ingredient keeps a recipe visible;
+ *  on top of that, an active cuisine filter (cuisinefilter.ts) keeps only recipes carrying a selected cuisine label. */
 export function applyRecipeFilter(s: FilterState, animate: boolean): void {
   const q = s.state.currentView === 'recipes' ? s.state.query.trim().toLowerCase() : '';
+  const cuisines = s.state.currentView === 'recipes' ? s.state.cuisineFilter : [];
+  const cuisineOn = cuisines.length > 0;
   let any = false;
   let visibleCount = 0;
   const re = q ? searchRe(q, 'iu') : null, hre = q ? searchRe(q, 'giu') : null;
@@ -81,7 +85,8 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
     if (!r) return;
     const nameHit = !q || (re as RegExp).test(r.name);
     const hits = q ? r.items.filter(function (it) { return (re as RegExp).test(fullName(it)); }) : [];
-    const visible = nameHit || hits.length > 0, shown = card.dataset.shown !== '0';
+    const cuisineHit = !cuisineOn || recipeCuisineLabels(r.labels).some(function (l) { return cuisines.indexOf(l.name) > -1; });
+    const visible = (nameHit || hits.length > 0) && cuisineHit, shown = card.dataset.shown !== '0';
     if (card.classList.contains('rtile')) {
       card.hidden = !visible; card.dataset.shown = visible ? '1' : '0'; if (visible) { any = true; visibleCount++; }
       const tnm = card.querySelector<HTMLElement>('.rname');
@@ -113,6 +118,6 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
   if (rgrid) fx.flipTiles(rgrid, '.rtile:not(.tgone)', apply); else apply();
   if (s.state.recipeLayout === 'tile') fx.fitRTiles();
   const recipeCount = document.getElementById('recipeCount');
-  if (recipeCount) recipeCount.textContent = visibleCount + (q ? (visibleCount === 1 ? ' result' : ' results') : (visibleCount === 1 ? ' recipe' : ' recipes'));
-  fx.toggleEl(document.getElementById('noRecipes') as HTMLElement, !!q && !any && s.recipes.length > 0, animate);
+  if (recipeCount) recipeCount.textContent = visibleCount + ((q || cuisineOn) ? (visibleCount === 1 ? ' result' : ' results') : (visibleCount === 1 ? ' recipe' : ' recipes'));
+  fx.toggleEl(document.getElementById('noRecipes') as HTMLElement, (!!q || cuisineOn) && !any && s.recipes.length > 0, animate);
 }
