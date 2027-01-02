@@ -5,7 +5,7 @@ import { unitLabel } from './units';
 import { nameFrag } from './ui';
 import { clearMarks, markText, toggleEl, markLast, setLi, flipTiles } from './rowfx';
 import { fitRTiles } from './tiles';
-import { recipeCuisineLabels } from './cuisines';
+import { cuisineMatches } from './cuisines';
 import type { Item, Recipe } from './types';
 import type { AppState } from './state';
 
@@ -72,7 +72,7 @@ export function applyListFilter(s: FilterState, animate: boolean): void {
 }
 
 /** Recipes: the same for the recipe cards and tiles. A match in the name or in any ingredient keeps a recipe visible;
- *  on top of that, an active cuisine filter (cuisinefilter.ts) keeps only recipes carrying a selected cuisine label. */
+ *  on top of that, an active cuisine filter (cuisinefilter.ts) keeps only the recipes that pass it (cuisineMatches). */
 export function applyRecipeFilter(s: FilterState, animate: boolean): void {
   const q = s.state.currentView === 'recipes' ? s.state.query.trim().toLowerCase() : '';
   const cuisines = s.state.currentView === 'recipes' ? s.state.cuisineFilter : [];
@@ -85,7 +85,7 @@ export function applyRecipeFilter(s: FilterState, animate: boolean): void {
     if (!r) return;
     const nameHit = !q || (re as RegExp).test(r.name);
     const hits = q ? r.items.filter(function (it) { return (re as RegExp).test(fullName(it)); }) : [];
-    const cuisineHit = !cuisineOn || recipeCuisineLabels(r.labels).some(function (l) { return cuisines.indexOf(l.name) > -1; });
+    const cuisineHit = cuisineMatches(r.labels, cuisines);
     const visible = (nameHit || hits.length > 0) && cuisineHit, shown = card.dataset.shown !== '0';
     if (card.classList.contains('rtile')) {
       card.hidden = !visible; card.dataset.shown = visible ? '1' : '0'; if (visible) { any = true; visibleCount++; }

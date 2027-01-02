@@ -20,7 +20,12 @@ export class El {
   private p: Record<string, unknown> = {};
   style: any;
   constructor(public log: string[], public id: string) {
-    this.style = new Proxy({} as any, { set: (o, k: string, v) => { o[k] = v; this.log.push(this.id + '.style.' + k + '=' + v); return true; } });
+    this.style = new Proxy({} as any, {
+      set: (o, k: string, v) => { o[k] = v; this.log.push(this.id + '.style.' + k + '=' + v); return true; },
+      get: (o, k: string) => k === 'setProperty'
+        ? (name: string, v: string) => { o[name] = v; this.log.push(this.id + '.style.' + name + '=' + v); }
+        : (o as any)[k],
+    });
   }
   private set(k: string, v: unknown) { this.p[k] = v; this.log.push(this.id + '.' + k + '=' + JSON.stringify(v)); }
   get className() { return (this.p.className as string) ?? ''; } set className(v: string) { this.set('className', v); }

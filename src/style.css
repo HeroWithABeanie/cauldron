@@ -73,12 +73,6 @@ b.brand{font-weight:700}
 .filterbtn svg{width:16px;height:16px}
 .filterbadge{position:absolute;top:-7px;right:-7px;min-width:18px;height:18px;padding:0 5px;box-sizing:border-box;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-size:.7rem;font-weight:700;line-height:18px;text-align:center;letter-spacing:normal}
 .filterbadge[hidden]{display:none}
-.filteroptions{display:flex;flex-direction:column;gap:12px;margin:0 0 18px}
-.filteroption{display:flex;align-items:center;gap:12px;cursor:pointer}
-.filteroption input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;border:2px solid var(--accent);border-radius:7px;margin:0;display:grid;place-content:center;cursor:pointer}
-.filteroption input[type=checkbox]::after{content:"";width:6px;height:11px;border:solid var(--accent-ink);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.filteroption input[type=checkbox]:checked{background:var(--accent)}
-.filteroption input[type=checkbox]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .filteractions>button:disabled{opacity:.45;cursor:default}
 .azchip .ltr{will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .pchip .arr{width:16px;height:16px;transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
@@ -606,6 +600,11 @@ li:has(.tile.done)>.tbrk{color:var(--done);border-color:var(--done)}
 .cuisine-label{display:inline-flex;align-items:center;gap:5px;margin:0;padding:2px 8px;border-radius:999px;font-family:'Figtree',system-ui,sans-serif;font-size:.95rem;font-weight:700;line-height:1.4;letter-spacing:normal;white-space:nowrap;text-transform:uppercase}
 .cuisine-label-icon{display:inline-flex;flex:none;width:1.15em;height:1.15em}
 .cuisine-label-icon svg{display:block;width:100%;height:100%}
+.filtersubhead{font-size:.85rem;font-weight:600;color:var(--muted);margin:0 0 10px}
+.filteroptions{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.filterpill{cursor:pointer;padding:5px 12px;background:transparent;border:1.5px solid var(--c);color:var(--c);transition:background-color .2s ease,color .2s ease,border-color .2s ease}
+.filterpill[aria-pressed="true"]{background:var(--c);color:var(--ci)}
+@media (prefers-reduced-motion:reduce){.filterpill{transition:none}}
 .hits{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.7,.2,1)}
 .hits.open{grid-template-rows:1fr}
 .hits>span{display:block;overflow:hidden;min-height:0}

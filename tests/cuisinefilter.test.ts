@@ -17,8 +17,9 @@ function setup(cuisineFilter: string[] = []) {
   const state = { cuisineFilter: cuisineFilter.slice() };
   const calls: boolean[] = [];
   createCuisineFilter({ state, applyRecipeFilter: (a: boolean) => { calls.push(a); } });
-  const boxes = () => els.filterOptions.children.map((l) => l.children[0]);
-  return { log, els, state, calls, boxes };
+  const pills = () => els.filterOptions.children;
+  const pressed = (p: El) => p.getAttribute('aria-pressed') === 'true';
+  return { log, els, state, calls, pills, pressed };
 }
 
 describe('createCuisineFilter (the Filter pill and its window)', () => {
@@ -29,28 +30,37 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
     expect(els.filterBadge.hidden).toBe(true);
   });
 
-  it('offers one checkbox per cuisine label', () => {
-    const { boxes } = setup();
-    expect(boxes().map((b) => b.value)).toEqual(['Mexican', 'Asian', 'Greek', 'Italian', 'Western']);
+  it('offers one toggle pill per cuisine label, plus (none)', () => {
+    const { pills } = setup();
+    expect(pills().map((p) => p.value)).toEqual(['Mexican', 'Asian', 'Greek', 'Italian', 'Western', '(none)']);
+    expect(pills().every((p) => p.getAttribute('aria-pressed') === 'false')).toBe(true);
   });
 
-  it('opens the window with the applied filter ticked', () => {
-    const { els, boxes } = setup(['Greek']);
+  it('a tap on a pill toggles its pressed state', () => {
+    const { pills, pressed } = setup();
+    pills()[0].fire('click');
+    expect(pressed(pills()[0])).toBe(true);
+    pills()[0].fire('click');
+    expect(pressed(pills()[0])).toBe(false);
+  });
+
+  it('opens the window with the applied filter pressed', () => {
+    const { els, pills, pressed } = setup(['Greek']);
     els.filterBtn.fire('click');
     expect(els.dlgFilter.open).toBe(true);
-    expect(boxes().filter((b) => b.checked).map((b) => b.value)).toEqual(['Greek']);
+    expect(pills().filter(pressed).map((p) => p.value)).toEqual(['Greek']);
     expect(els.filterConfirm.disabled).toBe(false);
     expect(els.filterClear.disabled).toBe(false);
   });
 
   it('Confirm applies the selection, closes the window, animates and shows the badge', () => {
-    const { els, state, calls, boxes } = setup();
+    const { els, state, calls, pills } = setup();
     els.filterBtn.fire('click');
-    const mexican = boxes().find((b) => b.value === 'Mexican')!;
-    mexican.checked = true; mexican.fire('change');
+    pills()[0].fire('click');   // Mexican
+    pills()[5].fire('click');   // (none)
     expect(els.filterConfirm.disabled).toBe(false);
     els.filterConfirm.fire('click');
-    expect(state.cuisineFilter).toEqual(['Mexican']);
+    expect(state.cuisineFilter).toEqual(['Mexican', '(none)']);
     expect(calls).toEqual([true]);   // the recipe filter runs with the search animation
     expect(els.dlgFilter.open).toBe(false);
     expect(els.filterBadge.hidden).toBe(false);
@@ -59,30 +69,28 @@ describe('createCuisineFilter (the Filter pill and its window)', () => {
   });
 
   it('Clear filters removes the filter and animates', () => {
-    const { els, state, calls, boxes } = setup(['Mexican', 'Greek']);
+    const { els, state, calls, pills, pressed } = setup(['Mexican', 'Greek']);
     els.filterBtn.fire('click');
     els.filterClear.fire('click');
     expect(state.cuisineFilter).toEqual([]);
     expect(calls).toEqual([true]);
-    expect(boxes().some((b) => b.checked)).toBe(false);
+    expect(pills().some(pressed)).toBe(false);
     expect(els.filterBadge.hidden).toBe(true);
     expect(els.filterBtn.classes.has('on')).toBe(false);
   });
 
-  it('keeps Clear filters available while a filter is applied, even with nothing ticked', () => {
-    const { els, boxes } = setup(['Mexican']);
+  it('keeps Clear filters available while a filter is applied, even with nothing pressed', () => {
+    const { els, pills } = setup(['Mexican']);
     els.filterBtn.fire('click');
-    const mexican = boxes().find((b) => b.value === 'Mexican')!;
-    expect(mexican.checked).toBe(true);
-    mexican.checked = false; mexican.fire('change');
+    pills()[0].fire('click');   // untick Mexican
     expect(els.filterConfirm.disabled).toBe(true);   // nothing selected: nothing to confirm
     expect(els.filterClear.disabled).toBe(false);    // but a filter is still applied
   });
 
   it('the badge counts attributes, not selected values', () => {
-    const { els, boxes } = setup();
+    const { els, pills } = setup();
     els.filterBtn.fire('click');
-    boxes().forEach((b) => { b.checked = true; });
+    pills().forEach((p) => p.fire('click'));
     els.filterConfirm.fire('click');
     expect(els.filterBadge.textContent).toBe('1');
   });
