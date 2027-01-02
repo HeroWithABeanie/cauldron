@@ -22,6 +22,7 @@ export interface ControlsCtx {
   /** The search bar nested in the menu (search.ts). */
   openSearch(): void;
   closeSearch(commit: boolean): void;
+  closeFilter?(): void;
 }
 
 export interface Controls {
@@ -57,6 +58,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   const themeDivider = document.getElementById('themeDivider');
   function openMenu(): void {
     if (uiLocked) return;
+    if (ctx.closeFilter) ctx.closeFilter();
     fabbar.classList.remove('add-menu-open');
     addBtn.setAttribute('aria-expanded', 'false');
     openMenuElement(fabbar, menuBtn);
@@ -64,6 +66,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   }
   function openAddMenu(): void {
     if (uiLocked) return;
+    if (ctx.closeFilter) ctx.closeFilter();
     closeMenuElement(fabbar, menuBtn);
     if (ctx.state.searchOpen) ctx.closeSearch(false);
     fabbar.classList.add('menu-open');
@@ -74,6 +77,7 @@ export function createControls(ctx: ControlsCtx): Controls {
     if (fabbar.classList.contains('add-menu-open')) closeMenu(); else openAddMenu();
   }
   function closeMenu(animate = true): void {
+    if (ctx.closeFilter) ctx.closeFilter();
     closeMenuElement(fabbar, menuBtn);
     fabbar.classList.remove('add-menu-open');
     addBtn.setAttribute('aria-expanded', 'false');
@@ -85,7 +89,7 @@ export function createControls(ctx: ControlsCtx): Controls {
   [wipeBtn, clearBtn, uncheckBtn].forEach(function (b) { b.addEventListener('click', function () { closeMenu(); }); });
   document.addEventListener('click', function (ev) {
     if (!fabbar.classList.contains('menu-open')) return;
-    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar,#openItem,#addRecipeMenu,#scanFile')) return;
+    if ((ev.target as Element).closest('#menuBtn,#menu,#searchbar,#openItem,#addRecipeMenu,#scanFile,#filterBtn,#filterMenu')) return;
     ev.preventDefault();
     ev.stopPropagation();
     closeMenu();

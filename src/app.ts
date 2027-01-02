@@ -175,8 +175,8 @@ import type { Item, Recipe } from './types';
   const search=createSearch(searchCtx);
 
   // The cuisine filter of the Recipes tab (filter pill next to the recipe counter and its window) lives in cuisinefilter.ts.
-  const cuisineFilterCtx:CuisineFilterCtx={state:state,applyRecipeFilter:applyRecipeFilter};
-  createCuisineFilter(cuisineFilterCtx);
+  const cuisineFilterCtx:CuisineFilterCtx={state:state,applyRecipeFilter:applyRecipeFilter,onOpen:function(){if(controls)controls.closeMenu(false);}};
+  const cuisineFilter=createCuisineFilter(cuisineFilterCtx);
 
   // A quantity field that is empty or invalid shakes (instead of the browser's own bubble).
   ['qty','editQty','reQty','ingQty'].forEach(function(id){shakeOnInvalid(byId<HTMLInputElement>(id));});
@@ -227,7 +227,7 @@ import type { Item, Recipe } from './types';
   function listedPortions(r:Recipe){return portionsListed(items,r);}
   function recipeCardEl(f:{id:number|string;name:string}){return recipeCardFor(recipes,f);}
 
-  const controlsCtx:ControlsCtx={items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,openSearch:search.open,closeSearch:search.close};
+  const controlsCtx:ControlsCtx={items:items,recipes:recipes,state:state,fabbar:fabbar,wipeBtn:wipeBtn,clearBtn:clearBtn,uncheckBtn:uncheckBtn,openSearch:search.open,closeSearch:search.close,closeFilter:function(){cuisineFilter.close(false);}};
   controls=createControls(controlsCtx);
   const recipeLayoutCtx:RecipeLayoutCtx={state:state,RLKEY:RLKEY,syncLayoutBtn:controls.syncLayoutBtn,renderRecipes:recipeView.renderRecipes};
   const listLayoutCtx:ListLayoutCtx={state:state,LKEY:LKEY,syncLayoutBtn:controls.syncLayoutBtn,render:listView.render};

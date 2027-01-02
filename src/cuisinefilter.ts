@@ -12,13 +12,19 @@ import type { AppState } from './state';
 export interface CuisineFilterCtx {
   readonly state: Pick<AppState, 'cuisineFilter'>;
   applyRecipeFilter(animate: boolean): void;
+  onOpen?(): void;
 }
 
-export function createCuisineFilter(ctx: CuisineFilterCtx): void {
+export interface CuisineFilter {
+  close(restoreFocus?: boolean): void;
+}
+
+export function createCuisineFilter(ctx: CuisineFilterCtx): CuisineFilter {
   const el = function (id: string): HTMLElement { return document.getElementById(id) as HTMLElement; };
   const filterBtn = el('filterBtn'), filterBadge = el('filterBadge'),
-    dlgFilter = el('dlgFilter') as HTMLDialogElement, filterOptions = el('filterOptions'),
+    filterMenu = el('filterMenu'), filterOptions = el('filterOptions'),
     filterConfirm = el('filterConfirm') as HTMLButtonElement, filterClear = el('filterClear') as HTMLButtonElement;
+  let isOpen = false;
 
   // One toggle pill per cuisine label, plus '(none)'. The colors ride on CSS variables (--c the label's color, --ci
   // its ink) so the outline and filled states can transition into each other; the pressed state is aria-pressed.
@@ -56,31 +62,54 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): void {
     filterConfirm.disabled = !any;
     filterClear.disabled = !any && ctx.state.cuisineFilter.length === 0;
   }
+  function setOpen(next: boolean, restoreFocus = true): void {
+    if (isOpen === next) return;
+    isOpen = next;
+    filterBtn.setAttribute('aria-expanded', String(next));
+    filterBtn.setAttribute('aria-label', next ? 'Close filter' : 'Filter recipes');
+    filterMenu.setAttribute('aria-hidden', String(!next));
+    filterMenu.inert = !next;
+    if (next) {
+      filterMenu.setAttribute('tabindex', '-1');
+      filterMenu.focus({ preventScroll: true });
+    } else if (restoreFocus) filterBtn.focus({ preventScroll: true });
+  }
   function open(): void {
-    if (uiLocked) return;
+    if (uiLocked || isOpen) return;
+    if (ctx.onOpen) ctx.onOpen();
     pills.forEach(function (p) { p.setAttribute('aria-pressed', String(ctx.state.cuisineFilter.indexOf(p.value) > -1)); });
     syncButtons();
-    filterBtn.setAttribute('aria-expanded', 'true');
-    dlgFilter.showModal();
-    dlgFilter.setAttribute('tabindex', '-1');
-    dlgFilter.focus({ preventScroll: true });
+    setOpen(true);
   }
-  filterBtn.addEventListener('click', open);
-  el('dlgFilterClose').addEventListener('click', function () { dlgFilter.close(); });
-  dlgFilter.addEventListener('click', function (ev) { if (ev.target === dlgFilter) dlgFilter.close(); });
-  dlgFilter.addEventListener('close', function () { filterBtn.setAttribute('aria-expanded', 'false'); });
+  function close(restoreFocus = true): void { setOpen(false, restoreFocus); }
+  function toggleFilter(): void { if (isOpen) close(); else open(); }
+  filterBtn.addEventListener('click', toggleFilter);
+  document.addEventListener('click', function (ev) {
+    if (!isOpen) return;
+    const target = ev.target as Element;
+    if (target && target.closest && target.closest('#filterBtn,#filterMenu')) return;
+    ev.preventDefault(); ev.stopPropagation(); close();
+  }, true);
+  document.addEventListener('keydown', function (ev) {
+    if (!isOpen || ev.key !== 'Escape') return;
+    ev.preventDefault(); close();
+  });
   filterConfirm.addEventListener('click', function () {
     ctx.state.cuisineFilter = pills.filter(pressed).map(function (p) { return p.value; });
     syncButton();
-    dlgFilter.close();
+    close();
     ctx.applyRecipeFilter(true);
   });
   filterClear.addEventListener('click', function () {
     ctx.state.cuisineFilter = [];
     pills.forEach(function (p) { p.setAttribute('aria-pressed', 'false'); });
     syncButton();
-    dlgFilter.close();
+    close();
     ctx.applyRecipeFilter(true);
   });
+  filterBtn.setAttribute('aria-expanded', 'false');
+  filterMenu.setAttribute('aria-hidden', 'true');
+  filterMenu.inert = true;
   syncButton(); syncButtons();
+  return { close };
 }
