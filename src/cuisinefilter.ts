@@ -29,6 +29,7 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): void {
     pill.className = 'cuisine-label filterpill'; pill.value = cuisine.name;
     pill.style.setProperty('--c', cuisine.color); pill.style.setProperty('--ci', cuisine.ink);
     if (cuisine.lightColor) pill.style.setProperty('--c-light', cuisine.lightColor);
+    if (cuisine.darkColor) pill.style.setProperty('--c-dark', cuisine.darkColor);
     pill.setAttribute('aria-pressed', 'false');
     const icon = document.createElement('span'); icon.className = 'cuisine-label-icon'; icon.innerHTML = cuisine.icon;
     const text = document.createElement('span'); text.textContent = cuisine.name.toUpperCase();
