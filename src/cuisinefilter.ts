@@ -22,7 +22,7 @@ export interface CuisineFilter {
 export function createCuisineFilter(ctx: CuisineFilterCtx): CuisineFilter {
   const el = function (id: string): HTMLElement { return document.getElementById(id) as HTMLElement; };
   const filterBtn = el('filterBtn'), filterBadge = el('filterBadge'),
-    filterMenu = el('filterMenu'), filterOptions = el('filterOptions'),
+    filterMenu = el('filterMenu'), filterBackdrop = el('filterBackdrop'), countrow = el('recipeCountrow'), filterOptions = el('filterOptions'),
     filterConfirm = el('filterConfirm') as HTMLButtonElement, filterClear = el('filterClear') as HTMLButtonElement;
   let isOpen = false;
 
@@ -62,9 +62,11 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): CuisineFilter {
     filterConfirm.disabled = !any;
     filterClear.disabled = !any && ctx.state.cuisineFilter.length === 0;
   }
+  function positionBackdrop(): void { filterBackdrop.style.top = countrow.getBoundingClientRect().bottom + 'px'; }
   function setOpen(next: boolean, restoreFocus = true): void {
     if (isOpen === next) return;
     isOpen = next;
+    filterBackdrop.classList.toggle('open', next);
     filterBtn.setAttribute('aria-expanded', String(next));
     filterBtn.setAttribute('aria-label', next ? 'Close filter' : 'Filter recipes');
     filterMenu.setAttribute('aria-hidden', String(!next));
@@ -79,6 +81,7 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): CuisineFilter {
     if (ctx.onOpen) ctx.onOpen();
     pills.forEach(function (p) { p.setAttribute('aria-pressed', String(ctx.state.cuisineFilter.indexOf(p.value) > -1)); });
     syncButtons();
+    positionBackdrop();
     setOpen(true);
   }
   function close(restoreFocus = true): void { setOpen(false, restoreFocus); }
@@ -94,6 +97,7 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): CuisineFilter {
     if (!isOpen || ev.key !== 'Escape') return;
     ev.preventDefault(); close();
   });
+  if (typeof window !== 'undefined') window.addEventListener('resize', function () { if (isOpen) positionBackdrop(); });
   filterConfirm.addEventListener('click', function () {
     ctx.state.cuisineFilter = pills.filter(pressed).map(function (p) { return p.value; });
     syncButton();
@@ -110,6 +114,7 @@ export function createCuisineFilter(ctx: CuisineFilterCtx): CuisineFilter {
   filterBtn.setAttribute('aria-expanded', 'false');
   filterMenu.setAttribute('aria-hidden', 'true');
   filterMenu.inert = true;
+  filterBackdrop.classList.remove('open');
   syncButton(); syncButtons();
   return { close };
 }

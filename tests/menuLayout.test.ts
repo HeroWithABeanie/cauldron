@@ -159,4 +159,17 @@ describe('the filter context window', () => {
     expect(rule('#filterMenu .filteractions>button')).toContain('border-radius:12px');
     expect(rule('#filterBtn[aria-expanded="true"] .filterbadge')).toContain('display:none');
   });
+
+  it('adds a filter-owned blur below the count row without covering the controls', () => {
+    expect(html).toContain('id="recipeCountrow"');
+    expect(html).toContain('id="filterBackdrop"');
+    expect(html.indexOf('id="filterBackdrop"')).toBeGreaterThan(html.indexOf('id="recipeCountrow"'));
+    const backdrop = rule('.filterbackdrop');
+    expect(backdrop).toContain('position:fixed');
+    expect(backdrop).toContain('bottom:0');
+    expect(backdrop).toContain('backdrop-filter:blur(4px)');
+    expect(rule('.filterbackdrop.open')).toContain('visibility:visible');
+    expect(zIndex('.filterwrap')).toBeGreaterThan(zIndex('.filterbackdrop'));
+    expect(zIndex('.fabbar')).toBeGreaterThan(zIndex('.filterbackdrop'));
+  });
 });
