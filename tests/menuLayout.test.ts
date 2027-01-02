@@ -83,7 +83,6 @@ describe('the hamburger menu with its nested search', () => {
   it('has no dismissal layer element behind the menu', () => {
     expect(html).not.toContain('menuBackdrop');
     expect(css).not.toContain('.menu-backdrop');
-    expect(rule('.fabbar.menu-open')).toBe('');
   });
 
   it('dims and blurs the app behind the open menu, below the menu bar, and hides it once searching starts or the keyboard opens', () => {
@@ -101,6 +100,7 @@ describe('the hamburger menu with its nested search', () => {
     expect(kb).toContain('visibility:hidden');
     expect(zIndex('.fabbar::before')).toBe(4);
     expect(zIndex('.fabbar')).toBe(5);
+    expect(zIndex('.fabbar.menu-open')).toBeGreaterThan(zIndex('.filterwrap'));
     expect(css).not.toContain('body:has(.fabbar.searching)');
   });
 
