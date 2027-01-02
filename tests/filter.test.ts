@@ -79,8 +79,10 @@ const QUERIES = ['', ' ', 'milk', 'MILK ', 'e', 'wheat flo', 'xyz', 'caf\u00e9',
 interface Spec {
   rgrid?: boolean; listKind: 'grid' | 'rows'; query: string; view: string; animate: boolean; layout: 'tile' | 'card';
   itemsCount: number; uls: { empty: boolean; done: boolean; shown?: string; names: string[] }[]; gridNames: string[];
-  cards: { tile: boolean; rid: string; shown?: string }[]; recipes: { id: number; name: string; items: { qty: number; unit: string; text: string; brand?: string }[] }[];
+  cards: { tile: boolean; rid: string; shown?: string }[]; recipes: { id: number; name: string; items: { qty: number; unit: string; text: string; brand?: string }[]; labels?: string[] }[];
   queries2: string[];
+  /** The active cuisine filter (state.cuisineFilter); random specs never set it, so old and new stay equivalent. */
+  cuisines?: string[];
 }
 function randomSpec(rand: () => number): Spec {
   const pick = <T,>(a: T[]) => a[Math.floor(rand() * a.length)];
@@ -135,7 +137,7 @@ function run(impl: 'old' | 'new', sp: Spec) {
   const log: string[] = [], snaps: string[] = [];
   const w = build(sp);
   const items = new Array(sp.itemsCount).fill({}), recipes = sp.recipes;
-  const state = { list: w.list, recipesEl: w.recipesEl, items, recipes, query: sp.query, currentView: sp.view, recipeLayout: sp.layout };
+  const state = { list: w.list, recipesEl: w.recipesEl, items, recipes, query: sp.query, currentView: sp.view, recipeLayout: sp.layout, cuisineFilter: sp.cuisines || [] };
   const rec = recorders(log);
   const saved = { ...fx };
   let oldF: any = null;
@@ -236,5 +238,77 @@ describe('applyListFilter / applyRecipeFilter (new filter.ts vs the old code fro
     expect(r.snaps[1]).toContain('hrow');
     expect(r.log).toContain('toggleEl c1 false true');    // Pancakes: no match, hidden
     expect(r.log.some((l) => l === 'toggleEl c0 false true')).toBe(false);
+  });
+
+  // ---- the cuisine filter: cuisinefilter.ts writes state.cuisineFilter; here only the filtering itself ----
+  const spCuisine: Spec = {
+    ...one, view: 'recipes', query: '', layout: 'card', cuisines: ['Mexican'],
+    recipes: [
+      { id: 1, name: 'Tacos', items: [], labels: ['Mexican'] },
+      { id: 2, name: 'Pasta', items: [], labels: ['Italian'] },
+      { id: 3, name: 'Plain', items: [] },
+    ],
+    cards: [{ tile: false, rid: '1' }, { tile: false, rid: '2' }, { tile: false, rid: '3' }],
+  };
+  it('recipes: only the recipes with a selected cuisine stay visible', () => {
+    const r = run('new', spCuisine);
+    const first = r.log.slice(0, r.log.indexOf('--- round 1 q="" view=list'));
+    expect(first).toContain('toggleEl c1 false true');   // Pasta: Italian
+    expect(first).toContain('toggleEl c2 false true');   // Plain: no label at all
+    expect(first.some((l) => l === 'toggleEl c0 false true')).toBe(false);   // Tacos: Mexican, stays
+  });
+  it('recipes: the search query and the cuisine filter combine (both must match)', () => {
+    const r = run('new', { ...spCuisine, query: 'pasta' });
+    const first = r.log.slice(0, r.log.indexOf('--- round 1'));
+    // Pasta matches the text but is Italian; Tacos is Mexican but matches no text: everything is hidden.
+    expect(first).toContain('toggleEl c0 false true');
+    expect(first).toContain('toggleEl c1 false true');
+    expect(first).toContain('toggleEl c2 false true');
+    expect(first).toContain('toggleEl noRecipes true true');
+  });
+  it('recipes: an ingredient match keeps a recipe of the selected cuisine visible', () => {
+    const r = run('new', { ...spCuisine, query: 'beef',
+      recipes: [
+        { id: 1, name: 'Tacos', items: [{ qty: 2, unit: 'pcs', text: 'Ground beef' }], labels: ['Mexican'] },
+        { id: 2, name: 'Pasta', items: [{ qty: 1, unit: 'pcs', text: 'Ground beef' }], labels: ['Italian'] },
+      ],
+      cards: [{ tile: false, rid: '1' }, { tile: false, rid: '2' }],
+    });
+    const first = r.log.slice(0, r.log.indexOf('--- round 1'));
+    expect(first.some((l) => l === 'toggleEl c0 false true')).toBe(false);   // Tacos: ingredient match + Mexican
+    expect(first).toContain('toggleEl c1 false true');   // Pasta: ingredient match, but Italian
+    expect(r.snaps[1]).toContain('hrow');   // the matching ingredient is listed under Tacos
+  });
+  it('recipes: the cuisine filter hides tiles as well', () => {
+    const r = run('new', { ...spCuisine, layout: 'tile', rgrid: true,
+      recipes: [
+        { id: 1, name: 'Tacos', items: [], labels: ['Mexican'] },
+        { id: 2, name: 'Pasta', items: [], labels: ['Italian'] },
+      ],
+      cards: [{ tile: true, rid: '1' }, { tile: true, rid: '2' }],
+    });
+    expect(r.snaps[1].split('rtile[hidden]').length - 1).toBe(1);   // only Pasta is hidden
+  });
+  it('recipes: the counter shows results while the cuisine filter is on, also when nothing matches', () => {
+    const log: string[] = [];
+    const saved = { ...fx }; Object.assign(fx, recorders(log));
+    try {
+      const noRecipes = new N('div', 'noRecipes'), recipeCount = new N('p', 'recipeCount');
+      g.document = {
+        getElementById: (id: string) => id === 'noRecipes' ? noRecipes : id === 'recipeCount' ? recipeCount : null,
+        createElement: (t: string) => new N(t, '<' + t + '>'),
+      };
+      const recipesEl = new N('div', 'RECIPES');
+      const card = recipesEl.add(new N('div', 'c0', 'recipe'));
+      card.dataset.rid = '1';
+      card.add(new N('span', 'c0.ctitle', 'ctitle')).textContent = 'Tacos';
+      const hb = card.add(new N('div', 'c0.hits', 'hits')); hb.add(new N('div', 'c0.hrows', 'hrows'));
+      const appState = { query: '', currentView: 'recipes', recipeLayout: 'card', cuisineFilter: ['Mexican'] };
+      applyRecipeFilter({ list: new N('div', 'LIST'), recipesEl, items: [{}],
+        recipes: [{ id: 1, name: 'Tacos', items: [], labels: ['Italian'] }],
+        state: appState } as any, true);
+      expect(recipeCount.textContent).toBe('0 results');
+      expect(log).toContain('toggleEl noRecipes true true');
+    } finally { Object.assign(fx, saved); }
   });
 });
