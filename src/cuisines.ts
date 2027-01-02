@@ -17,6 +17,19 @@ export const CUISINE_LABELS: CuisineLabel[] = [
   { name: 'Western', color: '#6B3FA0', ink: '#FFFFFF', icon: cuisineIcon('<path d="M17 44V13l7-10 7 10v31M13 44h22M17 25h14M22 32v7M26 32v7"/><circle cx="24" cy="18" r="4"/><path d="M24 16v2h2"/>') },
 ];
 
+/** The filter window's extra option: recipes that have no cuisine label at all. */
+export const CUISINE_NONE = '(none)';
+export const CUISINE_NONE_LABEL: CuisineLabel = { name: CUISINE_NONE, color: '#79827B', ink: '#FFFFFF', icon: cuisineIcon('<circle cx="24" cy="24" r="16"/><path d="M12.8 35.2 35.2 12.8"/>') };
+
+/** Whether a recipe passes a cuisine filter: no selection lets everything through; otherwise a matching label, or the
+ *  '(none)' option for a recipe without any label, keeps it visible. Selections within the attribute combine as OR. */
+export function cuisineMatches(labels: string[] | undefined, selected: string[]): boolean {
+  if (!selected.length) return true;
+  const have = recipeCuisineLabels(labels);
+  if (have.some(function (l) { return selected.indexOf(l.name) > -1; })) return true;
+  return have.length === 0 && selected.indexOf(CUISINE_NONE) > -1;
+}
+
 export function cuisineLabel(name: string): CuisineLabel | undefined {
   const wanted = name.trim().toLowerCase();
   return CUISINE_LABELS.find((label) => label.name.toLowerCase() === wanted);

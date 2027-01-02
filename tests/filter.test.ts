@@ -289,6 +289,20 @@ describe('applyListFilter / applyRecipeFilter (new filter.ts vs the old code fro
     });
     expect(r.snaps[1].split('rtile[hidden]').length - 1).toBe(1);   // only Pasta is hidden
   });
+  it("recipes: the '(none)' option keeps only recipes without a cuisine label", () => {
+    const r = run('new', { ...spCuisine, cuisines: ['(none)'] });
+    const first = r.log.slice(0, r.log.indexOf('--- round 1'));
+    expect(first).toContain('toggleEl c0 false true');   // Tacos: Mexican, hidden
+    expect(first).toContain('toggleEl c1 false true');   // Pasta: Italian, hidden
+    expect(first.some((l) => l === 'toggleEl c2 false true')).toBe(false);   // Plain: no label, stays
+  });
+  it("recipes: '(none)' combines with cuisines (OR within the attribute)", () => {
+    const r = run('new', { ...spCuisine, cuisines: ['Mexican', '(none)'] });
+    const first = r.log.slice(0, r.log.indexOf('--- round 1'));
+    expect(first.some((l) => l === 'toggleEl c0 false true')).toBe(false);   // Tacos: Mexican, stays
+    expect(first).toContain('toggleEl c1 false true');   // Pasta: Italian, hidden
+    expect(first.some((l) => l === 'toggleEl c2 false true')).toBe(false);   // Plain: no label, stays
+  });
   it('recipes: the counter shows results while the cuisine filter is on, also when nothing matches', () => {
     const log: string[] = [];
     const saved = { ...fx }; Object.assign(fx, recorders(log));
